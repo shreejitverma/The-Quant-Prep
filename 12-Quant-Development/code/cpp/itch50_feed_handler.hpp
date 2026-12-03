@@ -7,7 +7,11 @@
 //     03/06/2015 (12-Quant-Development/protocol-specs/NASDAQ-TotalView-ITCH-5.pdf).
 //     All integers are big-endian and unsigned; prices are Price(4), an
 //     integer with 4 implied decimals; timestamps are 6-byte nanoseconds
-//     since midnight.
+//     since midnight. The three message types added after that revision
+//     (LULD Auction Collar J, Operational Halt h, Direct Listing with Capital
+//     Raise Price Discovery O) are taken from the current revision of the
+//     same specification (revision log dated April 28, 2023, sections 1.2.7,
+//     1.2.8 and 1.8).
 //   * Nasdaq MoldUDP64 Protocol Specification V1.00: a 20-byte downstream
 //     header (Session 10, Sequence Number 8, Message Count 2), then Message
 //     Blocks of a 2-byte Message Length followed by the message data.
@@ -35,6 +39,7 @@
 #include <limits>
 #include <map>
 #include <optional>
+#include <stdexcept>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -64,13 +69,20 @@ inline void write_be(std::uint8_t* p, std::uint64_t v, std::size_t width) {
 // Price(4): 200,000.0000 is the documented maximum (0x77359400).
 inline constexpr std::uint32_t kMaxPrice4 = 2'000'000'000u;
 
-// Spec lengths for every ITCH 5.0 message type this file knows about.
-// Returns 0 for an unknown type.
+// Spec length of every ITCH 5.0 message type: the offset of the last field
+// plus its length. Returns 0 for a type the specification does not define.
 inline constexpr std::size_t message_length(char type) {
     switch (type) {
         case 'S': return 12;  // System Event
         case 'R': return 39;  // Stock Directory
         case 'H': return 25;  // Stock Trading Action
+        case 'Y': return 20;  // Reg SHO Short Sale Price Test Restricted Indicator
+        case 'L': return 26;  // Market Participant Position
+        case 'V': return 35;  // MWCB Decline Level
+        case 'W': return 12;  // MWCB Status
+        case 'K': return 28;  // IPO Quoting Period Update
+        case 'J': return 35;  // LULD Auction Collar
+        case 'h': return 21;  // Operational Halt
         case 'A': return 36;  // Add Order, no MPID attribution
         case 'F': return 40;  // Add Order with MPID attribution
         case 'E': return 31;  // Order Executed
@@ -81,12 +93,15 @@ inline constexpr std::size_t message_length(char type) {
         case 'P': return 44;  // Trade (non-cross)
         case 'Q': return 40;  // Cross Trade
         case 'B': return 19;  // Broken Trade
+        case 'I': return 50;  // Net Order Imbalance Indicator (NOII)
+        case 'N': return 20;  // Retail Price Improvement Indicator (RPII)
+        case 'O': return 48;  // Direct Listing with Capital Raise Price Discovery
         default: return 0;
     }
 }
 
-inline constexpr std::size_t kMaxMessageLength = 44;  // 'P', the longest message above
-static_assert(message_length('P') == kMaxMessageLength);
+inline constexpr std::size_t kMaxMessageLength = 50;  // 'I' (NOII), the longest message
+static_assert(message_length('I') == kMaxMessageLength);
 
 // Flat decoded form; fields not used by a type stay zero.
 struct DecodedMessage {
@@ -110,8 +125,9 @@ enum class DecodeStatus { Ok, Empty, UnknownType, Truncated };
 
 // Decode one ITCH message of n bytes. n may exceed the spec length (trailing
 // bytes are ignored, which tolerates appended fields); n below it is
-// Truncated. `out` is written only on Ok. Types R, H, Q and B decode the
-// common header only.
+// Truncated. `out` is written only on Ok. Only S, A, F, E, C, X, D, U and P
+// have their own fields decoded; every other type decodes the 11-byte common
+// header only, which is all a displayed-book builder needs from it.
 inline DecodeStatus decode(const std::uint8_t* p, std::size_t n, DecodedMessage& out) {
     if (p == nullptr || n == 0) return DecodeStatus::Empty;
     const char type = static_cast<char>(p[0]);
@@ -176,14 +192,15 @@ inline DecodeStatus decode(const std::uint8_t* p, std::size_t n, DecodedMessage&
             m.match_number = read_be(p + 36, 8);
             break;
         default:
-            break;  // R H Q B: header only
+            break;  // every other type: header only
     }
     out = m;
     return DecodeStatus::Ok;
 }
 
 // Encode m into out (capacity cap). Returns bytes written, or 0 if the type
-// is unknown or cap is too small. Unused bytes of R/H/Q/B are zero.
+// is unknown or cap is too small. Bytes after the common header of a
+// header-only type are zero.
 inline std::size_t encode(const DecodedMessage& m, std::uint8_t* out, std::size_t cap) {
     const std::size_t len = message_length(m.type);
     if (len == 0 || out == nullptr || cap < len) return 0;
@@ -304,17 +321,48 @@ MoldStatus parse_mold_packet(const std::uint8_t* p, std::size_t n, MoldHeader& h
     return MoldStatus::Ok;
 }
 
+// Largest Message Count that still means "this many message blocks": the
+// field is 2 bytes and 0xFFFF is reserved for end of session.
+inline constexpr std::size_t kMoldMaxMessages = 0xFFFE;
+// Largest Message Data a 2-byte Message Length can describe.
+inline constexpr std::size_t kMoldMaxMessageLength = 0xFFFF;
+
+// Builds a downstream packet. With messages, Message Count is their number.
+// With no messages, empty_count says which of the two message-less packets
+// is meant: kMoldHeartbeat (the default) or kMoldEndOfSession.
+//
+// Throws instead of emitting a packet the two length fields cannot describe:
+//   std::length_error      more than kMoldMaxMessages messages (the count
+//                          would wrap, and exactly 0xFFFF would read as end
+//                          of session), or a message longer than
+//                          kMoldMaxMessageLength (its length would wrap)
+//   std::invalid_argument  empty_count that is neither heartbeat nor end of
+//                          session, or one passed along with messages
+// It does not enforce a datagram size: the spec leaves the maximum payload
+// to the sender (a UDP datagram over IPv4 carries at most 65,507 bytes).
 inline std::vector<std::uint8_t> build_mold_packet(const Session& session, std::uint64_t first_seq,
                                                    const std::vector<std::vector<std::uint8_t>>& msgs,
-                                                   std::uint16_t count_override = 1) {
-    // count_override is only consulted for an empty msgs list: pass
-    // kMoldHeartbeat or kMoldEndOfSession.
+                                                   std::uint16_t empty_count = kMoldHeartbeat) {
+    if (empty_count != kMoldHeartbeat && empty_count != kMoldEndOfSession) {
+        throw std::invalid_argument("build_mold_packet: empty_count must be kMoldHeartbeat or kMoldEndOfSession");
+    }
+    if (!msgs.empty() && empty_count != kMoldHeartbeat) {
+        throw std::invalid_argument("build_mold_packet: an end-of-session packet carries no messages");
+    }
+    if (msgs.size() > kMoldMaxMessages) {
+        throw std::length_error("build_mold_packet: more than 65534 messages do not fit the 2-byte Message Count");
+    }
     std::size_t size = kMoldHeaderSize;
-    for (const auto& m : msgs) size += 2 + m.size();
+    for (const auto& m : msgs) {
+        if (m.size() > kMoldMaxMessageLength) {
+            throw std::length_error("build_mold_packet: a message over 65535 bytes does not fit the 2-byte Message Length");
+        }
+        size += 2 + m.size();
+    }
     std::vector<std::uint8_t> out(size);
     for (std::size_t i = 0; i < 10; ++i) out[i] = static_cast<std::uint8_t>(session[i]);
     write_be(out.data() + 10, first_seq, 8);
-    const std::uint16_t count = msgs.empty() ? count_override : static_cast<std::uint16_t>(msgs.size());
+    const std::uint16_t count = msgs.empty() ? empty_count : static_cast<std::uint16_t>(msgs.size());
     write_be(out.data() + 18, count, 2);
     std::size_t off = kMoldHeaderSize;
     for (const auto& m : msgs) {

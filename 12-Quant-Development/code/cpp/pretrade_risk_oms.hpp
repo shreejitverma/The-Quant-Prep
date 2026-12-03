@@ -30,11 +30,21 @@
 //     ack), an ack or cancel reject for a request that became moot, a resent cancel reject for a
 //     request already rejected. A reject for a request the venue accepted, or for the order itself,
 //     is a break.
+//   * A Filled order is final unless our own replace raises its quantity: FIX 4.4 lets a venue
+//     re-open a filled order that way (Appendix D, C.1.c). Such a replace is risk-checked like any
+//     other, its extra quantity counts as open exposure while it is in flight, and its 150=5 moves
+//     the order back to Partially filled. Canceled, Rejected and Expired are final.
+//   * A message that does not reconcile changes nothing: it is applied to a copy of the order and
+//     committed only if the result agrees with the report, so the book the kill switch then
+//     cancels from is the last consistent one.
 //   * Exposure arithmetic saturates instead of overflowing, so an exposure too large to represent
 //     fails the credit check closed.
 //
 // Prices are integer cents and quantities integer shares, so every check is exact.
 // Single-threaded by design: a real gateway pins this to one core and feeds it from a queue.
+// Teaching code: strings, node-based maps and a per-message copy of the order keep the logic
+// readable. A production gateway keeps the same table and ledger in preallocated flat storage
+// with integer ids, running exposure totals instead of scans, and no allocation per message.
 
 #pragma once
 
@@ -84,6 +94,12 @@ enum class ExecType : char {
 
 inline bool isTerminal(OrdStatus s) {
     return s == OrdStatus::Filled || s == OrdStatus::Canceled || s == OrdStatus::Rejected || s == OrdStatus::Expired;
+}
+
+// Ended: nothing can bring the order back. Filled is terminal but not ended, because a replace
+// that raises the quantity re-opens it (FIX 4.4 Appendix D, C.1.c).
+inline bool isEnded(OrdStatus s) {
+    return s == OrdStatus::Canceled || s == OrdStatus::Rejected || s == OrdStatus::Expired;
 }
 
 inline const char* toString(OrdStatus s) {
@@ -224,11 +240,14 @@ struct Order {
 
     double avgPx() const { return cumQty == 0 ? 0.0 : static_cast<double>(fillNotionalCents) / static_cast<double>(cumQty) / 100.0; }
     // Shares that could still execute: the larger of old and new leaves while a replace is in flight.
+    // A Filled order has no leaves of its own, but a replace in flight that raises its quantity
+    // would re-open it, so that quantity counts until the venue answers.
     std::int64_t worstCaseLeaves() const {
-        if (isTerminal(base)) return 0;
+        if (isEnded(base)) return 0;
         const Request* r = inFlight(RequestKind::Replace);
         return r != nullptr ? std::max(leavesQty, r->qty - cumQty) : leavesQty;
     }
+    bool canStillExecute() const { return worstCaseLeaves() > 0; }
     std::int64_t worstCasePriceCents() const {
         const Request* r = inFlight(RequestKind::Replace);
         return r != nullptr ? std::max(priceCents, r->priceCents) : priceCents;
@@ -262,7 +281,7 @@ enum class Action : char {
     Fill,            // book the fill; a fill before the ack is an implicit ack
     EndSolicited,    // our cancel is accepted: the order ends, other requests in flight become moot
     EndUnsolicited,  // the venue ended the order itself (IOC remainder, expiry, venue cancel); before the ack it is an implicit ack
-    ApplyReplace,    // the replace is accepted: new terms, new current ClOrdID
+    ApplyReplace,    // the replace is accepted: new terms, new current ClOrdID; on a Filled order it re-opens it
     RejectRequest,   // the venue refused the cancel or replace: the order is as if it was never sent
     LateAck,         // an ack overtaken by fills: it must describe the order before them
     Ignore,          // a late or repeated answer to a request that is already moot or rejected
@@ -294,6 +313,7 @@ inline constexpr Transition kTransitions[] = {
     {Event::Ended, Phase::Live, Ref::NewImplied, true, Action::EndUnsolicited},
     {Event::Ended, Phase::Live, Ref::ReplaceAccepted, true, Action::EndUnsolicited},
     {Event::Replaced, Phase::Live, Ref::ReplaceInFlight, false, Action::ApplyReplace},
+    {Event::Replaced, Phase::Filled, Ref::ReplaceInFlight, false, Action::ApplyReplace},
     {Event::CancelReject, Phase::Any, Ref::CancelInFlight, false, Action::RejectRequest},
     {Event::CancelReject, Phase::Any, Ref::ReplaceInFlight, false, Action::RejectRequest},
     {Event::CancelReject, Phase::Any, Ref::RequestRejected, false, Action::Ignore},
@@ -403,11 +423,12 @@ public:
     }
 
     // ---- outbound: cancel (never throttled, allowed under the kill switch: it reduces risk) -----
-    // Also allowed while a replace is in flight, so the kill switch can cancel every live order.
+    // Also allowed while a replace is in flight, so the kill switch can cancel every order that
+    // could still execute, including a Filled one that a replace in flight might re-open.
     RejectReason requestCancel(const std::string& key, const std::string& cancelClOrdId) {
         Order* o = find(key);
         if (o == nullptr) return RejectReason::UnknownOrder;
-        if (isTerminal(o->base) || o->cancelPending()) return RejectReason::NotModifiable;
+        if (!o->canStillExecute() || o->cancelPending()) return RejectReason::NotModifiable;
         if (!seenClOrdIds_.insert(cancelClOrdId).second) return RejectReason::DuplicateClOrdId;
         alias_[cancelClOrdId] = o->key;
         o->ledger.emplace(cancelClOrdId, Request{RequestKind::Cancel, RequestState::InFlight, o->currentClOrdId, 0, 0});
@@ -421,12 +442,12 @@ public:
         if (killed_) return RejectReason::KillSwitch;
         Order* o = find(key);
         if (o == nullptr) return RejectReason::UnknownOrder;
-        if (isTerminal(o->base) || o->cancelPending() || o->replacePending()) return RejectReason::NotModifiable;
+        // A Filled order may be replaced, but only upwards (the next check): that re-opens it.
+        if (isEnded(o->base) || o->cancelPending() || o->replacePending()) return RejectReason::NotModifiable;
         if (seenClOrdIds_.count(newClOrdId) != 0) return RejectReason::DuplicateClOrdId;
-        if (newQty <= o->cumQty) return RejectReason::InvalidOrder;  // cannot replace below what already filled
+        if (newQty <= o->cumQty) return RejectReason::InvalidOrder;  // cannot replace to or below what already filled
         const NewOrder probe{newClOrdId, o->symbol, o->side, newQty, newPriceCents};
         RejectReason r = staticChecks(probe);
-        if (r == RejectReason::None && !throttleAllows(nowNs)) r = RejectReason::Throttle;
         if (r == RejectReason::None) {
             // While the replace is in flight either the old or the new terms can execute, so the
             // order's exposure becomes max(old leaves, new leaves) at max(old price, new price).
@@ -435,6 +456,8 @@ public:
             const std::int64_t worstNotional = satMul(std::max(o->leavesQty, newLeaves), std::max(o->priceCents, newPriceCents));
             r = exposureChecks(o->symbol, o->side, extraQty, worstNotional - o->leavesQty * o->priceCents);
         }
+        // Throttle last, as for new orders: only a replace that would otherwise go out is counted.
+        if (r == RejectReason::None && !throttleAllows(nowNs)) r = RejectReason::Throttle;
         seenClOrdIds_.insert(newClOrdId);
         if (r != RejectReason::None) return r;
         alias_[newClOrdId] = o->key;
@@ -453,8 +476,10 @@ public:
             engageKillSwitch("execution report for an unknown order");
             return ApplyResult::UnknownOrder;
         }
+        // OrigClOrdID, when present, must belong to the same order as ClOrdID.
+        const bool sameChain = er.origClOrdId.empty() || find(er.origClOrdId) == o;
         const auto ev = eventOf(er.execType);
-        const ApplyResult r = ev ? apply(*o, *ev, er.clOrdId, &er) : ApplyResult::IllegalTransition;
+        const ApplyResult r = ev && sameChain ? apply(*o, *ev, er.clOrdId, &er) : ApplyResult::IllegalTransition;
         if (r == ApplyResult::IllegalTransition || r == ApplyResult::Inconsistent) {
             engageKillSwitch("execution report does not reconcile with the order book");
         }
@@ -473,7 +498,10 @@ public:
         return r;
     }
 
-    // ---- kill switch: block new risk, return the cancels to send for every live order -----------
+    // ---- kill switch: block new risk, return the cancels to send --------------------------------
+    // The list names every order that could still execute and has no cancel in flight, each by
+    // its current ClOrdID. Call it again after later messages (it keeps the first reason): an
+    // order whose earlier cancel the venue rejected is listed again.
     std::vector<std::string> engageKillSwitch(const std::string& reason) {
         if (!killed_) {
             killed_ = true;
@@ -482,7 +510,7 @@ public:
         // OrigClOrdID of each cancel is the order's last accepted ClOrdID, not its first.
         std::vector<std::string> toCancel;
         for (const auto& [key, ord] : orders_) {
-            if (!isTerminal(ord.base) && !ord.cancelPending()) toCancel.push_back(ord.currentClOrdId);
+            if (ord.canStillExecute() && !ord.cancelPending()) toCancel.push_back(ord.currentClOrdId);
         }
         return toCancel;
     }
@@ -581,6 +609,7 @@ private:
         if (side == Side::Buy && satAdd(satAdd(pos, openQty(symbol, Side::Buy)), addQty) > limits_.maxAbsPosition) return RejectReason::PositionLimit;
         if (side == Side::Sell && satSub(satSub(pos, openQty(symbol, Side::Sell)), addQty) < -limits_.maxAbsPosition) return RejectReason::PositionLimit;
         const std::int64_t gross = grossExposureCents();
+        if (gross == kUnvaluedExposure) return RejectReason::CreditLimit;  // unvalued or unrepresentable: fail closed whatever the limit
         if (gross > limits_.creditLimitCents || addNotionalCents > limits_.creditLimitCents - gross) return RejectReason::CreditLimit;
         return RejectReason::None;
     }
@@ -628,11 +657,12 @@ private:
     }
 
     // A fill or an unsolicited end before the New ack acknowledges the order implicitly.
-    void impliedAck(Order& o) {
+    // Returns true when this message is that implicit ack.
+    static bool impliedAck(Order& o) {
         Request& created = o.ledger.at(o.key);
-        if (created.state != RequestState::InFlight) return;
+        if (created.state != RequestState::InFlight) return false;
         created.state = RequestState::Implied;
-        ++implicitAcks_;
+        return true;
     }
 
     static void mootInFlight(Order& o) {
@@ -641,84 +671,110 @@ private:
     }
 
     // Classifies the message by phase and by the named request, looks up the table and runs the
-    // row's action. er is the execution report (null for a cancel reject).
+    // row's action on a copy of the order. The copy replaces the order, and the position and the
+    // counters move, only if the result reconciles with the report: a message that is refused
+    // leaves the book exactly as it was. er is the execution report (null for a cancel reject).
     ApplyResult apply(Order& o, Event ev, const std::string& named, const ExecReport* er) {
-        const auto it = o.ledger.find(named);
-        if (it == o.ledger.end()) return ApplyResult::IllegalTransition;
-        Request& req = it->second;
-        const std::size_t row = findTransition(ev, phaseOf(o.base), refOf(req), named == o.currentClOrdId);
+        if (o.ledger.find(named) == o.ledger.end()) return ApplyResult::IllegalTransition;
+        const std::size_t row = findTransition(ev, phaseOf(o.base), refOf(o.ledger.at(named)), named == o.currentClOrdId);
         if (row == kTransitionCount) return ApplyResult::IllegalTransition;
-        ++transitionHits_[row];
-        switch (kTransitions[row].action) {
+        const Action action = kTransitions[row].action;
+        if (er == nullptr && action != Action::RejectRequest && action != Action::Ignore) return ApplyResult::IllegalTransition;
+
+        Order next = o;
+        Request& req = next.ledger.at(named);
+        std::int64_t newPosition = position(o.symbol);
+        bool positionChanged = false;
+        bool implicitAck = false;
+        ApplyResult result = ApplyResult::Applied;
+        switch (action) {
             case Action::Ignore:
-                ++ignoredResponses_;
-                return ApplyResult::Ignored;
+                result = ApplyResult::Ignored;
+                break;
             case Action::LateAck:
-                // It describes the order before the fills that overtook it: no more than our CumQty,
-                // and CumQty plus LeavesQty equal to the order quantity.
-                if (er->ordStatus != (ev == Event::NewAck ? OrdStatus::New : OrdStatus::PendingNew) || er->lastQty != 0 || er->cumQty < 0 ||
-                    er->cumQty > o.cumQty || satAdd(er->cumQty, er->leavesQty) != o.orderQty)
-                    return ApplyResult::Inconsistent;
-                ++ignoredResponses_;
-                return ApplyResult::Ignored;
+                // It describes the order as first entered, before the fills that overtook it: no more
+                // than our CumQty, and CumQty plus LeavesQty equal to the original order quantity
+                // (req is the new-order request; a replace may have changed the order since).
+                result = er->ordStatus == (ev == Event::NewAck ? OrdStatus::New : OrdStatus::PendingNew) && er->lastQty == 0 && er->cumQty >= 0 &&
+                                 er->cumQty <= o.cumQty && satAdd(er->cumQty, er->leavesQty) == req.qty
+                             ? ApplyResult::Ignored
+                             : ApplyResult::Inconsistent;
+                break;
             case Action::RejectRequest:
                 req.state = RequestState::Rejected;
-                refresh(o);
-                return ApplyResult::Applied;
+                break;
             case Action::Confirm:
                 break;
             case Action::Ack:
                 req.state = RequestState::Accepted;
-                o.base = OrdStatus::New;
+                next.base = OrdStatus::New;
                 break;
             case Action::RejectOrder:
                 req.state = RequestState::Rejected;
-                mootInFlight(o);
-                o.base = OrdStatus::Rejected;
-                o.leavesQty = 0;
+                mootInFlight(next);
+                next.base = OrdStatus::Rejected;
+                next.leavesQty = 0;
                 break;
             case Action::Fill: {
-                if (er->lastQty <= 0 || er->lastQty > o.leavesQty) return ApplyResult::Inconsistent;  // overfill
-                if (er->lastPxCents <= 0 || er->lastPxCents > kMaxPriceCents) return ApplyResult::Inconsistent;
                 std::int64_t fillNotional = 0;
-                std::int64_t totalNotional = 0;
-                std::int64_t newPosition = 0;
-                if (__builtin_mul_overflow(er->lastQty, er->lastPxCents, &fillNotional) ||
-                    __builtin_add_overflow(o.fillNotionalCents, fillNotional, &totalNotional) ||
-                    __builtin_add_overflow(position(o.symbol), o.side == Side::Buy ? er->lastQty : -er->lastQty, &newPosition))
-                    return ApplyResult::Inconsistent;
-                impliedAck(o);
-                o.cumQty += er->lastQty;
-                o.leavesQty -= er->lastQty;
-                o.fillNotionalCents = totalNotional;
-                position_[o.symbol] = newPosition;
-                o.base = o.leavesQty == 0 ? OrdStatus::Filled : OrdStatus::PartiallyFilled;
+                if (er->lastQty <= 0 || er->lastQty > o.leavesQty ||  // overfill
+                    er->lastPxCents <= 0 || er->lastPxCents > kMaxPriceCents ||
+                    __builtin_mul_overflow(er->lastQty, er->lastPxCents, &fillNotional) ||
+                    __builtin_add_overflow(o.fillNotionalCents, fillNotional, &next.fillNotionalCents) ||
+                    __builtin_add_overflow(newPosition, o.side == Side::Buy ? er->lastQty : -er->lastQty, &newPosition)) {
+                    result = ApplyResult::Inconsistent;
+                    break;
+                }
+                positionChanged = true;
+                implicitAck = impliedAck(next);
+                next.cumQty += er->lastQty;
+                next.leavesQty -= er->lastQty;
+                next.base = next.leavesQty == 0 ? OrdStatus::Filled : OrdStatus::PartiallyFilled;
                 break;
             }
             case Action::EndSolicited:
-            case Action::EndUnsolicited:
-                if (kTransitions[row].action == Action::EndSolicited) {
-                    req.state = RequestState::Accepted;
-                } else {
-                    impliedAck(o);
+                // Our cancel can only be answered with Canceled; Expired naming it is not an answer.
+                if (er->execType != ExecType::Canceled) {
+                    result = ApplyResult::Inconsistent;
+                    break;
                 }
-                mootInFlight(o);
-                o.base = er->execType == ExecType::Canceled ? OrdStatus::Canceled : OrdStatus::Expired;
-                o.leavesQty = 0;
+                req.state = RequestState::Accepted;
+                mootInFlight(next);
+                next.base = OrdStatus::Canceled;
+                next.leavesQty = 0;
+                break;
+            case Action::EndUnsolicited:
+                implicitAck = impliedAck(next);
+                mootInFlight(next);
+                next.base = er->execType == ExecType::Canceled ? OrdStatus::Canceled : OrdStatus::Expired;
+                next.leavesQty = 0;
                 break;
             case Action::ApplyReplace:
                 // Fills that crossed the replace may have used up the new quantity: the venue then
                 // amends the order quantity to CumQty and reports Filled (Appendix D, C.3.b and C.3.c).
+                // A replace above CumQty on a Filled order re-opens it as Partially filled (C.1.c).
                 req.state = RequestState::Accepted;
-                o.orderQty = std::max(req.qty, o.cumQty);
-                o.priceCents = req.priceCents;
-                o.leavesQty = o.orderQty - o.cumQty;
-                o.currentClOrdId = named;
-                o.base = o.leavesQty == 0 ? OrdStatus::Filled : o.cumQty > 0 ? OrdStatus::PartiallyFilled : OrdStatus::New;
+                next.orderQty = std::max(req.qty, o.cumQty);
+                next.priceCents = req.priceCents;
+                next.leavesQty = next.orderQty - o.cumQty;
+                next.currentClOrdId = named;
+                next.base = next.leavesQty == 0 ? OrdStatus::Filled : o.cumQty > 0 ? OrdStatus::PartiallyFilled : OrdStatus::New;
                 break;
         }
-        refresh(o);
-        return reconcile(o, *er);
+        if (result == ApplyResult::Applied) {
+            refresh(next);
+            if (er != nullptr) result = reconcile(next, *er);
+        }
+        if (result == ApplyResult::Inconsistent) return result;
+        ++transitionHits_[row];
+        if (result == ApplyResult::Ignored) {
+            ++ignoredResponses_;
+            return result;
+        }
+        if (implicitAck) ++implicitAcks_;
+        if (positionChanged) position_[o.symbol] = newPosition;
+        o = std::move(next);
+        return result;
     }
 
     // Our book must agree with the venue's CumQty, LeavesQty and OrdStatus on every report.

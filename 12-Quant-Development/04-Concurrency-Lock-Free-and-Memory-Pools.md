@@ -109,7 +109,8 @@ A spin lock only makes sense for critical sections of a few dozen nanoseconds on
 The writer makes the sequence odd, writes the data, then stores the next even value with release; a reader loads the sequence with acquire, copies the data, re-reads the sequence, and keeps the copy only if both reads returned the same even value.
 The data must be atomics (relaxed or stronger), not plain memory: a reader that overlaps a write would otherwise be in a data race, which is undefined behaviour even though the torn copy is thrown away.
 Ordering is the subtle part (Boehm, 2012): the reader's re-read of the sequence must not move before its data loads, and a reader that sees any new data must also see the odd sequence that preceded it.
-The repo version makes the data stores release and the data loads acquire, which gives both properties without fences (free on x86, `STLR` and `LDAPR` per word on ARM); Boehm's fence-based variant is cheaper on ARM.
+The repo version makes the data stores release and the data loads acquire, which gives both properties without fences: on x86 these are plain `mov` instructions, on ARMv8 each word costs an `STLR` in the writer and an `LDAR` or `LDAPR` in the reader.
+Boehm's paper reaches the same guarantee with relaxed data loads followed by one acquire fence, which replaces the per-word ordered loads with a single barrier; which is faster depends on the core and the snapshot size, and this repo has not measured it.
 Writers are wait-free, readers can retry indefinitely under a continuous stream of writes, so seqlocks suit small, frequently read, less frequently written data.
 In [tests/test_lock_free.cpp](code/cpp/tests/test_lock_free.cpp) three readers check an invariant across four words of every snapshot while the writer publishes 100,000 versions; removing the reader's second sequence check made that test report torn snapshots in each of three runs.
 That is a single-session observation on the Apple M3 Pro, not something CI asserts; reproduce it from `code/cpp` by deleting the second sequence check in `Seqlock::try_load` in `lock_free.hpp` and running `clang++ -std=c++20 -O2 -pthread -I . tests/test_lock_free.cpp -o /tmp/tlf && /tmp/tlf` a few times.
@@ -205,7 +206,7 @@ That is the floor for handing a message from a feed-handler thread to a strategy
 - Using `compare_exchange_weak` outside a loop: it may fail spuriously.
 - Computing `size()` of a concurrent queue and acting on it; it is stale the moment it is read.
   Reading two counters non-atomically can be worse than stale: `head - tail` with head read first can pair an old head with a newer tail and wrap to about $2^{64}$, so `SpscQueue::size()` reads tail first and clamps the result to the capacity.
-Because of the clamp no test can observe the wrap; the unit test only calls `size()` from a third thread so that ThreadSanitizer checks the reads are race-free.
+  Because of the clamp no test can observe the wrap; the unit test only calls `size()` from a third thread so that ThreadSanitizer checks the reads are race-free.
 - Putting the producer and consumer indices in the same cache line, or next to the payload array.
 - Using modulo with a non-power-of-two capacity on the hot path, or wrapping 32-bit indices.
 - Freeing nodes in a lock-free structure without a reclamation scheme.
@@ -286,7 +287,7 @@ Because of the clamp no test can observe the wrap; the unit test only calls `siz
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [lock_free.hpp](code/cpp/lock_free.hpp) (`SpscQueue`, `MpmcQueue`, `TaggedIndexStack`, `SpinLock`, `Seqlock`), [memory_pool.hpp](code/cpp/memory_pool.hpp) (`ObjectPool`, `Arena`), demos [lock_free_spsc_queue.cpp](code/cpp/lock_free_spsc_queue.cpp) and [memory_pool.cpp](code/cpp/memory_pool.cpp), benchmark [concurrency_bench.cpp](code/cpp/concurrency_bench.cpp), tests [tests/test_lock_free.cpp](code/cpp/tests/test_lock_free.cpp) (CI runs them under TSan), and [multithreaded_monte_carlo.cpp](code/cpp/multithreaded_monte_carlo.cpp) (task-parallel Monte Carlo with one seeded engine per task and no shared mutable state, checked against Black-Scholes).
+- Code: [lock_free.hpp](code/cpp/lock_free.hpp) (`SpscQueue`, `MpmcQueue`, `TaggedIndexStack`, `SpinLock`, `Seqlock`), [memory_pool.hpp](code/cpp/memory_pool.hpp) (`ObjectPool`, `Arena`), demos [lock_free_spsc_queue.cpp](code/cpp/lock_free_spsc_queue.cpp) and [memory_pool.cpp](code/cpp/memory_pool.cpp), benchmark [concurrency_bench.cpp](code/cpp/concurrency_bench.cpp), tests [tests/test_lock_free.cpp](code/cpp/tests/test_lock_free.cpp) (CI runs them under TSan), and [multithreaded_monte_carlo.cpp](code/cpp/multithreaded_monte_carlo.cpp) (Monte Carlo over a fixed number of chunks claimed from one atomic counter, each path drawing from its own indices of a counter-based SplitMix64 sequence, so the result is bit-identical for any thread count and is checked against Black-Scholes within 4 standard errors).
 - Related: [Low-Latency Engineering](03-Low-Latency-Engineering.md), [System Design for Trading](06-System-Design-for-Trading.md).
 - [C++ memory model and memory orders (The-Distinguished-Engineer)](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/14-Low-Latency-Systems/08%20-%20Low-Latency%20Programming/C%2B%2B%20Memory%20Model%20and%20Memory%20Orders.md)
 - [Lock-free SPSC ring buffer design (The-Distinguished-Engineer)](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/14-Low-Latency-Systems/08%20-%20Low-Latency%20Programming/Lock-Free%20SPSC%20Ring%20Buffer%20Design.md)

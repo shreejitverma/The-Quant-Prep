@@ -189,6 +189,8 @@ struct OptionArguments {
     double expiry;  // year fraction; a real library stores dates and asks a day counter
 };
 
+// NaN in a Greek or in errorEstimate means "this engine does not provide it" (the CRR engine has no
+// vega, for example). The value itself is never NaN: EuropeanOption rejects a non-finite price.
 struct OptionResults {
     static constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
     double value = kNaN;
@@ -297,12 +299,16 @@ private:
     int steps_;
 };
 
-// Uniform in (0, 1) from the raw 64-bit output of std::mt19937_64. The engine's output sequence
-// is fixed by the standard, unlike std::normal_distribution whose algorithm is implementation
-// defined, so this is reproducible across libstdc++ and libc++.
-inline double uniformOpen01(std::mt19937_64& rng) {
-    return (static_cast<double>(rng() >> 11) + 0.5) * 0x1.0p-53;
-}
+// Uniform strictly inside (0, 1) from 64 raw bits: the top 52 bits k give (k + 0.5) / 2^52. With
+// k < 2^52, k + 0.5 needs at most 53 significant bits, so it is exact and the result lies in
+// [2^-53, 1 - 2^-53]. (Keeping 53 bits instead would round (2^53 - 1) + 0.5 up to 2^53 and return 1.)
+constexpr double uniformFromBits(std::uint64_t bits) { return (static_cast<double>(bits >> 12) + 0.5) * 0x1.0p-52; }
+static_assert(uniformFromBits(0) == 0x1.0p-53 && uniformFromBits(~std::uint64_t{0}) == 1.0 - 0x1.0p-53);
+
+// The output sequence of std::mt19937_64 is fixed by the standard, unlike std::normal_distribution
+// whose algorithm is implementation defined, so the stream of uniforms is the same on libstdc++
+// and libc++ (the normals built from it still go through the platform's log and cos).
+inline double uniformOpen01(std::mt19937_64& rng) { return uniformFromBits(rng()); }
 
 // Monte Carlo on the exact GBM terminal distribution with antithetic pairs, fixed seed.
 class MonteCarloEuropeanEngine final : public PricingEngine {
@@ -421,7 +427,9 @@ public:
 private:
     void performCalculations() const override {
         if (!engine_) throw std::logic_error("no pricing engine set");
-        results_ = engine_->calculate(args_);
+        const OptionResults fresh = engine_->calculate(args_);
+        if (!std::isfinite(fresh.value)) throw std::domain_error("pricing engine returned a non-finite value");
+        results_ = fresh;
         ++recalculations_;
     }
 
@@ -459,6 +467,7 @@ private:
 // Bumps the quote, reprices (the instrument is invalidated by notification), restores the quote.
 // Mutating shared market data is why bump-and-reprice must not run concurrently on one graph.
 inline double bumpGreek(const EuropeanOption& option, SimpleQuote& quote, double h, Difference scheme) {
+    if (!std::isfinite(h) || h == 0.0) throw std::invalid_argument("bump size must be finite and non-zero");
     const QuoteRestorer restore(quote);
     const double base = option.NPV();
     quote.setValue(restore.original() + h);

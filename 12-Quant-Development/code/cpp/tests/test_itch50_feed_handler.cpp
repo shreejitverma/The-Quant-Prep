@@ -22,6 +22,8 @@
 #include <iostream>
 #include <limits>
 #include <random>
+#include <stdexcept>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -80,7 +82,28 @@ void test_message_lengths_match_spec() {
     EXPECT(message_length('P') == 44);
     EXPECT(message_length('Q') == 40);
     EXPECT(message_length('B') == 19);
+    // The remaining types of the 03/06/2015 specification.
+    EXPECT(message_length('Y') == 20);
+    EXPECT(message_length('L') == 26);
+    EXPECT(message_length('V') == 35);
+    EXPECT(message_length('W') == 12);
+    EXPECT(message_length('K') == 28);
+    EXPECT(message_length('I') == 50);
+    EXPECT(message_length('N') == 20);
+    // Added by later revisions of ITCH 5.0 (revision log to April 28, 2023).
+    EXPECT(message_length('J') == 35);
+    EXPECT(message_length('h') == 21);
+    EXPECT(message_length('O') == 48);
     EXPECT(message_length('Z') == 0);
+    EXPECT(message_length('a') == 0 && message_length('H') != message_length('h'));  // types are case sensitive
+    // No type is longer than kMaxMessageLength, and exactly the 23 specified types have a length.
+    int defined = 0;
+    for (int c = 0; c < 256; ++c) {
+        const std::size_t len = message_length(static_cast<char>(c));
+        EXPECT(len <= kMaxMessageLength);
+        if (len != 0) ++defined;
+    }
+    EXPECT(defined == 23 && kMaxMessageLength == 50);
     EXPECT(kMaxPrice4 == 0x77359400u);
 }
 
@@ -153,7 +176,18 @@ void test_lengths_equal_sum_of_spec_field_widths() {
         {'P', {8, 1, 4, 8, 4, 8}},                          // Ref, Buy/Sell, Shares, Stock, Price, Match
         {'Q', {8, 8, 4, 8, 1}},                             // Shares, Stock, Cross Price, Match, Cross Type
         {'B', {8}},                                         // Match
+        {'Y', {8, 1}},                                      // Stock, Reg SHO Action
+        {'L', {4, 8, 1, 1, 1}},                             // MPID, Stock, Primary MM, MM Mode, Participant State
+        {'V', {8, 8, 8}},                                   // Level 1, Level 2, Level 3 as Price(8)
+        {'W', {1}},                                         // Breached Level
+        {'K', {8, 4, 1, 4}},                                // Stock, Release Time, Release Qualifier, IPO Price
+        {'J', {8, 4, 4, 4, 4}},                             // Stock, Reference, Upper, Lower, Extension
+        {'h', {8, 1, 1}},                                   // Stock, Market Code, Operational Halt Action
+        {'I', {8, 8, 1, 8, 4, 4, 4, 1, 1}},                 // Paired, Imbalance, Direction, Stock, Far, Near, Current, Cross Type, Variation
+        {'N', {8, 1}},                                      // Stock, Interest Flag
+        {'O', {8, 1, 4, 4, 4, 8, 4, 4}},                    // Stock, Eligibility, Min, Max, Near Price, Near Time, Lower, Upper
     };
+    EXPECT(layouts.size() == 23);
     const std::size_t header = 1 + 2 + 2 + 6;
     EXPECT(header == 11);
     for (const auto& l : layouts) {
@@ -228,7 +262,7 @@ void test_round_trip_every_decoded_type() {
 }
 
 void test_truncated_unknown_and_empty() {
-    const char types[] = {'S', 'R', 'H', 'A', 'F', 'E', 'C', 'X', 'D', 'U', 'P', 'Q', 'B'};
+    const char types[] = {'S', 'R', 'H', 'Y', 'L', 'V', 'W', 'K', 'J', 'h', 'A', 'F', 'E', 'C', 'X', 'D', 'U', 'P', 'Q', 'B', 'I', 'N', 'O'};
     for (char t : types) {
         std::vector<std::uint8_t> buf(message_length(t), 0);
         buf[0] = static_cast<std::uint8_t>(t);
@@ -261,6 +295,64 @@ void test_mold_heartbeat_and_end_of_session() {
     EXPECT(parse_mold_packet(eos.data(), eos.size(), h, [&](std::uint64_t, const std::uint8_t*, std::size_t) { ++calls; }) ==
            MoldStatus::Ok);
     EXPECT(h.count == 0xFFFF && calls == 0);
+}
+
+template <class Exception, class Fn>
+bool throws(Fn&& fn) {
+    try {
+        fn();
+    } catch (const Exception&) {
+        return true;
+    } catch (...) {
+        return false;
+    }
+    return false;
+}
+
+void test_mold_builder_rejects_what_the_length_fields_cannot_carry() {
+    // Message Count and Message Length are 2 bytes each. Before this check the builder cast
+    // both to uint16: 65,536 messages went out as a heartbeat (count 0) followed by 131,072
+    // unexplained bytes, 65,535 messages as end of session, and a 65,536-byte message as a
+    // zero-length block. Each case must now fail loudly instead.
+    const std::vector<std::uint8_t> one_byte{0x00};
+    const std::vector<std::vector<std::uint8_t>> max_ok(kMoldMaxMessages, one_byte);
+    const auto biggest = build_mold_packet(kSession, 1, max_ok);
+    EXPECT(kMoldMaxMessages == 65534 && biggest.size() == 20 + 65534 * 3);
+    EXPECT(biggest[18] == 0xFF && biggest[19] == 0xFE);
+    int calls = 0;
+    MoldHeader h;
+    EXPECT(parse_mold_packet(biggest.data(), biggest.size(), h, [&](std::uint64_t, const std::uint8_t*, std::size_t) { ++calls; }) ==
+           MoldStatus::Ok);
+    EXPECT(calls == 65534 && h.count == 0xFFFE);
+
+    const std::vector<std::vector<std::uint8_t>> eos_count(65535, one_byte);   // would read as end of session
+    const std::vector<std::vector<std::uint8_t>> wraps_to_zero(65536, one_byte);  // would read as a heartbeat
+    const std::vector<std::vector<std::uint8_t>> wraps_to_one(65537, one_byte);
+    EXPECT(throws<std::length_error>([&] { (void)build_mold_packet(kSession, 1, eos_count); }));
+    EXPECT(throws<std::length_error>([&] { (void)build_mold_packet(kSession, 1, wraps_to_zero); }));
+    EXPECT(throws<std::length_error>([&] { (void)build_mold_packet(kSession, 1, wraps_to_one); }));
+
+    // Message Length: 65,535 bytes fit, 65,536 do not.
+    const std::vector<std::uint8_t> longest(kMoldMaxMessageLength, 0xAB);
+    const auto big = build_mold_packet(kSession, 9, {longest});
+    EXPECT(kMoldMaxMessageLength == 65535 && big.size() == 20 + 2 + 65535 && big[20] == 0xFF && big[21] == 0xFF);
+    std::size_t seen_len = 0;
+    EXPECT(parse_mold_packet(big.data(), big.size(), h, [&](std::uint64_t, const std::uint8_t*, std::size_t len) { seen_len = len; }) ==
+           MoldStatus::Ok);
+    EXPECT(seen_len == 65535);
+    const std::vector<std::uint8_t> too_long(65536, 0xAB);
+    EXPECT(throws<std::length_error>([&] { (void)build_mold_packet(kSession, 9, {too_long}); }));
+    EXPECT(throws<std::length_error>([&] { (void)build_mold_packet(kSession, 9, {one_byte, too_long}); }));
+
+    // A packet with no messages is a heartbeat unless end of session is asked for; any other
+    // count would announce message blocks that are not there.
+    const auto hb = build_mold_packet(kSession, 5, {});
+    EXPECT(hb.size() == 20 && hb[18] == 0 && hb[19] == 0);
+    EXPECT(parse_mold_packet(hb.data(), hb.size(), h, [](std::uint64_t, const std::uint8_t*, std::size_t) {}) == MoldStatus::Ok);
+    EXPECT(throws<std::invalid_argument>([&] { (void)build_mold_packet(kSession, 5, {}, 1); }));
+    EXPECT(throws<std::invalid_argument>([&] { (void)build_mold_packet(kSession, 5, {}, 0xFFFE); }));
+    EXPECT(throws<std::invalid_argument>([&] { (void)build_mold_packet(kSession, 5, {one_byte}, kMoldEndOfSession); }));
+    EXPECT(throws<std::invalid_argument>([&] { (void)build_mold_packet(kSession, 5, {one_byte}, 1); }));
 }
 
 void test_mold_malformed_delivers_nothing() {
@@ -646,12 +738,12 @@ void test_property_arbitration_rebuilds_reference_book() {
 
 void test_fuzz_decode_random_bytes() {
     SplitMix64 rng{1};
-    const char known[] = {'S', 'R', 'H', 'A', 'F', 'E', 'C', 'X', 'D', 'U', 'P', 'Q', 'B'};
+    const char known[] = {'S', 'R', 'H', 'Y', 'L', 'V', 'W', 'K', 'J', 'h', 'A', 'F', 'E', 'C', 'X', 'D', 'U', 'P', 'Q', 'B', 'I', 'N', 'O'};
     int ok = 0;
     int round_trips = 0;
     bool status_as_specified = true;
     for (int i = 0; i < 20000; ++i) {
-        const std::size_t n = static_cast<std::size_t>(rng.below(48));
+        const std::size_t n = static_cast<std::size_t>(rng.below(kMaxMessageLength + 6));
         std::vector<std::uint8_t> buf(n);
         for (auto& b : buf) b = static_cast<std::uint8_t>(rng.next());
         if (n > 0 && rng.below(2) == 0) buf[0] = static_cast<std::uint8_t>(known[rng.below(sizeof(known))]);
@@ -670,7 +762,8 @@ void test_fuzz_decode_random_bytes() {
             ++ok;
             const std::size_t len = message_length(m.type);
             EXPECT(len <= n);
-            const bool full = m.type != 'R' && m.type != 'H' && m.type != 'Q' && m.type != 'B';
+            // Types whose every field is decoded re-encode byte for byte.
+            const bool full = std::string_view("SAFECXDUP").find(m.type) != std::string_view::npos;
             if (full) {
                 const auto w = encode(m);
                 EXPECT(std::equal(w.begin(), w.end(), buf.begin()));
@@ -746,6 +839,7 @@ int main() {
     RUN_TEST(test_round_trip_every_decoded_type);
     RUN_TEST(test_truncated_unknown_and_empty);
     RUN_TEST(test_mold_heartbeat_and_end_of_session);
+    RUN_TEST(test_mold_builder_rejects_what_the_length_fields_cannot_carry);
     RUN_TEST(test_mold_malformed_delivers_nothing);
     RUN_TEST(test_mold_packet_and_request_offsets);
     RUN_TEST(test_heartbeat_reveals_tail_gap);

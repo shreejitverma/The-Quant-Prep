@@ -5,7 +5,7 @@ tier: core
 status: solid
 prereqs: [order-book-and-matching-engine]
 est_hours: 4
-sources: [Nasdaq - TotalView-ITCH 5.0 Interface Specification version 5.0 (03/06/2015) - protocol-specs/NASDAQ-TotalView-ITCH-5.pdf, Nasdaq - MoldUDP64 Protocol Specification V1.00, Nasdaq - SoupBinTCP Specification Version 3.00, Nasdaq - OUCH Version 4.2 (updated October 2025), FIX Trading Community - Simple Binary Encoding Technical Specification v1.0, FIX Trading Community - FIX 4.4 specification, CME Group Client Systems Wiki - MDP 3.0 SBE Technical Headers and SBE Decoding Example, Linux kernel documentation - ip-sysctl (rp_filter), Stevens Fenner and Rudoff - UNIX Network Programming Vol 1 3rd ed ch 21 (multicasting)]
+sources: [Nasdaq - TotalView-ITCH 5.0 Interface Specification version 5.0 (03/06/2015) - protocol-specs/NASDAQ-TotalView-ITCH-5.pdf, Nasdaq - TotalView-ITCH 5.0 specification with revision log to April 28 2023 (sections 1.2.7 and 1.2.8 and 1.8), Nasdaq - MoldUDP64 Protocol Specification V1.00, Nasdaq - SoupBinTCP Specification Version 3.00, Nasdaq - OUCH Version 4.2 (updated October 2025), FIX Trading Community - Simple Binary Encoding Technical Specification v1.0, FIX Trading Community - FIX 4.4 specification, CME Group Client Systems Wiki - MDP 3.0 SBE Technical Headers and SBE Decoding Example, Linux kernel documentation - ip-sysctl (rp_filter), Stevens Fenner and Rudoff - UNIX Network Programming Vol 1 3rd ed ch 21 (multicasting)]
 ---
 
 # Market Data Feed Handlers and Protocols
@@ -113,6 +113,8 @@ Messages after the first are numbered implicitly: a packet with sequence number 
 Heartbeats are typically sent once per second and carry the next expected sequence number, which is how a receiver notices that the last packet before a quiet period was lost.
 End-of-session packets also carry the next expected sequence number and replace heartbeats for a short while, the last chance to re-request.
 A Request Packet (Session 10, Sequence Number 8, Requested Message Count 2) sent unicast to a re-request server returns a normal downstream packet; if the requested messages do not fit in one UDP packet, only those that fit are returned.
+The two length fields bound what a packet can describe: at most 65,534 message blocks (the count is 2 bytes and 0xFFFF is taken) and at most 65,535 bytes per message.
+An encoder that casts a larger count or length to 16 bits emits a packet that parses as something else (65,536 messages become a heartbeat followed by unexplained bytes), so the packet builder in this repo throws instead and a test asserts each boundary.
 The spec's example receiver flow is the single-line core of the arbitration logic below: check the session, compare the sequence number with the next expected one, re-request on a mismatch, and handle end of session.
 
 ### SoupBinTCP
@@ -121,7 +123,7 @@ SoupBinTCP (Specification Version 3.00) is Nasdaq's TCP session layer for ITCH s
 Every packet is a 2-byte big-endian length (bytes that follow) and a 1-byte packet type, for example `S` sequenced data, `H` server heartbeat, `L` login request, `A` login accepted, `J` login rejected, `Z` end of session.
 Sequenced data packets carry no explicit sequence number: both sides count messages, starting at 1 for each session.
 After a disconnect the client logs in again with the session and its next expected sequence number and receives everything from there, so it never misses a sequenced message.
-The server sends a heartbeat whenever more than 1 second passes without data; the client must do the same, and the server typically closes the socket after about 15 seconds of silence.
+The server sends a heartbeat whenever more than 1 second passes without data; the client must do the same, and the spec says the server can close the socket after an extended silence, typically 15 seconds.
 
 ### Nasdaq TotalView-ITCH 5.0
 
@@ -145,6 +147,10 @@ The stock locate is a small integer assigned each day from 1 through the Stock D
 | `P` | Trade (non-cross) | 44 | Order Ref 8, Buy/Sell 1, Shares 4, Stock 8, Price 4, Match 8 | none |
 | `Q` | Cross Trade | 40 | Shares 8, Stock 8, Cross Price 4, Match 8, Cross Type 1 | none |
 | `B` | Broken Trade | 19 | Match Number 8 | none (trade statistics only) |
+
+The 03/06/2015 specification defines seven more types that do not touch the displayed book: Reg SHO Restriction `Y` (20 bytes), Market Participant Position `L` (26), MWCB Decline Level `V` (35), MWCB Status `W` (12), IPO Quoting Period Update `K` (28), Net Order Imbalance Indicator `I` (50, the longest message) and Retail Price Improvement Indicator `N` (20).
+Later revisions of ITCH 5.0 (revision log to April 28, 2023) add LULD Auction Collar `J` (35), Operational Halt `h` (21, a lower-case type, so type codes are case sensitive) and Direct Listing with Capital Raise Price Discovery `O` (48), 23 types in all.
+A handler must know the length of every type even if it ignores the content, and must treat an unknown type as an error to investigate rather than guess a length.
 
 Rules from the spec that a book builder must honour:
 
@@ -330,7 +336,7 @@ The unit test `test_heartbeat_reveals_tail_gap` asserts this case.
 - Letting a slow consumer block the handler; give it a conflated latest-value view instead.
 - Quoting from a book that is recovering; publish a stale flag.
 - Converting prices to `double` at the handler: keep integer ticks until the last possible moment.
-  Going the other way, scale with rounding, never truncation: `int(0.57 * 10000)` is 5699 because the product is 5699.999999999999, and truncation mis-scales 5,228 of the 99,999 cent prices from 0.01 to 999.99 ([itch_parser_mock.py](code/python/itch_parser_mock.py) asserts the count).
+  Going the other way, scale with rounding, never truncation: `int(0.57 * 10000)` is 5699 because the product is 5699.999999999999, and truncation mis-scales 5,228 of the 99,999 cent prices from 0.01 to 999.99 ([qd_08_itch_parser_mock.py](code/python/qd_08_itch_parser_mock.py) asserts the count by float arithmetic and again by exact rational arithmetic).
 - Measuring feed latency as local time minus exchange timestamp without synchronized clocks.
 
 ## Interview questions
@@ -345,7 +351,7 @@ The unit test `test_heartbeat_reveals_tail_gap` asserts this case.
 > Deliver 10, 11 and 12 and set next expected to 13. Dropping the whole packet as a duplicate would lose 10 to 12; replaying 8 and 9 would apply them twice.
 
 > [!question]- qd-feed-mold-header | Lay out a MoldUDP64 downstream packet.
-> 20-byte header: Session 10 bytes, Sequence Number 8 (of the first message), Message Count 2; then message blocks of a 2-byte length followed by that many bytes. Count 0 is a heartbeat and 0xFFFF end of session; both carry the next expected sequence number.
+> 20-byte header: Session 10 bytes, Sequence Number 8 (of the first message), Message Count 2; then message blocks of a 2-byte length followed by that many bytes. Count 0 is a heartbeat and 0xFFFF end of session; both carry the next expected sequence number. So a packet holds at most 65,534 messages of at most 65,535 bytes each.
 
 > [!question]- qd-feed-heartbeat-gap | Why do heartbeats carry the next expected sequence number?
 > So a receiver detects loss of the last packet before a quiet period. If the latest heartbeat says 6 and you have up to 2, messages 3 to 5 are missing even though no later data packet arrived.
@@ -410,10 +416,16 @@ The unit test `test_heartbeat_reveals_tail_gap` asserts this case.
 > [!question]- qd-feed-mdp3-seq | How does CME MDP 3.0 sequencing differ from MoldUDP64, and why does it matter for recovery?
 > MDP 3.0 numbers packets per channel (uint32 MsgSeqNum in a 12-byte packet header, reset weekly) and adds a per-instrument `RptSeq`; MoldUDP64 numbers messages and has no per-instrument counter. With `RptSeq` a handler can recover only the instruments that skipped, while an unrecoverable MoldUDP64 gap taints every instrument on the channel.
 
+> [!question]- qd-feed-mold-limits | Your MoldUDP64 encoder is handed 65,536 messages for one packet. What must it do, and why?
+> Fail loudly. Message Count is 2 bytes, so 65,536 wraps to 0 and the packet parses as a heartbeat followed by unexplained bytes, and exactly 65,535 is the end-of-session marker. The largest real count is 65,534, and a 2-byte Message Length caps one message at 65,535 bytes.
+
+> [!question]- qd-feed-itch-all-types | How many message types does ITCH 5.0 define, and which is the longest?
+> 23 as of the April 28, 2023 revision: the 20 of the 2015 specification plus LULD Auction Collar `J`, Operational Halt `h` and the Direct Listing price discovery message `O`. The longest is the Net Order Imbalance Indicator `I` at 50 bytes; a decoder needs every length even for types whose content it ignores.
+
 ## In this repo and The-Distinguished-Engineer
 
 - Code: [itch50_feed_handler.hpp](code/cpp/itch50_feed_handler.hpp) (ITCH 5.0 decode and encode, MoldUDP64 framing, `LineArbitrator` with a bounded reorder buffer that reports `BufferFull` for escalation to a snapshot, `BookBuilder`), the worked session in [itch50_feed_handler.cpp](code/cpp/itch50_feed_handler.cpp), and tests including fuzzing in [test_itch50_feed_handler.cpp](code/cpp/tests/test_itch50_feed_handler.cpp).
-- Earlier code: [itch_parser_mock.py](code/python/itch_parser_mock.py) (a simplified mock format, not real ITCH) and [udp_receiver_mock.cpp](code/cpp/udp_receiver_mock.cpp).
+- Checks: [qd_08_itch_parser_mock.py](code/python/qd_08_itch_parser_mock.py) re-derives the worked numbers above (message lengths from field widths, the Add Order bytes, payload, timestamp and price widths, packing efficiency, packet rate) without the C++ code, and holds a simplified mock parser that is not real ITCH; [udp_receiver_mock.cpp](code/cpp/udp_receiver_mock.cpp) shows the multicast socket set-up.
 - Protocol guides in this repo: [ITCH](../08-Market-Making/Quant-Dev-MM-Guide/07_ITCH_Protocol_Mastery_Guide.md), [OUCH](../08-Market-Making/Quant-Dev-MM-Guide/08_OUCH_Protocol_Mastery_Guide.md), [FIX](../08-Market-Making/Quant-Dev-MM-Guide/09_FIX_Protocol_Mastery_Guide.md); specs in [protocol-specs](protocol-specs/).
 - Related notes: [Order Book and Matching Engine](07-Order-Book-and-Matching-Engine.md), [Low-Latency Engineering](03-Low-Latency-Engineering.md), [Testing Trading and Numerical Code](14-Testing-Trading-and-Numerical-Code.md), [Quant Dev Problem Set](15-Quant-Dev-Problem-Set.md).
 - [UDP multicast and A/B arbitration (The-Distinguished-Engineer)](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/14-Low-Latency-Systems/06%20-%20Networking/UDP%20Multicast%20Market%20Data%20and%20A-B%20Feed%20Arbitration.md)

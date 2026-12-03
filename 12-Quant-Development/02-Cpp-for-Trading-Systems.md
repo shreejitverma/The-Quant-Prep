@@ -5,7 +5,7 @@ tier: core
 status: solid
 prereqs: [quant-developer-role-and-stack]
 est_hours: 8
-sources: [Stroustrup - A Tour of C++ 3rd ed (Addison-Wesley 2022), Meyers - Effective Modern C++ (O'Reilly 2014) items 23-30 and 41, Josuttis - C++ Move Semantics - The Complete Guide (2020), Joshi - C++ Design Patterns and Derivatives Pricing 2nd ed (Cambridge 2008), Stroustrup and Sutter - C++ Core Guidelines (isocpp.github.io), ISO/IEC 14882:2020 (C++20) [basic.life] [intro.races] [expr.pre], Fog - Optimizing software in C++ (agner.org), Cook - When a Microsecond Is an Eternity (CppCon 2017), Regehr - A Guide to Undefined Behavior in C and C++ (blog 2010), Lattner - What Every C Programmer Should Know About Undefined Behavior (LLVM blog 2011), GCC manual - -fdevirtualize-speculatively]
+sources: [Stroustrup - A Tour of C++ 3rd ed (Addison-Wesley 2022), Meyers - Effective Modern C++ (O'Reilly 2014) items 23-30 and 41, Josuttis - C++ Move Semantics - The Complete Guide (2020), Joshi - C++ Design Patterns and Derivatives Pricing 2nd ed (Cambridge 2008), Stroustrup and Sutter - C++ Core Guidelines (isocpp.github.io), ISO/IEC 14882:2020 (C++20) [basic.life] [intro.races] [expr.pre], Fog - Optimizing software in C++ (agner.org), Cook - When a Microsecond Is an Eternity (CppCon 2017), Regehr - A Guide to Undefined Behavior in C and C++ (blog 2010), Lattner - What Every C Programmer Should Know About Undefined Behavior (LLVM blog 2011), GCC manual - Optimize Options (-fdevirtualize-speculatively) and Dual ABI, Itanium C++ ABI (non-trivial for the purposes of calls), Nasdaq TotalView-ITCH 5.0 specification (data types)]
 ---
 
 # C++ for Trading Systems
@@ -38,7 +38,7 @@ The rules differ, and good codebases mark the boundary explicitly.
 | Concern | Cold path (C++ Core Guidelines as written) | Hot path override | Why |
 | :--- | :--- | :--- | :--- |
 | Memory | `std::vector`, `std::string`, smart pointers freely | Preallocate at startup; pools, arenas, fixed-capacity containers | `malloc` has data-dependent latency and can take locks |
-| Errors | Exceptions | Error codes or `expected`-style results, `noexcept` entry points | A throw costs microseconds (measured below) and is unpredictable |
+| Errors | Exceptions | Error codes or `expected`-style results, `noexcept` entry points | A throw cost microseconds on the test machine (measured below) and is unpredictable |
 | Polymorphism | `virtual`, `std::function` | Templates, CRTP, `std::variant` over a closed set | Indirect calls block inlining and can mispredict |
 | I/O and logging | Synchronous is fine | Push a POD record to a queue drained by another thread | Formatting and I/O cost microseconds |
 | Containers | `std::map`, `std::unordered_map` | Flat or open-addressing maps sized at startup, arrays indexed by id | Node-based containers allocate and chase pointers |
@@ -62,7 +62,7 @@ A moved-from standard-library object is in a valid but unspecified state; only a
 
 The detail interviews probe: `std::vector` relocates its elements when it grows, and it uses `std::move_if_noexcept`.
 If the move constructor is not `noexcept` and a copy constructor exists, the vector copies, to keep the strong exception guarantee (if a move threw halfway, the old buffer would be half-moved and unrecoverable).
-For 1000 `emplace_back` calls without `reserve`, capacity doubles from 1 in both libstdc++ and libc++, so growth relocates $1 + 2 + 4 + \dots + 512 = 1023$ elements.
+The standard does not fix the growth factor; libstdc++ and libc++ both double the capacity from 1, so 1000 `emplace_back` calls without `reserve` relocate $1 + 2 + 4 + \dots + 512 = 1023$ elements (a library with a different growth factor gives a different count).
 
 | Element type | Copies | Moves |
 | :--- | ---: | ---: |
@@ -70,7 +70,7 @@ For 1000 `emplace_back` calls without `reserve`, capacity doubles from 1 in both
 | move constructor that may throw | 1023 | 0 |
 | either, after `reserve(1000)` | 0 | 0 |
 
-These counts are printed and asserted by [cpp_idioms_demo.cpp](code/cpp/cpp_idioms_demo.cpp) under both Clang (libc++) and GCC (libstdc++).
+These counts are counted by instrumented constructors, printed and compared with the hand-derived sum by [cpp_idioms_demo.cpp](code/cpp/cpp_idioms_demo.cpp) under both Clang (libc++) and GCC (libstdc++).
 Pass sink parameters by value and move them in; return by value and rely on copy elision (guaranteed for prvalues since C++17; named return value optimisation is permitted but not guaranteed).
 
 `T&&` where `T` is a deduced template parameter (or `auto&&`) is a forwarding reference, not an rvalue reference.
@@ -87,7 +87,8 @@ There are three ways to call "the strategy's `on_tick`":
 - `std::variant<A, B>` plus `std::visit`: a closed set stored inline (no heap), dispatched by an index the optimiser can see; good for message types.
 
 Cost depends on prediction: an indirect call whose target never changes is predicted almost perfectly; one whose target changes randomly mispredicts often.
-Measured by [dispatch_bench.cpp](code/cpp/dispatch_bench.cpp) (4096 strategy objects, median of 31 repetitions, one run on an Apple M3 Pro under macOS, Apple clang 21 at `-O2`; machine-dependent):
+Measured by [dispatch_bench.cpp](code/cpp/dispatch_bench.cpp) (4096 strategy objects, median of 31 repetitions, Apple clang 21 at `-O2`).
+These are a single-session observation on one Apple M3 Pro laptop under macOS, not constants: the program asserts only the ordering, and you reproduce them with `clang++ -std=c++20 -O2 dispatch_bench.cpp -o dispatch_bench && ./dispatch_bench` from `code/cpp`.
 
 | Dispatch | ns per call |
 | :--- | ---: |
@@ -97,15 +98,15 @@ Measured by [dispatch_bench.cpp](code/cpp/dispatch_bench.cpp) (4096 strategy obj
 | `std::variant`, two types in random order | 4.48 |
 | `std::variant`, same objects sorted by type | 0.87 |
 
-The CRTP figure is below one clock cycle per call, which is possible only because inlining let Clang vectorise the loop (`-Rpass=loop-vectorize` reports width 2, interleave 4): what inlining buys is not a cheaper call but the optimisations that a call boundary blocks.
+The CRTP figure is below one clock cycle per call (a cycle at 4 GHz is 0.25 ns), which is possible only because inlining let Clang vectorise the loop (`-Rpass=loop-vectorize` reports vectorization width 2 and interleaved count 4 for it): what inlining buys is not a cheaper call but the optimisations that a call boundary blocks.
 The lesson is the prediction, not the keyword: sorting the same variants by type cut the cost from 4.48 to 0.87 ns.
-The same source built with GCC 16 measured 1.17 ns for the random virtual case, because GCC enables `-fdevirtualize-speculatively` at `-O2` and, seeing two `final` implementations in the translation unit, turns the indirect call into compares and inlined bodies; rebuilt with `-fno-devirtualize-speculatively` it measured 4.60 ns.
-GCC 16 also ran the random-order variant case at 0.80 ns, so the same source can rank the dispatch styles differently under two compilers.
+The same source built with GCC 16 measured 1.17 ns for the random virtual case: GCC enables `-fdevirtualize-speculatively` at `-O2`, and `-fopt-info` reports the call "devirtualized to 2 targets", that is, compared against the two implementations it can see and dispatched to direct, inlinable calls; rebuilt with `-fno-devirtualize-speculatively` it measured 4.60 ns.
+GCC 16 also ran the random-order variant case at 0.80 ns on that machine, so the same source can rank the dispatch styles differently under two compilers.
 Read the assembly (Compiler Explorer, `objdump -d`) before arguing about virtual dispatch.
 
 ### constexpr and compile-time work
 
-`constexpr` functions run at compile time when given constant arguments; `consteval` functions must.
+A `constexpr` function may be evaluated at compile time, and is guaranteed to be only where a constant expression is required (a `static_assert`, a `constexpr` variable's initialiser, a template argument, an array bound); a `consteval` function must always be.
 Use them to validate configuration and literals and to build lookup tables in read-only data.
 `parse_price("101.25")` in [cpp_idioms.hpp](code/cpp/cpp_idioms.hpp) is `constexpr`, so `static_assert(parse_price("101.25")->raw == 1'012'500)` fails the build if parsing is wrong; [compile_time_greeks.cpp](code/cpp/compile_time_greeks.cpp) builds a normal CDF table entirely at compile time.
 Templates with concepts (`requires`) state constraints in the signature, and give readable errors instead of instantiation backtraces.
@@ -113,19 +114,19 @@ Templates with concepts (`requires`) state constraints in the signature, and giv
 ### Prices are integers
 
 Binary floating point cannot represent 0.01 exactly.
-`0.1 + 0.2 == 0.3` is false (the difference is `5.551115e-17`), and adding 0.01 one thousand times to 100.0 gives `110.000000000005116`, an error of `5.116e-12`.
-Exchanges publish integer prices with an implied scale: Nasdaq ITCH 5.0 "Price (4)" fields carry 4 implied decimal places, with a maximum of 200,000.0000.
+`0.1 + 0.2 == 0.3` is false (the difference is $2^{-54}$, printed as `5.551115e-17`), and adding 0.01 one thousand times to 100.0 gives `110.000000000005116`, an error of `5.116e-12` (IEEE 754 binary64 with round-to-nearest; the demo reconstructs the same drift from the exact rounding error of each addition).
+Exchanges publish integer prices with an implied scale: in the Nasdaq TotalView-ITCH 5.0 specification a "Price (4)" field is an integer with 4 implied decimal places, and the specification gives its maximum as 200,000.0000.
 Keep prices as `int64_t` ticks end to end, convert to decimal only for display, and compare with `==` safely.
 Notional is `price * qty`: with the ITCH maximum price (raw 2,000,000,000), the largest quantity that does not overflow `int64_t` is 4,611,686,018, so any product above that is undefined behaviour unless checked (`__builtin_mul_overflow`, or a wider type).
 
 ### Layout, padding and the ABI
 
 Members are laid out in declaration order, each aligned to its own alignment, and the struct is padded to a multiple of its largest alignment.
-`{bool, double, bool, int64_t, bool}` occupies 40 bytes; reordered as `{double, int64_t, bool, bool, bool}` it occupies 24 (asserted with `static_assert` on LP64 targets).
+`{bool, double, bool, int64_t, bool}` occupies 40 bytes; reordered as `{double, int64_t, bool, bool, bool}` it occupies 24 (asserted with `static_assert`; the figures hold where `double` and `int64_t` are 8-byte aligned, as on x86-64 and AArch64 Linux and macOS).
 On the hot path, put fields used together in the same cache line, split cold fields out, and keep data written by different threads on different lines (see [Low-Latency Engineering](03-Low-Latency-Engineering.md)).
 
 The ABI (application binary interface) fixes layout, calling convention and name mangling between separately compiled code.
-Small trivially copyable structs (up to 16 bytes) are passed in registers by the x86-64 System V and AArch64 calling conventions; under the Itanium C++ ABI a type with a non-trivial copy constructor, move constructor or destructor is passed by hidden reference to a temporary.
+Small trivially copyable structs (up to 16 bytes) can be passed in registers by the x86-64 System V and AArch64 calling conventions; under the Itanium C++ ABI a type with a non-trivial copy constructor, move constructor or destructor is passed by hidden reference to a temporary.
 That is why `std::unique_ptr<T>` passed by value is not free: it is the size of a raw pointer, but its non-trivial destructor forces it through memory.
 ABI breaks happen: libstdc++ changed `std::string` and `std::list` in GCC 5 and kept both versions behind `_GLIBCXX_USE_CXX11_ABI`, so mixing binaries built with different settings typically fails at link time with undefined references to `std::__cxx11::` symbols.
 Inlining needs the definition visible at the call site: put hot small functions in headers, or use link-time optimisation (`-flto`).
@@ -133,7 +134,7 @@ Inlining needs the definition visible at the call site: put hot small functions 
 ### Errors: exceptions versus error codes
 
 Exceptions are close to zero-cost when not thrown on modern ABIs (table-based unwinding; the remaining cost is code size and some optimisations the compiler forgoes around calls that may throw), but a throw allocates the exception object and walks unwind tables.
-Measured by [dispatch_bench.cpp](code/cpp/dispatch_bench.cpp) on the same machine (machine- and OS-dependent): a failed validation returned as an error code cost 0.33 ns per call, a throw and catch cost about 14,700 ns.
+Measured by [dispatch_bench.cpp](code/cpp/dispatch_bench.cpp) on the same machine (machine-, OS- and runtime-dependent; the program asserts only that the throw costs more than ten times the error code): a failed validation returned as an error code cost 0.33 ns per call, and a throw and catch cost between about 14,700 and 19,100 ns across sessions with Apple clang's libc++ on macOS.
 On the hot path return an `expected`-style result (`std::expected` in C++23; the repo's minimal `Expected<T, E>` for C++20) marked `[[nodiscard]]`, and make entry points `noexcept`.
 Exceptions remain the right tool on the cold path, where a constructor that cannot establish its invariant should throw.
 Some firms compile hot translation units with `-fno-exceptions`; then every allocation failure and container error must be designed for explicitly.
@@ -161,12 +162,13 @@ Undefined behaviour means the standard places no requirement on the program; opt
 | Shift past width | `1 << 32` on a 32-bit int | Use `uint64_t{1} << n` with `n < 64` |
 
 ASan finds memory errors, UBSan finds overflow, bad shifts and misaligned access, and TSan finds data races; every C++ example in this section runs clean under ASan and UBSan, and the multithreaded ones under TSan.
+None of the three reports a read of an uninitialised value (that is MemorySanitizer's job, in Clang on Linux), and a sanitizer only sees the paths the tests execute.
 
 ### The memory model in one paragraph
 
-A data race (two threads access the same non-atomic object, at least one writes, and neither access happens before the other) is undefined behaviour ([intro.races]), even if the hardware would have done something sensible.
+A data race (two threads access the same memory location, neither access is atomic, at least one writes, and neither access happens before the other) is undefined behaviour ([intro.races]), even if the hardware would have done something sensible.
 `std::atomic` operations take a `std::memory_order`: `relaxed` gives atomicity and nothing else; a `release` store and an `acquire` load that reads the stored value synchronise, so every write before the store is visible after the load; `seq_cst` (the default) adds one total order over all `seq_cst` operations.
-On x86-64, acquire loads and release stores are plain `mov` instructions because the hardware is TSO, while a `seq_cst` store needs `xchg` (or `mov` plus `mfence`); on AArch64 release stores map to `stlr`, and acquire loads to `ldapr` on cores with the RCpc extension (Apple clang 21 emits it on the M3 Pro) or to `ldar` without it, while `ldar` is also the `seq_cst` load.
+On x86-64, acquire loads and release stores are plain `mov` instructions because the hardware is TSO, while a `seq_cst` store needs `xchg` (or `mov` plus `mfence`); on AArch64 release and `seq_cst` stores both map to `stlr`, the `seq_cst` load to `ldar`, and the acquire load to `ldapr` when the target has the RCpc extension (Apple clang 21 and GCC 16 both emit it for macOS arm64 at `-O2`) or to `ldar` without it.
 `volatile` gives neither atomicity nor ordering.
 The full treatment, with the SPSC ring and TSan, is in [Concurrency, Lock-Free Queues and Memory Pools](04-Concurrency-Lock-Free-and-Memory-Pools.md).
 
@@ -183,8 +185,8 @@ Fix: declare the move operations `noexcept` (or `= default` them so the compiler
 
 "Is a virtual call expensive?"
 It depends on prediction and inlining, so measure the case you have.
-With one dynamic type the indirect branch is always predicted: 0.86 ns per call on the M3 Pro, against 0.21 ns for the inlined CRTP version.
-With two types in random order it measured 5.01 ns, because the predictor cannot guess the target.
+With one dynamic type the indirect branch is always predicted: 0.86 ns per call in the M3 Pro session above, against 0.21 ns for the inlined CRTP version.
+With two types in random order it measured 5.01 ns, consistent with the predictor failing to guess the target about half the time.
 The fix is often data layout, not language features: sorting the objects by type brought a variant dispatch from 4.48 to 0.87 ns.
 
 ### Floating-point drift in a price ladder
@@ -221,7 +223,7 @@ Ordering by decreasing alignment gives 8 + 8 + 3 = 19 bytes of data, padded to 2
 ## Interview questions
 
 > [!question]- qd-cpp-std-move-does | What does `std::move` actually do?
-> Nothing at run time: it is a `static_cast` to `T&&`, which lets overload resolution pick a move constructor or move assignment. The move, if any, happens in that function.
+> Nothing at run time: it is a `static_cast` to an rvalue reference (`std::remove_reference_t<T>&&`), which lets overload resolution pick a move constructor or move assignment. The move, if any, happens in that function.
 
 > [!question]- qd-cpp-forwarding-reference | What is the difference between `T&&` in `void f(Order&& o)` and in `template <class T> void f(T&& x)`?
 > The first is an rvalue reference: it binds only to rvalues. The second is a forwarding reference: `T` deduces to `U&` for an lvalue, reference collapsing gives `U&`, so it binds to anything; pass it on with `std::forward<T>(x)`, never `std::move`, or you move from the caller's lvalue.
@@ -230,7 +232,7 @@ Ordering by decreasing alignment gives 8 + 8 + 3 = 19 bytes of data, padded to 2
 > If the acquire load reads the value written by the release store, every write before the store in the writer thread is visible to the reader after the load. On x86-64 both compile to plain `mov` instructions (TSO already forbids those reorderings), so the cost is only the compiler reorderings it forbids; a `seq_cst` store needs `xchg` or `mov` plus `mfence`.
 
 > [!question]- qd-cpp-noexcept-vector | Why should move constructors be `noexcept`, and what happens if they are not?
-> `std::vector` relocates with `move_if_noexcept`: a throwing move with an available copy constructor makes it copy, to keep the strong exception guarantee. Measured here: 1000 appends cost 1023 copies instead of 1023 moves.
+> `std::vector` relocates with `move_if_noexcept`: a throwing move with an available copy constructor makes it copy, to keep the strong exception guarantee. Counted here (libstdc++ and libc++, which double the capacity): 1000 appends cost 1023 copies instead of 1023 moves.
 
 > [!question]- qd-cpp-relocations-count | A vector grows by doubling from capacity 1. How many element relocations do 1000 `push_back` calls cause?
 > $1023$. Reallocations happen when size reaches 1, 2, 4, ..., 512, moving that many elements each time: $2^{10} - 1 = 1023$. `reserve(1000)` makes it 0.
@@ -245,13 +247,13 @@ Ordering by decreasing alignment gives 8 + 8 + 3 = 19 bytes of data, padded to 2
 > `class D : public Base<D>`; the base calls `static_cast<D*>(this)->impl()`. Dispatch is resolved at compile time, so calls inline and nothing is predicted at run time. You lose run-time heterogeneity: no `vector<Base*>` of mixed types.
 
 > [!question]- qd-cpp-virtual-cost | When is a virtual call expensive?
-> When the target is unpredictable (mixed types in random order) and when it blocks inlining of a small function in a hot loop. A monomorphic virtual call is cheap. Measured on an M3 Pro: 0.86 ns monomorphic vs 5.01 ns with two random types vs 0.21 ns for CRTP.
+> When the target is unpredictable (mixed types in random order) and when it blocks inlining of a small function in a hot loop. A monomorphic virtual call is cheap. One session on an M3 Pro (machine-dependent): 0.86 ns monomorphic vs 5.01 ns with two random types vs 0.21 ns for CRTP.
 
 > [!question]- qd-cpp-variant-vs-virtual | When would you use `std::variant` instead of a class hierarchy?
 > For a closed set of alternatives known at compile time, such as message types: the value is stored inline without heap allocation, `std::visit` dispatch is visible to the optimiser, and adding a type forces every visitor to handle it.
 
 > [!question]- qd-cpp-devirtualization | Your virtual-call benchmark is fast with GCC and slow with Clang. Why might that be?
-> GCC enables speculative devirtualization at `-O2`: with few known implementations it compares the call target against them and inlines each body behind the compare. Measured here (M3 Pro, machine-dependent): 1.17 ns with GCC, 4.60 ns with `-fno-devirtualize-speculatively`, against 5.01 ns with Clang. Read the assembly before concluding anything.
+> GCC enables speculative devirtualization at `-O2`: with few known implementations it compares the call target against them and makes direct, inlinable calls behind the compares. One session here (M3 Pro, GCC 16, machine-dependent): 1.17 ns with GCC, 4.60 ns with `-fno-devirtualize-speculatively`, against 5.01 ns with Clang. Read the assembly before concluding anything.
 
 > [!question]- qd-cpp-fixed-point | Why not store prices as `double`?
 > Decimal ticks like 0.01 are not representable in binary, so arithmetic drifts (1000 additions of 0.01 to 100.0 give an error of `5.116e-12`) and equality and hashing break. Use integer ticks with an implied scale, like ITCH Price(4).
@@ -263,7 +265,7 @@ Ordering by decreasing alignment gives 8 + 8 + 3 = 19 bytes of data, padded to 2
 > 40 bytes: each bool is padded to 8 before an 8-byte member and the tail pads to 8. Reordering largest-first gives 19 bytes of data padded to 24.
 
 > [!question]- qd-cpp-exceptions-hot-path | Why avoid throwing exceptions on the hot path if they are "zero cost"?
-> Zero cost applies only when nothing is thrown. A throw allocates and unwinds through tables: measured here at about 14,700 ns per throw and catch on macOS, versus 0.33 ns for an error code. Use `expected`-style results and `noexcept` entry points.
+> Zero cost applies only when nothing is thrown. A throw allocates and unwinds through tables: measured here at roughly 15,000 to 19,000 ns per throw and catch on one macOS laptop (machine-dependent), versus 0.33 ns for an error code. Use `expected`-style results and `noexcept` entry points.
 
 > [!question]- qd-cpp-strict-aliasing | How do you read a big-endian `uint32_t` at an unaligned offset of a packet buffer without UB?
 > `std::memcpy` into a `uint32_t` and byte-swap (or assemble from bytes). `reinterpret_cast` to `uint32_t*` violates alignment and strict aliasing; `memcpy` of a constant size compiles to a single load (plus a byte-swap instruction) anyway.

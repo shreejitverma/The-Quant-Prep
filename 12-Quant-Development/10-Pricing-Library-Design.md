@@ -52,20 +52,21 @@ QuantLib is the reference open-source design and interviewers often ask about it
 - **Observer and Observable.** `Observable::notifyObservers()` calls `update()` on every registered `Observer`; objects register with `registerWith(...)`.
   Quotes, term structures, processes, engines and instruments are all observables, and most are also observers.
 - **Quote and Handle.** `SimpleQuote` holds a number and notifies on `setValue`.
-  Objects hold market data through `Handle<T>`, a shared pointer to a shared pointer, so many objects see the same slot.
+  Objects hold market data through `Handle<T>`, a shared pointer to a `Link` object that itself holds a shared pointer to the `T`, so every copy of a handle sees the same slot.
   `RelinkableHandle<T>::linkTo(...)` swaps what the slot points to (for example from one curve to a bumped curve) and notifies everything that holds the handle.
 - **Term structures.** `YieldTermStructure` exposes `discount(t)`, `zeroRate(...)` and `forwardRate(...)`; `BlackVolTermStructure` exposes `blackVol(t, K)` and `blackVariance(t, K)`.
   Curves built from quotes (bootstrapped curves) observe their quotes and rebuild lazily.
 - **Process.** `GeneralizedBlackScholesProcess` takes handles to the spot quote, dividend curve, risk-free curve and Black vol surface; `BlackScholesMertonProcess` is the usual subclass.
 - **LazyObject and Instrument.** `Instrument` derives from `LazyObject`.
-  `NPV()` calls `calculate()`, which runs `performCalculations()` only if the object is not already calculated; `update()` marks it dirty and forwards the notification.
-  With the build option `QL_FASTER_LAZY_OBJECTS` (on by default in the current CMake and autotools builds, as of 2026-10) a lazy object forwards only the first notification after each calculation and drops the rest until it is recalculated; `alwaysForwardNotifications()` restores forwarding of every notification for one object.
+  `NPV()` calls `calculate()`, which runs `performCalculations()` only if the object is not already calculated (an expired instrument skips the engine and takes its expired values); `update()` marks it dirty and forwards the notification.
+  With the build option `QL_FASTER_LAZY_OBJECTS` (on by default in the CMake and autotools builds and in `ql/userconfig.hpp` on the master branch, checked 2026-12) a lazy object forwards only the first notification after each calculation and drops the rest until it is recalculated; `alwaysForwardNotifications()` restores forwarding of every notification for one object.
   `freeze()` and `unfreeze()` suspend recalculation, `recalculate()` forces it.
-- **PricingEngine.** An engine owns an `arguments` and a `results` structure.
-  `Instrument::setPricingEngine(engine)` registers the instrument with the engine; at pricing time the instrument's `setupArguments(...)` fills the engine's arguments, the engine's `calculate()` fills its results and the instrument's `fetchResults(...)` copies them back.
+- **PricingEngine.** `PricingEngine` is an abstract observable; engines derive from `GenericEngine<Arguments, Results>`, which owns one mutable `arguments_` and one mutable `results_` member and observes its inputs.
+  `Instrument::setPricingEngine(engine)` registers the instrument with the engine; at pricing time `Instrument::performCalculations()` resets the engine's results, lets the instrument's `setupArguments(...)` fill the engine's arguments and validates them, calls the engine's `calculate()`, and lets the instrument's `fetchResults(...)` copy the results back.
+  This is the Strategy pattern: the instrument holds a pointer to the abstract engine and the numerical method is swapped at run time.
   `AnalyticEuropeanEngine(process)` is the closed-form engine for European vanillas.
 - **Global evaluation date.** `Settings::instance().evaluationDate()` is a singleton that defines "today" for every object in the process; changing it notifies everything that depends on it.
-  QuantLib can be compiled with a sessions option (`QL_ENABLE_SESSIONS`) that makes singletons, the evaluation date among them, per-thread.
+  QuantLib can be compiled with a sessions option (`QL_ENABLE_SESSIONS`, off by default) that makes singletons, the evaluation date among them, per-thread.
 - **Bulk updates.** `ObservableSettings::instance().disableUpdates(true)` defers notifications while many quotes are set, and `enableUpdates()` then updates each affected observer once.
 
 Term structures carry design choices that interviewers probe.
@@ -112,7 +113,8 @@ flowchart LR
 ```
 
 The repo's [pricing_library.hpp](code/cpp/pricing_library.hpp) rebuilds this graph in a single header of standard C++20.
-It differs from QuantLib in two deliberate ways: engines are pure (`calculate(args) const` returns results instead of mutating member structures), and instruments take time to expiry as a year fraction instead of dates, so there is no global evaluation date.
+It differs from QuantLib in three deliberate ways: engines are pure (`calculate(args) const` returns results instead of mutating member structures), instruments take time to expiry as a year fraction instead of dates, so there is no global evaluation date, and objects refer to their inputs by plain reference instead of `Handle`, so the market objects must outlive the engines (only the instrument owns its engine, through `std::shared_ptr`).
+The patterns are the same two: Observer for invalidation (`Observable`, `Observer`, `LazyObject`) and Strategy for the numerical method (`PricingEngine` behind a virtual `calculate`).
 
 ### Lazy evaluation, caching and notification cost
 
@@ -221,20 +223,25 @@ Standard remedies, in order of preference:
 
 Observer links are raw back-pointers, so destruction order matters.
 The demo removes both directions of the link in both destructors, and the instrument holds its engine through `std::shared_ptr`.
-With a raw `PricingEngine*` the demo's engine-swap loop, which hands the instrument a temporary engine per step count, would dangle as soon as each temporary died; AddressSanitizer reports that as a use-after-free, which is why the examples run under ASan in CI.
-QuantLib uses shared pointers (and `Handle`) throughout for the same reason.
+With a raw `PricingEngine*` the demo's engine-swap loop, which hands the instrument a temporary engine per step count, would dangle as soon as each temporary died: a use-after-free, the class of bug the examples run under AddressSanitizer in CI to catch.
+QuantLib holds engines, processes and term structures through shared pointers and `Handle` for the same reason.
 
 ### Versioning and reproducibility
 
 A number in a risk report must be reproducible years later for audit, model validation and P&L explain.
 Record with every result: library version and build, model and engine identifiers with parameters, the market snapshot identifier, the evaluation date, and the random seed and generator.
-Random streams must be specified bit-for-bit: the output sequence of `std::mt19937_64` is fixed by the C++ standard, but `std::normal_distribution`'s algorithm is implementation-defined, so the demo maps raw 64-bit outputs to uniforms and applies Box-Muller itself.
+Random streams must be specified bit-for-bit: the output sequence of `std::mt19937_64` is fixed by the C++ standard (its 10000th default-seeded output is specified, and the tests check it), but the standard leaves the algorithm of `std::normal_distribution` to the implementation, so the demo maps raw 64-bit outputs to uniforms and applies Box-Muller itself.
+That fixes the uniforms, not the last bits of the result: `log`, `cos` and `exp` come from the platform's maths library, so the demo asserts Monte Carlo prices against the closed form within 4 standard errors instead of against a literal.
+The uniform map needs care too: `(k + 0.5) / 2^53` with a 53-bit `k` looks like it lies strictly inside $(0, 1)$, but $(2^{53} - 1) + 0.5$ is not representable in a double and rounds to $2^{53}$, so the map can return exactly 1; the demo keeps 52 bits, for which `k + 0.5` is exact.
+Parallel runs add one more requirement, shown in [multithreaded_monte_carlo.cpp](code/cpp/multithreaded_monte_carlo.cpp): path $i$ takes its random numbers from a counter-based generator at index $i$, the work is cut into a fixed number of chunks and the chunk sums are added in index order, so 1, 3 or all hardware threads give bit-identical sums (asserted).
+Seeding one generator per thread with different seeds gives neither property: the result changes with the thread count, and the standard says nothing about how the streams of two seeds relate.
 Compiler flags such as `-ffast-math` and parallel reductions in a varying order change results in the last bits; pin them and test that two identical runs agree exactly.
 Library upgrades go through a regression suite of stored prices and Greeks with explicit tolerances, the subject of [Testing Trading and Numerical Code](14-Testing-Trading-and-Numerical-Code.md).
 
 ## Worked examples
 
-All numbers below are printed and asserted by [pricing_library.cpp](code/cpp/pricing_library.cpp); market inputs are $S = 100$, $K = 100$, $r = 5\%$, $q = 0$, $\sigma = 20\%$, $T = 1$.
+All numbers below are printed and asserted by [pricing_library.cpp](code/cpp/pricing_library.cpp); the hypothetical market inputs are $S = 100$, $K = 100$, $r = 5\%$, $q = 0$, $\sigma = 20\%$, $T = 1$.
+[tests/test_pricing_library.cpp](code/cpp/tests/test_pricing_library.cpp) asserts the same prices and Greeks against routes that share no code with the engines: Simpson quadrature of the discounted payoff, put-call parity, central differences, a closed-form binomial sum for the tree, and literals recomputed in Python with `math.erf`.
 
 ### 1. Known answers and parity through the graph
 
@@ -264,7 +271,7 @@ The observer graph at that point: the spot quote has 1 observer (the process), t
 
 Even $N$ undershoots and odd $N$ overshoots; for even $N$, $N \times \text{error}$ is $-1.995$, $-1.997$, $-1.999$, $-1.999$, the $O(1/N)$ signature.
 Averaging adjacent $N$ (or smoothing the payoff at the last step) cancels most of the oscillation.
-Monte Carlo with 100,000 antithetic pairs and seed 42 gives $10.4372 \pm 0.0231$, a z-score of $-0.58$ against the analytic price.
+Monte Carlo with 100,000 antithetic pairs and seed 42 gives about $10.44 \pm 0.023$, a z-score of about $-0.6$ against the analytic price (asserted within 4 standard errors; the last digits depend on the platform's maths library).
 
 ### 4. Choosing the bump size
 
@@ -296,7 +303,8 @@ With market-standard bumps, central vega with a 1 vol point bump is $37.5210$ ag
 The formula is written once as a template in the number type.
 Instantiated with `double` it prices; instantiated with the tape type it records 28 nodes (4 inputs and 24 operations).
 One backward sweep returns delta $0.6368306512$, vega $37.524035$, rho $53.232482$ and the dividend sensitivity $-63.683065$, which is $-S T e^{-qT}N(d_1) = -100 \times 0.6368$.
-They agree with the analytic Greeks to better than $10^{-13}$, with no step size to choose: AAD is exact to machine precision, while bumping is an approximation whose accuracy depends on $h$.
+They agree with the analytic Greeks to better than $10^{-12}$ (the differences printed are a few units in the last place at most), with no step size to choose: AAD is exact up to rounding, while bumping is an approximation whose accuracy depends on $h$.
+The unit tests also check every AAD sensitivity against a central difference, which shares no formula with the tape.
 
 ### 6. Calibrating a vol to a market price
 
@@ -327,10 +335,10 @@ The instrument repriced 4 times (the initial price plus one per step), each time
 > Instrument (contract terms), market data (quotes, curves, surfaces), model (dynamics and parameters) and engine (numerical method). They change at different rates and for different reasons: trades rarely, market data every tick, models at calibration, engines per use case. Separation lets one trade use several engines, one curve serve many trades, and calibration ignore payoffs.
 
 > [!question]- qd-pricelib-quantlib-npv-flow | Walk through what happens inside QuantLib when you call `option.NPV()`.
-> `NPV()` calls `LazyObject::calculate()`; if the object is dirty, `performCalculations()` runs, which calls `setupArguments` to fill the engine's arguments, `engine->calculate()` to fill its results, and `fetchResults` to copy them back, then the result is cached. If nothing upstream notified since the last call, the cached value returns immediately.
+> `NPV()` calls `Instrument::calculate()`; if the object is dirty and not expired, `LazyObject::calculate()` runs `performCalculations()`, which resets the engine's results, calls `setupArguments` to fill the engine's arguments and validates them, calls `engine->calculate()` to fill its results, and calls `fetchResults` to copy them back, then the result is cached. If nothing upstream notified since the last call, the cached value returns immediately.
 
 > [!question]- qd-pricelib-handle | What is a QuantLib `Handle`, and why does `RelinkableHandle` exist?
-> A shared pointer to a shared pointer: many objects hold the same slot, so they all see whatever the slot points to. `RelinkableHandle::linkTo` swaps the pointee (for example, a base curve for a bumped or scenario curve) and notifies every holder, without rebuilding instruments or engines.
+> A shared pointer to a link object that holds a shared pointer to the target: many objects hold the same slot, so they all see whatever the slot points to. `RelinkableHandle::linkTo` swaps the pointee (for example, a base curve for a bumped or scenario curve) and notifies every holder, without rebuilding instruments or engines.
 
 > [!question]- qd-pricelib-lazy-why | Why is calculation lazy but notification eager?
 > Notifications are cheap flag flips; pricing is expensive. A quote that ticks often must not reprice thousands of instruments nobody reads, so updates only mark dependants dirty, and work happens on the next `NPV()`. In the demo three `NPV()` calls cost one calculation, and a spot change costs one more only when asked.
@@ -377,6 +385,12 @@ The instrument repriced 4 times (the initial price plus one per step), each time
 > [!question]- qd-pricelib-reproducibility | What must you store with a risk number so you can reproduce it a year later?
 > Library version and build flags, model and engine identifiers and parameters, the market data snapshot identifier, the evaluation date, and the random generator and seed, plus the trade version. Use generators whose output is specified (for example raw `std::mt19937_64` output) rather than implementation-defined distributions.
 
+> [!question]- qd-pricelib-parallel-mc-determinism | How do you make a multithreaded Monte Carlo price independent of the thread count and of scheduling?
+> Make the random numbers a function of the path index (a counter-based generator, or one sequence cut into disjoint blocks), cut the paths into a fixed number of chunks whatever the thread count, and add the chunk sums in a fixed order after the workers join. Floating-point addition is not associative, so summing in completion order or per thread changes the last bits. The repo's demo asserts bit-identical sums for 1, 3 and all hardware threads.
+
+> [!question]- qd-pricelib-uniform-open-interval | Why can `(k + 0.5) / 2^53`, with `k` the top 53 bits of a random word, return exactly 1.0, and why does that matter?
+> For the largest `k`, $(2^{53} - 1) + 0.5$ needs 54 significant bits, so it rounds to $2^{53}$ and the quotient is exactly 1. Box-Muller and inverse-CDF sampling need a uniform strictly inside $(0, 1)$: an endpoint gives $\log 0$ or an infinite quantile. Keeping 52 bits makes `k + 0.5` exact and the result at most $1 - 2^{-53}$.
+
 > [!question]- qd-pricelib-engine-validation | How do you test a new pricing engine?
 > Against known answers (closed form where it exists), against an independent engine on the same instrument within the stated numerical error, against model-free identities (put-call parity, bounds, monotonicity in strike and vol), and with convergence tests in steps or paths. Freeze the results as a regression suite with explicit tolerances.
 
@@ -388,7 +402,8 @@ The instrument repriced 4 times (the initial price plus one per step), each time
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [pricing_library.hpp](code/cpp/pricing_library.hpp) (observer graph, lazy instrument, three engines, bump and AAD Greeks, calibration), [pricing_library.cpp](code/cpp/pricing_library.cpp) (every number above, printed and asserted), [tests/test_pricing_library.cpp](code/cpp/tests/test_pricing_library.cpp) (known answers including the textbook $S = 42$, $K = 40$ case, parity, AAD vs FD vs analytic, cache invalidation, engine swaps, observer lifetime, calibration).
+- Code: [pricing_library.hpp](code/cpp/pricing_library.hpp) (observer graph, lazy instrument, three engines, bump and AAD Greeks, calibration), [pricing_library.cpp](code/cpp/pricing_library.cpp) (every number above, printed and asserted), [tests/test_pricing_library.cpp](code/cpp/tests/test_pricing_library.cpp) (closed form vs quadrature and parity, Greeks vs central differences, tree vs binomial sum and its $O(1/N)$ rate, Monte Carlo within 4 standard errors, AAD vs finite differences, limits and bad inputs, cache invalidation, engine swaps, observer lifetime, calibration).
+- Code: [multithreaded_monte_carlo.cpp](code/cpp/multithreaded_monte_carlo.cpp) (parallel Monte Carlo whose result is bit-identical for any thread count, checked against Black-Scholes and run under ThreadSanitizer in CI).
 - Code: [compile_time_greeks.cpp](code/cpp/compile_time_greeks.cpp) (compile-time normal CDF table for hot pricing paths).
 - Production pricing library architecture: [Pricing Library Architecture](../18-Pricing-and-Risk-Systems/05-Pricing-Library-Architecture.md).
 - Distributed grid compute and cloud pricing: [Pricing at Scale](../18-Pricing-and-Risk-Systems/06-Pricing-at-Scale.md).

@@ -194,6 +194,7 @@ stateDiagram-v2
     PendingReplace --> Canceled: unsolicited 150=4, our replace becomes moot
     PendingReplace --> Expired: 150=C, our replace becomes moot
     PendingReplace --> Rejected: 150=8, the replace was sent before the ack
+    Filled --> PendingReplace: 35=G sent to raise the quantity of a filled order
     Filled --> [*]
     Canceled --> [*]
     Rejected --> [*]
@@ -219,7 +220,12 @@ The transitions that bite in production:
 - **Fill before acknowledgement.** Some flows deliver a fill before the New ack; treat it as an implicit acknowledgement.
   The late ack still shows the pre-fill quantities (CumQty 0, LeavesQty the order quantity), so check that it adds up to the order, then count it and ignore it rather than treat it as an illegal transition.
   Likewise a cancel sent before the ack can be followed by the ack itself (150=0, OrdStatus 0) and only then by the cancel (B.1.d, B.1.e).
-- **Terminal means terminal.** A report that moves a Filled, Canceled, Rejected or Expired order is not a state change you apply; it is evidence that your book and the venue's disagree.
+- **Re-opening a filled order.** FIX 4.4 lets a replace that raises OrderQty above CumQty re-open a Filled order: the venue answers Pending Replace (150=E) with LeavesQty 0, then 150=5 with OrdStatus Partially filled and the new LeavesQty, or rejects with 35=9 and OrdStatus Filled (C.1.c).
+  The same thing happens by accident when a replace that raises the quantity crosses the fill that completes the order.
+  So a Filled order with such a replace in flight is not finished: the extra quantity counts as open exposure from the moment the replace is sent, and the order stays on the kill switch's cancel list until the venue answers.
+- **Ended means ended.** A report that moves a Canceled, Rejected or Expired order, or a Filled order with no replace in flight, is not a state change you apply; it is evidence that your book and the venue's disagree.
+- **Refuse a message whole.** A report that fails reconciliation must leave the book exactly as it was: apply it to a copy and commit only if the result agrees with the report's CumQty, LeavesQty and OrdStatus.
+  Half-applying it (taking the new terms of a replace whose quantities are wrong, or zeroing the leaves on a cancel confirmation with the wrong CumQty) hides exposure at the moment the kill switch needs the truth.
 
 Patching these races one branch at a time is how gateways end up with a false kill on one race and a silent hole on the next.
 The repo's gateway keeps, for every order, a ledger of each ClOrdID it sent (the order, each cancel, each replace) and the state of that request: in flight, implied (filled or ended by the venue before its ack), accepted, rejected, or moot (the order ended first).
@@ -379,12 +385,18 @@ Re-arming is a separate, deliberate human action.
 > [!question]- qd-oms-pending-precedence | Your order has a cancel pending and a fill arrives for all remaining shares. What OrdStatus does the fill carry under FIX 4.4, and what comes next?
 > OrdStatus 6 (Pending Cancel) if the venue had already acknowledged the cancel, because pending states outrank Filled; LeavesQty is 0. The venue then rejects the cancel with 35=9 carrying OrdStatus 2 (Filled), and only then is the order terminal in your book (FIX 4.4 Appendix D, B.1.c).
 
+> [!question]- qd-oms-reopen-filled | Your order is Filled and a replace raising its quantity from 100 to 120 is in flight. What is your open exposure, and what can the venue answer?
+> 20 shares at the worse of the two prices, from the moment the replace is sent. FIX 4.4 (Appendix D, C.1.c) lets the venue re-open the order: 150=5 with OrdStatus Partially filled, CumQty 100 and LeavesQty 20, or a 35=9 reject with OrdStatus Filled. Treating Filled as final would count zero exposure and then trip the kill switch on a legal report.
+
+> [!question]- qd-oms-atomic-refusal | An execution report fails reconciliation. What state should the order be left in?
+> Exactly the state before the report. Apply the report to a copy and commit only if the result agrees with its CumQty, LeavesQty and OrdStatus; then latch the kill switch. Half-applying it, for example zeroing LeavesQty on a cancel confirmation whose CumQty is wrong, removes exposure from the book just when the kill switch needs to know what is still live.
+
 > [!question]- qd-oms-hot-path | How do you keep pre-trade checks fast enough for an HFT order path?
 > One thread owns the risk state and processes orders and execution reports in sequence, so there are no locks; integer arithmetic on preallocated per-symbol state; constant-time checks (running totals of open quantity and notional instead of scans); no allocation or I/O on the path, with logging off-thread. Hardware or venue-provided risk layers take the same checks further.
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [pretrade_risk_oms.hpp](code/cpp/pretrade_risk_oms.hpp) (gateway, checks, state machine, idempotent reports, kill switch), [pretrade_risk_oms.cpp](code/cpp/pretrade_risk_oms.cpp) (every number above, printed and asserted), [tests/test_pretrade_risk_oms.cpp](code/cpp/tests/test_pretrade_risk_oms.cpp) (each check at its boundary, illegal transitions, duplicates, overfills, fill and cancel races, late acks, responses matched to the request ledger, contradictory answers, replace exposure, bad references, exposure overflow, kill switch, and a seeded model check that drives the gateway against an independently written venue with crossing messages, two-phase requests, replays and injected faults).
+- Code: [pretrade_risk_oms.hpp](code/cpp/pretrade_risk_oms.hpp) (gateway, checks, state machine, idempotent reports, kill switch), [pretrade_risk_oms.cpp](code/cpp/pretrade_risk_oms.cpp) (every number above, printed and asserted), [tests/test_pretrade_risk_oms.cpp](code/cpp/tests/test_pretrade_risk_oms.cpp) (each check at its boundary, illegal transitions, duplicates, overfills, fill and cancel races, late acks, responses matched to the request ledger, contradictory answers, replace exposure, the re-opening of a filled order, refused reports leaving the book unchanged, bad references, exposure overflow, kill switch, and a seeded model check that drives the gateway against an independently written venue with crossing messages, two-phase requests, re-opened orders, replays and eight kinds of injected fault, each of which must trip the kill switch without changing the book).
 - Intraday risk and pre-trade limits: [Intraday Risk and Pre-Trade Limits](../18-Pricing-and-Risk-Systems/08-Intraday-Risk-and-Pre-Trade-Limits.md).
 - Enterprise risk engine architecture: [Risk Engine Architecture](../18-Pricing-and-Risk-Systems/07-Risk-Engine.md).
 - Order types and venue mechanics: [Limit Order Books and Order Types](../07-Market-Microstructure/01-Limit-Order-Books-and-Order-Types.md).

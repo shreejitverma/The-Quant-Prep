@@ -3,8 +3,11 @@
 // Hot pricing paths often replace transcendental calls with a table plus interpolation.
 // Here the table is built entirely at compile time: std::exp is not constexpr before
 // C++26, so we supply a constexpr exp, and N(x) uses Abramowitz-Stegun 26.2.17
-// (absolute error below 7.5e-8). Build: g++ -std=c++20 -O2 compile_time_greeks.cpp
+// (absolute error below 7.5e-8). main() checks the table against std::erfc, an independent
+// implementation, and against an error bound derived from the grid step rather than fitted to the
+// result. Build: g++ -std=c++20 -O2 compile_time_greeks.cpp
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -78,5 +81,10 @@ int main() {
     std::cout << "N(0)    = " << cdf_table(0.0) << '\n'
               << "N(1.96) = " << cdf_table(1.96) << '\n'
               << "max |table - erfc| on [-6, 6] = " << worst << '\n';
-    return worst < 1e-6 ? 0 : 1;  // table error: A-S 7.5e-8 plus interpolation error h^2/8 * max|N''|
+    // Derived bound: A-S 26.2.17 error 7.5e-8 at the grid points, plus linear-interpolation error
+    // h^2 / 8 * max|N''| with N''(x) = -x phi(x), whose largest magnitude is phi(1) at x = +-1.
+    constexpr double phi_at_1 = 0.24197072451914337;  // exp(-1/2) / sqrt(2 pi)
+    constexpr double bound = 7.5e-8 + cdf_table.step * cdf_table.step / 8.0 * phi_at_1;  // about 5.4e-7
+    static_assert(bound > 5.3e-7 && bound < 5.4e-7);
+    return worst < bound ? 0 : 1;
 }

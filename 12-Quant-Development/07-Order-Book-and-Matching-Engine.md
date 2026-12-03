@@ -276,6 +276,7 @@ The 268-byte stream applies 7 messages, skips 1 (other stock), with 0 errors; th
 - A FOK pre-check that counts liquidity STP would skip or stop at.
 - Floating-point prices as map keys.
 - Trusting feed messages: a replace for an unknown reference, an execution larger than the order, or a truncated block must be reported, not applied.
+- Encoding a length-prefixed block without checking the length fits its field: a 2-byte length holds at most 65,535, and writing a larger size modulo 65,536 shifts every later block boundary, so the repo's `frame()` throws instead (and a test asserts the boundary).
 - Benchmarking with a book that grows without bound (adds outnumbering cancels), which measures memory growth, not the engine.
 
 ## Interview questions
@@ -331,6 +332,9 @@ The 268-byte stream applies 7 messages, skips 1 (other stock), with 0 errors; th
 > [!question]- qd-lobimpl-itch-replace | How does an ITCH Order Replace change the book?
 > The original reference is removed entirely; a new order with a new reference, the given shares and price, and the original side (plus stock and attribution, which the message omits) is added. The spec calls it a cancel-replace, so a book builder places the new reference at the back of its level's queue.
 
+> [!question]- qd-lobimpl-frame-limit | Your encoder frames messages as a 2-byte big-endian length followed by the message. What must it do with a 65,536-byte message?
+> Refuse it loudly. 65,536 does not fit in 16 bits; writing it modulo 65,536 emits length 0, and the decoder then misreads every following byte as block boundaries. The largest framable message is 65,535 bytes, and the check belongs before anything is appended, so a refused message leaves the stream untouched.
+
 > [!question]- qd-lobimpl-invariants | Which invariants would you assert after every event in a test build?
 > Book not crossed in continuous trading, level totals equal the sum of open quantities, no zero-quantity resting orders, FIFO order within each level, and quantity conservation per order.
 
@@ -355,7 +359,7 @@ The 268-byte stream applies 7 messages, skips 1 (other stock), with 0 errors; th
 
 ## Further reading
 
-- Larry Harris, *Trading and Exchanges* (Oxford University Press, 2003), chapters 5 (Market Structures) and 6 (Order-Driven Market Mechanisms): precedence rules, continuous and call auctions.
+- Larry Harris, *Trading and Exchanges* (Oxford University Press, 2003), chapters 5 (Market Structures) and 6 (Order-Driven Markets): precedence rules, continuous and call auctions.
 - CME Group Client Systems Wiki, *CME Globex Matching Algorithms*: FIFO, pro-rata, allocation and lead-market-maker variants.
 - Jean-Philippe Bouchaud, Julius Bonart, Jonathan Donier and Martin Gould, *Trades, Quotes and Prices* (Cambridge University Press, 2018), chapter 3: the limit order book.
 - Martin Gould, Mason Porter, Stacy Williams, Mark McDonald, Daniel Fenn and Sam Howison, "Limit Order Books", *Quantitative Finance* 13(11), 2013.

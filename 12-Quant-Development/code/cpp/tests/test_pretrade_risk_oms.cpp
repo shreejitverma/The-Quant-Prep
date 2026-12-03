@@ -5,9 +5,10 @@
 // Covers: each check at its boundary, illegal transitions, duplicate execution reports,
 // overfills and reconciliation failures tripping the kill switch, fills racing a cancel,
 // replace exposure, cancel rejects, kill-switch behaviour, the FIX 4.4 Appendix D cancel
-// scenarios B.1.b to B.1.d, late acks after fills, responses matched to the request ledger,
-// fail-closed handling of clock steps, bad references and exposure overflow, and a randomized
-// model check against an independently written venue. Framework-free.
+// scenarios B.1.b to B.1.d, the re-opening of a filled order by a replace (C.1.c), late acks
+// after fills, responses matched to the request ledger, refused reports leaving the book
+// untouched, fail-closed handling of clock steps, bad references and exposure overflow, and a
+// seeded randomized model check against an independently written venue. Framework-free.
 
 #include "pretrade_risk_oms.hpp"
 
@@ -367,7 +368,8 @@ void test_unsolicited_end_before_ack() {
 // A venue written independently of the gateway. It works our requests in arrival order, sometimes
 // in two phases (a Pending Cancel or Pending Replace ack first, the outcome later), fills, expires
 // or cancels orders on its own, sometimes holds an ack back until after a fill, rejects some
-// orders and replaces, and replays reports. Each direction of the session is a FIFO queue, and the
+// orders and replaces, re-opens some filled orders when a replace raises the quantity (FIX 4.4
+// Appendix D, C.1.c), and replays reports. Each direction of the session is a FIFO queue, and the
 // driver interleaves our sends, deliveries in both directions and venue events at random, so
 // requests and reports cross on the wire. Oracle: the venue's own book. Legal venue behaviour
 // must never trip the kill switch; whenever both queues are empty the gateway must agree with the
@@ -425,7 +427,8 @@ using Edge = std::pair<OrdStatus, OrdStatus>;
 
 struct ModelStats {
     long steps = 0, reports = 0, implicitAcks = 0, tooLate = 0, twoPhase = 0, unsolicited = 0, replaced = 0, amendedToCum = 0, replays = 0,
-         orderRejects = 0, quiesces = 0, faultsCaught = 0, beforeAck = 0;
+         orderRejects = 0, quiesces = 0, faultsCaught = 0, beforeAck = 0, reopened = 0;
+    std::array<long, 8> faultsByKind{};
     std::set<Edge> edges;  // OrdStatus changes seen in legal sessions, plus fills that keep the status
     std::array<std::uint64_t, kTransitionCount> rows{};
 };
@@ -509,6 +512,15 @@ public:
 private:
     Mix rng_;
 
+    // A request the venue can no longer act on. A filled order is beyond a cancel, and beyond a
+    // replace unless the replace raises the quantity above what has filled, which this venue
+    // accepts half the time (the order re-opens).
+    bool tooLate(const VenueOrder& v, const ToVenue& m) {
+        if (v.ended) return true;
+        if (v.leaves() > 0) return false;
+        return m.kind != 'R' || m.qty <= v.cum || rng_.chance(2);
+    }
+
     void report(VenueOrder& v, ExecType t, const std::string& id, const std::string& orig, std::int64_t lastQty, std::int64_t lastPx,
                 std::optional<OrdStatus> status = std::nullopt) {
         ToGateway m{false, {"x" + std::to_string(++execIds_), id, orig, t, status ? *status : v.status(), lastQty, lastPx, v.leaves(), v.cum}, {}};
@@ -557,8 +569,9 @@ private:
             return;
         }
         flushAck(v);
-        if (v.ended || v.leaves() == 0 || rng_.chance(8)) {
-            if (v.ended || v.leaves() == 0) ++stats->tooLate;
+        const bool late = tooLate(v, m);
+        if (late || rng_.chance(8)) {
+            if (late) ++stats->tooLate;
             reject(m.id);
             return;
         }
@@ -578,6 +591,7 @@ private:
             return;
         }
         const std::string orig = v.current;
+        if (v.leaves() == 0) ++stats->reopened;  // only reached for a replace above CumQty
         v.qty = std::max(m.qty, v.cum);
         if (v.qty == v.cum) ++stats->amendedToCum;
         v.px = m.px;
@@ -589,7 +603,7 @@ private:
     void finishWorking(VenueOrder& v) {
         const ToVenue m = *v.working;
         v.working.reset();
-        if (v.ended || v.leaves() == 0) {
+        if (tooLate(v, m)) {
             ++stats->tooLate;
             reject(m.id);
         } else {
@@ -625,9 +639,32 @@ bool invariantsHold(const RiskGateway& gw, const std::vector<std::string>& keys)
         if (o == nullptr) continue;
         if (o->cumQty < 0 || o->cumQty > o->orderQty) return false;
         if (isTerminal(o->base) ? o->leavesQty != 0 : o->leavesQty != o->orderQty - o->cumQty) return false;
-        if (isTerminal(o->base) && o->worstCaseLeaves() != 0) return false;
+        // Nothing can execute on an ended order, nor on a filled one unless a replace is in flight.
+        if (isEnded(o->base) && o->worstCaseLeaves() != 0) return false;
+        if (o->base == OrdStatus::Filled && !o->replacePending() && o->worstCaseLeaves() != 0) return false;
+        if (o->worstCaseLeaves() < o->leavesQty) return false;
     }
     return true;
+}
+
+// Everything the gateway knows, as text: a refused message must leave it byte for byte unchanged.
+std::string snapshot(const RiskGateway& gw, const std::vector<std::string>& keys) {
+    std::string out;
+    for (const std::string& k : keys) {
+        const Order* o = gw.order(k);
+        out += k + ":" + o->currentClOrdId + "," + std::to_string(o->orderQty) + "," + std::to_string(o->priceCents) + "," + std::to_string(o->cumQty) +
+               "," + std::to_string(o->leavesQty) + "," + std::to_string(o->fillNotionalCents) + "," + toString(o->base) + "," + toString(o->status);
+        for (const auto& [id, r] : o->ledger)
+            out += ";" + id + "=" + std::to_string(static_cast<int>(r.kind)) + std::to_string(static_cast<int>(r.state)) + "/" + r.origClOrdId + "/" +
+                   std::to_string(r.qty) + "/" + std::to_string(r.priceCents);
+        out += "\n";
+    }
+    for (const char* sym : {"S", "T"})
+        out += std::string(sym) + " " + std::to_string(gw.position(sym)) + " " + std::to_string(gw.openQty(sym, Side::Buy)) + " " +
+               std::to_string(gw.openQty(sym, Side::Sell)) + "\n";
+    out += std::to_string(gw.grossExposureCents()) + " " + std::to_string(gw.implicitAcks()) + " " + std::to_string(gw.ignoredResponses());
+    for (std::uint64_t n : gw.transitionHits()) out += " " + std::to_string(n);
+    return out;
 }
 
 // Runs one session. With fault set, one illegal message is injected at a random step; returns
@@ -701,36 +738,56 @@ bool runSession(std::uint64_t seed, int steps, bool fault, ModelStats& st) {
         now += 1'000;
         if (step == faultAt) {
             // Pick an order and send something no legal venue can send; the kill switch must trip.
-            std::vector<const Order*> live, ended, accepted;
+            std::vector<const Order*> live, ended, accepted, cancelling, twoOrders;
             for (const std::string& k : keys) {
                 const Order* o = gw.order(k);
                 if (!isTerminal(o->base) && o->leavesQty > 0) live.push_back(o);
-                if (isTerminal(o->base) && o->base != OrdStatus::Filled) ended.push_back(o);
+                if (isEnded(o->base)) ended.push_back(o);
                 if (o->currentClOrdId != o->key) accepted.push_back(o);
+                if (!isTerminal(o->base) && o->cancelPending()) cancelling.push_back(o);
             }
-            const std::int64_t kind = rng.below(6);
-            if (kind == 0 && !live.empty()) {
-                const Order* o = live[static_cast<std::size_t>(rng.below(static_cast<std::int64_t>(live.size())))];
+            auto pick = [&](const std::vector<const Order*>& v) { return v[static_cast<std::size_t>(rng.below(static_cast<std::int64_t>(v.size())))]; };
+            const std::string before = snapshot(gw, keys);
+            std::int64_t kind = rng.below(8);
+            if (kind == 0 && !live.empty()) {  // overfill
+                const Order* o = pick(live);
                 (void)gw.onExecutionReport({"bad", o->currentClOrdId, "", ExecType::Trade, OrdStatus::Filled, o->leavesQty + 1, o->priceCents, 0,
                                             o->cumQty + o->leavesQty + 1});
-            } else if (kind == 1 && !live.empty()) {
-                const Order* o = live[static_cast<std::size_t>(rng.below(static_cast<std::int64_t>(live.size())))];
+            } else if (kind == 1 && !live.empty()) {  // CumQty that does not add up
+                const Order* o = pick(live);
                 (void)gw.onExecutionReport({"bad", o->currentClOrdId, "", ExecType::Trade, OrdStatus::PartiallyFilled, 1, o->priceCents,
                                             o->leavesQty - 1, o->cumQty + 2});
-            } else if (kind == 2 && !ended.empty()) {
-                const Order* o = ended[static_cast<std::size_t>(rng.below(static_cast<std::int64_t>(ended.size())))];
+            } else if (kind == 2 && !ended.empty()) {  // a fill on an order that has ended
+                const Order* o = pick(ended);
                 (void)gw.onExecutionReport({"bad", o->currentClOrdId, "", ExecType::Trade, OrdStatus::Filled, 1, o->priceCents, 0, o->cumQty + 1});
-            } else if (kind == 3 && !accepted.empty()) {
-                (void)gw.onCancelReject(accepted[static_cast<std::size_t>(rng.below(static_cast<std::int64_t>(accepted.size())))]->currentClOrdId);
-            } else if (kind == 4 && !keys.empty()) {
+            } else if (kind == 3 && !accepted.empty()) {  // a reject for a replace the venue accepted
+                (void)gw.onCancelReject(pick(accepted)->currentClOrdId);
+            } else if (kind == 4 && !keys.empty()) {  // a cancel reject naming the order itself
                 (void)gw.onCancelReject(keys[static_cast<std::size_t>(rng.below(static_cast<std::int64_t>(keys.size())))]);
-            } else {
+            } else if (kind == 5 && !cancelling.empty()) {  // Expired offered as the answer to our cancel
+                const Order* o = pick(cancelling);
+                std::string cancelId;
+                for (const auto& [id, r] : o->ledger)
+                    if (r.kind == RequestKind::Cancel && r.state == RequestState::InFlight) cancelId = id;
+                (void)gw.onExecutionReport({"bad", cancelId, o->currentClOrdId, ExecType::Expired, OrdStatus::Expired, 0, 0, 0, o->cumQty});
+            } else if (kind == 6 && live.size() >= 2 && live.front() != live.back()) {  // OrigClOrdID from another order
+                const Order* o = live.front();
+                (void)gw.onExecutionReport({"bad", o->currentClOrdId, live.back()->key, ExecType::Trade,
+                                            o->leavesQty == 1 ? OrdStatus::Filled : OrdStatus::PartiallyFilled, 1, o->priceCents, o->leavesQty - 1,
+                                            o->cumQty + 1});
+            } else {  // a report for an order we never sent
+                kind = 7;
                 (void)gw.onExecutionReport({"bad", "nobody", "", ExecType::New, OrdStatus::New, 0, 0, 1, 0});
             }
             if (!gw.killed()) {
                 std::cerr << "  model: injected fault " << kind << " not caught, seed " << seed << std::endl;
                 return false;
             }
+            if (snapshot(gw, keys) != before) {
+                std::cerr << "  model: injected fault " << kind << " changed the book, seed " << seed << std::endl;
+                return false;
+            }
+            ++st.faultsByKind[static_cast<std::size_t>(kind)];
             ++st.faultsCaught;
             return true;
         }
@@ -826,6 +883,7 @@ const std::set<Edge> kDiagramEdges = [] {
         {S::PendingReplace, S::Canceled},
         {S::PendingReplace, S::Expired},
         {S::PendingReplace, S::Rejected},
+        {S::Filled, S::PendingReplace},
     };
 }();
 
@@ -834,14 +892,20 @@ void test_model_check_against_venue() {
     int failed = 0;
     for (std::uint64_t seed = 1; seed <= 150; ++seed)
         if (!runSession(seed, 2'000, false, st)) ++failed;
-    for (std::uint64_t seed = 1001; seed <= 1200; ++seed)
+    for (std::uint64_t seed = 1001; seed <= 1400; ++seed)
         if (!runSession(seed, 400, true, st)) ++failed;
     std::cout << "  model check: " << st.steps << " steps, " << st.reports << " venue messages, " << st.quiesces << " rest checks, "
               << st.implicitAcks << " implicit acks, " << st.twoPhase << " two-phase requests, " << st.tooLate << " too-late rejects, "
-              << st.unsolicited << " unsolicited ends, " << st.replaced << " replaces (" << st.amendedToCum << " amended to CumQty), "
-              << st.replays << " replays, " << st.orderRejects << " order rejects, " << st.faultsCaught << "/200 faults caught" << std::endl;
+              << st.unsolicited << " unsolicited ends, " << st.replaced << " replaces (" << st.amendedToCum << " amended to CumQty, "
+              << st.reopened << " re-opened after a fill), " << st.replays << " replays, " << st.orderRejects << " order rejects, "
+              << st.faultsCaught << "/400 faults caught" << std::endl;
     EXPECT(failed == 0);
-    EXPECT(st.faultsCaught == 200);
+    EXPECT(st.faultsCaught == 400);
+    // Every kind of injected fault was actually injected, caught, and left the book untouched.
+    for (std::size_t k = 0; k < st.faultsByKind.size(); ++k)
+        if (st.faultsByKind[k] == 0) std::cerr << "  model: fault kind " << k << " never injected" << std::endl;
+    EXPECT(std::all_of(st.faultsByKind.begin(), st.faultsByKind.end(), [](long n) { return n > 0; }));
+    EXPECT(st.reopened > 0);
     EXPECT(st.steps > 300'000);
     // Every race the session is meant to produce actually happened.
     EXPECT(st.implicitAcks > 0 && st.twoPhase > 0 && st.tooLate > 0 && st.unsolicited > 0 && st.replaced > 0 && st.amendedToCum > 0);
@@ -1151,6 +1215,122 @@ void test_replace_overtaken_by_fills() {
     EXPECT(!gw.killed());
 }
 
+// FIX 4.4 Appendix D, C.1.c: a filled order is re-opened by a replace that raises its quantity.
+// The extra quantity is open exposure from the moment the replace is sent, not from its ack.
+void test_fix44_c1c_replace_reopens_a_filled_order() {
+    RiskGateway gw = gateway();
+    EXPECT(gw.submit({"x", "ABC", Side::Buy, 100, 5'000}, 0) == RejectReason::None);
+    ack(gw, "x", "e1", 100);
+    EXPECT(gw.onExecutionReport({"e2", "x", "", ExecType::Trade, OrdStatus::Filled, 100, 5'000, 0, 100}) == ApplyResult::Applied);
+    EXPECT(gw.order("x")->status == OrdStatus::Filled && gw.openQty("ABC", Side::Buy) == 0);
+    EXPECT(gw.grossExposureCents() == 100 * 5'000);  // the position alone
+    EXPECT(gw.requestCancel("x", "cx0") == RejectReason::NotModifiable);  // nothing left to cancel
+    // Downwards or sideways is refused locally; upwards is risk-checked and sent.
+    EXPECT(gw.requestReplace("x", "y0", 100, 5'000, 20 * kMs) == RejectReason::InvalidOrder);
+    EXPECT(gw.requestReplace("x", "y1", 120, 5'600, 20 * kMs) == RejectReason::PriceCollar);  // above 50.00 x 1.10
+    EXPECT(gw.requestReplace("x", "y", 120, 5'100, 20 * kMs) == RejectReason::None);
+    EXPECT(gw.order("x")->status == OrdStatus::PendingReplace && gw.order("x")->base == OrdStatus::Filled);
+    EXPECT(gw.openQty("ABC", Side::Buy) == 20);                       // 120 - 100 could still execute
+    EXPECT(gw.grossExposureCents() == 100 * 5'000 + 20 * 5'100);      // position at reference plus the open 20 at the worse price
+    EXPECT(gw.onExecutionReport({"e3", "y", "x", ExecType::PendingReplace, OrdStatus::PendingReplace, 0, 0, 0, 100}) == ApplyResult::Applied);
+    EXPECT(gw.onExecutionReport({"e4", "y", "x", ExecType::Replaced, OrdStatus::PartiallyFilled, 0, 0, 20, 100}) == ApplyResult::Applied);
+    const Order* o = gw.order("x");
+    EXPECT(o->status == OrdStatus::PartiallyFilled && o->orderQty == 120 && o->leavesQty == 20 && o->priceCents == 5'100 && o->currentClOrdId == "y");
+    EXPECT(gw.onExecutionReport({"e5", "y", "", ExecType::Trade, OrdStatus::Filled, 20, 5'100, 0, 120}) == ApplyResult::Applied);
+    EXPECT(gw.order("x")->status == OrdStatus::Filled && gw.position("ABC") == 120 && gw.openQty("ABC", Side::Buy) == 0 && !gw.killed());
+
+    // The venue refuses the re-open: the exposure goes away with the 35=9 and the order is Filled again.
+    EXPECT(gw.requestReplace("x", "z", 150, 5'100, 40 * kMs) == RejectReason::None);
+    EXPECT(gw.openQty("ABC", Side::Buy) == 30);
+    EXPECT(gw.onCancelReject("z") == ApplyResult::Applied);
+    EXPECT(gw.order("x")->status == OrdStatus::Filled && gw.openQty("ABC", Side::Buy) == 0 && !gw.killed());
+
+    // The re-open is checked against the limits like a new order: 2000 - 120 = 1880 more shares fit, 1881 do not.
+    RiskLimits l = limits();
+    l.maxOrderQty = 5'000;
+    l.maxOrderNotionalCents = 100'000'000;
+    l.creditLimitCents = 100'000'000;
+    RiskGateway tight(l);
+    tight.setReferencePrice("ABC", 5'000);
+    EXPECT(tight.submit({"x", "ABC", Side::Buy, 120, 5'000}, 0) == RejectReason::None);
+    EXPECT(tight.onExecutionReport({"t1", "x", "", ExecType::Trade, OrdStatus::Filled, 120, 5'000, 0, 120}) == ApplyResult::Applied);
+    EXPECT(tight.requestReplace("x", "big", 120 + 1'881, 5'000, 20 * kMs) == RejectReason::PositionLimit);
+    EXPECT(tight.requestReplace("x", "fits", 120 + 1'880, 5'000, 40 * kMs) == RejectReason::None);
+    // While it is in flight the kill switch lists the order and a cancel for it is accepted.
+    const auto toCancel = tight.engageKillSwitch("test");
+    EXPECT(toCancel.size() == 1 && toCancel[0] == "x");
+    EXPECT(tight.requestCancel("x", "cx") == RejectReason::None);
+    EXPECT(tight.order("x")->status == OrdStatus::PendingCancel);
+    EXPECT(tight.engageKillSwitch("again").empty() && tight.killReason() == "test");
+}
+
+// A report that does not reconcile is refused as a whole: no half-applied state.
+void test_refused_report_changes_nothing() {
+    RiskGateway gw = gateway();
+    EXPECT(gw.submit({"o", "ABC", Side::Buy, 100, 5'000}, 0) == RejectReason::None);
+    ack(gw, "o", "e1", 100);
+    EXPECT(gw.submit({"other", "ABC", Side::Buy, 10, 5'000}, 10 * kMs) == RejectReason::None);
+    EXPECT(gw.requestReplace("o", "r", 200, 5'100, 20 * kMs) == RejectReason::None);
+    const std::int64_t grossBefore = gw.grossExposureCents();
+    EXPECT(grossBefore == 200 * 5'100 + 10 * 5'000);
+    // A Replaced whose quantities are wrong: the new terms must not be taken.
+    EXPECT(gw.onExecutionReport({"e2", "r", "o", ExecType::Replaced, OrdStatus::New, 0, 0, 150, 0}) == ApplyResult::Inconsistent);
+    const Order* o = gw.order("o");
+    EXPECT(o->orderQty == 100 && o->priceCents == 5'000 && o->leavesQty == 100 && o->currentClOrdId == "o" && o->status == OrdStatus::PendingReplace);
+    EXPECT(o->ledger.at("r").state == RequestState::InFlight && gw.grossExposureCents() == grossBefore);
+    // A cancel confirmation with the wrong CumQty must not zero the leaves (that would hide exposure).
+    EXPECT(gw.requestCancel("o", "c") == RejectReason::None);
+    EXPECT(gw.onExecutionReport({"e3", "c", "o", ExecType::Canceled, OrdStatus::Canceled, 0, 0, 0, 7}) == ApplyResult::Inconsistent);
+    EXPECT(gw.order("o")->leavesQty == 100 && gw.order("o")->status == OrdStatus::PendingCancel && gw.openQty("ABC", Side::Buy) == 210);
+    // A fill with the wrong CumQty must not move the position.
+    EXPECT(gw.onExecutionReport({"e4", "o", "", ExecType::Trade, OrdStatus::PendingCancel, 10, 5'000, 90, 11}) == ApplyResult::Inconsistent);
+    EXPECT(gw.position("ABC") == 0 && gw.order("o")->cumQty == 0 && gw.implicitAcks() == 0);
+    // Expired cannot be the answer to our cancel.
+    EXPECT(gw.onExecutionReport({"e5", "c", "o", ExecType::Expired, OrdStatus::Expired, 0, 0, 0, 0}) == ApplyResult::Inconsistent);
+    EXPECT(gw.order("o")->status == OrdStatus::PendingCancel);
+    // OrigClOrdID must belong to the same order as ClOrdID.
+    EXPECT(gw.onExecutionReport({"e6", "c", "other", ExecType::Canceled, OrdStatus::Canceled, 0, 0, 0, 0}) == ApplyResult::IllegalTransition);
+    EXPECT(gw.order("o")->status == OrdStatus::PendingCancel && gw.killed());
+    // The correct confirmation still applies afterwards.
+    EXPECT(gw.onExecutionReport({"e7", "c", "o", ExecType::Canceled, OrdStatus::Canceled, 0, 0, 0, 0}) == ApplyResult::Applied);
+    EXPECT(gw.order("o")->status == OrdStatus::Canceled && gw.openQty("ABC", Side::Buy) == 10);
+}
+
+// The late ack describes the order as first entered, even if a replace has changed it since.
+void test_late_ack_after_replace_uses_original_quantity() {
+    RiskGateway gw = gateway();
+    EXPECT(gw.submit({"o", "ABC", Side::Buy, 100, 5'000}, 0) == RejectReason::None);
+    EXPECT(gw.onExecutionReport({"e1", "o", "", ExecType::Trade, OrdStatus::PartiallyFilled, 10, 5'000, 90, 10}) == ApplyResult::Applied);
+    EXPECT(gw.requestReplace("o", "r", 300, 5'000, 20 * kMs) == RejectReason::None);
+    EXPECT(gw.onExecutionReport({"e2", "r", "o", ExecType::Replaced, OrdStatus::PartiallyFilled, 0, 0, 290, 10}) == ApplyResult::Applied);
+    EXPECT(gw.onExecutionReport({"e3", "o", "", ExecType::New, OrdStatus::New, 0, 0, 100, 0}) == ApplyResult::Ignored);
+    EXPECT(!gw.killed() && gw.order("o")->orderQty == 300);
+    // An ack that claims the replaced quantity was the original one does not reconcile.
+    RiskGateway gw2 = gateway();
+    EXPECT(gw2.submit({"o", "ABC", Side::Buy, 100, 5'000}, 0) == RejectReason::None);
+    EXPECT(gw2.onExecutionReport({"e1", "o", "", ExecType::Trade, OrdStatus::PartiallyFilled, 10, 5'000, 90, 10}) == ApplyResult::Applied);
+    EXPECT(gw2.requestReplace("o", "r", 300, 5'000, 20 * kMs) == RejectReason::None);
+    EXPECT(gw2.onExecutionReport({"e2", "r", "o", ExecType::Replaced, OrdStatus::PartiallyFilled, 0, 0, 290, 10}) == ApplyResult::Applied);
+    EXPECT(gw2.onExecutionReport({"e3", "o", "", ExecType::New, OrdStatus::New, 0, 0, 300, 0}) == ApplyResult::Inconsistent);
+    EXPECT(gw2.killed());
+}
+
+// An unvalued book fails closed even when the credit limit is the largest representable number.
+void test_unvalued_exposure_fails_closed_at_any_limit() {
+    RiskLimits l = limits();
+    l.creditLimitCents = std::numeric_limits<std::int64_t>::max();
+    RiskGateway gw(l);
+    gw.setReferencePrice("ABC", 5'000);
+    EXPECT(gw.submit({"o", "ABC", Side::Buy, 100, 5'000}, 0) == RejectReason::None);
+    ack(gw, "o", "e1", 100);
+    gw.setStartOfDayPosition("XYZ", 5);  // held, never referenced
+    EXPECT(gw.grossExposureCents() == RiskGateway::kUnvaluedExposure);
+    EXPECT(gw.submit({"n", "ABC", Side::Buy, 1, 5'000}, 20 * kMs) == RejectReason::CreditLimit);
+    // A replace that would lower the order's notional is still new order flow on an unvalued book.
+    EXPECT(gw.requestReplace("o", "r", 50, 4'900, 40 * kMs) == RejectReason::CreditLimit);
+    EXPECT(gw.requestCancel("o", "c") == RejectReason::None);  // cancels always go
+}
+
 // Fail closed on bad clocks and absurd references instead of wrapping or overflowing.
 void test_clock_step_back_and_reference_bound() {
     RiskLimits l = limits();
@@ -1197,6 +1377,10 @@ int main() {
     RUN_TEST(test_kill_switch_uses_current_clordid);
     RUN_TEST(test_contradictory_answers_are_breaks);
     RUN_TEST(test_unsolicited_end_before_ack);
+    RUN_TEST(test_fix44_c1c_replace_reopens_a_filled_order);
+    RUN_TEST(test_refused_report_changes_nothing);
+    RUN_TEST(test_late_ack_after_replace_uses_original_quantity);
+    RUN_TEST(test_unvalued_exposure_fails_closed_at_any_limit);
     RUN_TEST(test_model_check_against_venue);
     std::cout << "\n" << (g_total - g_failures) << "/" << g_total << " assertions passed" << std::endl;
     return g_failures == 0 ? 0 : 1;
