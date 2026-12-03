@@ -1,26 +1,33 @@
 """Trading system design arithmetic and a sequenced, replayable state machine.
 
-Used by 12-Quant-Development/06-System-Design-for-Trading.md.
+Backs every number in 12-Quant-Development/06-System-Design-for-Trading.md.
 
-Part 1 derives capacity and latency numbers from explicit, stated assumptions (they are inputs,
-not market facts); every derived number is printed and asserted.
+Part 1 derives capacity and latency numbers from explicit, hypothetical inputs (they are assumptions,
+not facts about any venue); every derived number is printed and asserted against a second route:
+the packet sizes by building the bytes with `struct` from the field layouts of the TotalView-ITCH 5.0
+Add Order message, the MoldUDP64 header and minimal IPv4, UDP and Ethernet framing, and every rate,
+budget, volume and wrap time by exact rational arithmetic (`fractions.Fraction`, integer seconds
+from the session clock times) rather than the float formulas.
 Part 2 demonstrates why exchanges and trading systems put a sequencer in front of a deterministic
 state machine: a replica fed the serialized sequenced log agrees bit for bit with the primary, an
 independent reference matcher reproduces its fills, replay from a snapshot
 reproduces the live state, a gap in the sequence is detected and repaired from the journal, and
 replicas that each apply events in their own arrival order diverge.
 
-Run: python3 12-Quant-Development/code/python/qd_system_design.py
+Run: python3 12-Quant-Development/code/python/qd_06_system_design.py
 """
 
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import json
 import math
 import random
+import struct
 from collections import deque
 from dataclasses import dataclass, field
+from fractions import Fraction
 
 # ----------------------------------------------------------------------------- part 1: capacity
 
@@ -91,6 +98,43 @@ def capacity() -> None:
     lost = peak_msgs_per_s * detect_ms / 1000
     print(f"   {missed} missed {hb_ms} ms heartbeats -> {detect_ms} ms to declare failure, {lost:,.0f} peak messages to recover")
     assert detect_ms == 300 and lost == 1_500_000
+    capacity_independent()
+
+
+def capacity_independent() -> None:
+    """The same table by a second route: real bytes for the sizes, exact rationals for the rates."""
+    print("1g. second route: packet bytes built with struct, rates in exact rationals")
+    # TotalView-ITCH 5.0 section 4.3.1 Add Order: type 1, stock locate 2, tracking 2, timestamp 6,
+    # order reference 8, side 1, shares 4, stock 8, price 4 (big-endian).
+    add_order = struct.pack(">cHH6sQcI8sI", b"A", 1, 0, (34_200 * 10**9).to_bytes(6, "big"), 1, b"B", 100, b"AAPL    ", 1_500_000)
+    block = struct.pack(">H", len(add_order)) + add_order  # MoldUDP64 message block: 2-byte length, then the message
+    header = struct.pack(">10sQH", b"SESSION001", 1, 20)  # MoldUDP64: session 10, sequence 8, message count 2
+    payload = header + block * 20
+    ipv4 = bytes(20)  # minimal IPv4 header (IHL 5, RFC 791)
+    udp = bytes(8)  # RFC 768
+    frame = bytes(14) + ipv4 + udp + payload + bytes(4)  # Ethernet header, packet, FCS
+    wire = 8 + len(frame) + 12  # preamble and start-of-frame delimiter before, inter-frame gap after
+    print(f"   Add Order {len(add_order)} B, MoldUDP64 payload {len(payload)} B, frame {len(frame)} B, wire {wire} B")
+    assert len(add_order) == 36 and len(payload) == 780 and len(frame) >= 64 and wire == 846
+    pps = Fraction(5_000_000, 20)
+    bits = pps * wire * 8
+    assert pps == 250_000 and bits == 1_692_000_000
+    budget = Fraction(10**9, 5_000_000)
+    assert budget == 200 and budget * Fraction(7, 10) == 140
+    open_, close = dt.datetime(2026, 1, 2, 9, 30), dt.datetime(2026, 1, 2, 16, 0)
+    session = int((close - open_).total_seconds())
+    msgs = 1_000_000 * session
+    raw = msgs * (36 + 2)
+    assert session == 23_400 and msgs == 23_400_000_000 and raw == 889_200_000_000
+    assert Fraction(raw, 4) == 222_300_000_000 and round(Fraction(raw * 252, 4 * 10**12), 1) == Fraction(560, 10)
+    wrap = Fraction(2**32, 5_000_000)
+    assert round(wrap) == 859 and round(wrap / 60, 1) == Fraction(143, 10)
+    years = Fraction(2**64, 10**9) / (Fraction(36525, 100) * 86_400)
+    assert round(years) == 585
+    assert Fraction(5_000_000 * 300, 20_000_000) == 75 and Fraction(msgs, 20_000_000) == 1_170
+    assert 5_000_000 * Fraction(300, 1000) == 1_500_000
+    print(f"   {float(bits) / 1e9:.3f} Gbit/s, {session:,} s session, {raw / 1e9:.1f} GB/day", end="")
+    print(f", wrap {float(wrap):.1f} s, {float(years):.1f} years")
 
 
 # ----------------------------------------------------------------------------- part 2: sequencing

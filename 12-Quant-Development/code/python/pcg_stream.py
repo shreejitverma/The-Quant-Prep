@@ -6,7 +6,8 @@ in feature releases. A script that prints and asserts exact values from seeded d
 derives every draw from `PCG64(seed).random_raw` with the explicit rules below, as note 14 recommends.
 
 * uniform: the top 53 bits of a raw word times 2^-53, on [0, 1).
-* integers in [low, high): low + floor(u * (high - low)), exact for spans below 2^53.
+* integers in [low, high): low + floor(u * (high - low)); each value's probability is within
+  1 / 2^53 of uniform for the small spans used here.
 * choice: an index drawn by `integers`.
 * exponential: -scale * log(1 - u).
 * normal: Box-Muller on pairs of uniforms, cosine normals first, then sine normals.

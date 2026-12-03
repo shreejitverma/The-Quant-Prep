@@ -31,7 +31,7 @@ sources: [Borror - Q for Mortals version 3 (code.kx.com), KX documentation - kdb
 ### Workload shape
 
 Market data is written once, in time order, at rates that spike at the open, the close and on news, and is read mostly as "these symbols, this time range, these columns".
-That favours column stores: a query that touches 3 of 20 columns reads about 3/20 of the bytes, sorted columns compress well, and vectorised scans run at memory bandwidth (Kleppmann, *Designing Data-Intensive Applications*, chapter 3).
+That favours column stores: a query that touches 3 of 20 equal-width columns reads about 3/20 of the bytes, sorted columns compress well, and vectorised scans run at memory bandwidth (Kleppmann, *Designing Data-Intensive Applications*, chapter 3).
 Row stores and B-trees, which serve point lookups and updates, are the wrong default.
 
 Store at least two timestamps per event: the exchange (or matching engine) timestamp and your receive timestamp, plus the feed sequence number; research that needs latency realism uses the receive time, and gap or ordering forensics use the sequence.
@@ -58,7 +58,7 @@ flowchart LR
 - **Real-time engines**: subscribers that compute derived data (bars, VWAP, signals) as updates arrive.
 - **HDB (historical database)**: a directory per date; under each, one directory per table; under each table, one file per column (a splayed table, with a `.d` file giving column order).
   Symbol columns are enumerated against a single `sym` file at the HDB root, so they are stored as integer indexes.
-  `.Q.dpft` saves a table to a partition sorted by a chosen column (usually `sym`) and applies the parted attribute `p#` to it; the sort is stable, so rows that arrived in time order stay in time order within each symbol.
+  `.Q.dpft` saves a table to a date partition with the parted attribute `p#` on a chosen column (usually `sym`), so the rows are stored grouped by that column; q's sorts (`asc`, `xasc`) are documented as stable, and KX's own `.Q.dpft` example comes back grouped by `sym` with times still in order within each symbol.
 
 Attributes are what make q queries fast:
 
@@ -144,7 +144,7 @@ Size the ingest path for the peak, not the average; size storage for the compres
 
 ## Worked examples
 
-All numbers come from [tick_storage_asof.py](code/python/tick_storage_asof.py).
+All numbers come from [qd_12_tick_storage.py](code/python/qd_12_tick_storage.py).
 
 ### 1. As-of join by hand
 
@@ -159,14 +159,14 @@ Quotes for AAA at times 100, 200, 300 and for BBB at 150, 250; trades AAA at 50,
 | BBB 260 | 250 | none | 250 |
 
 The script also checks the `searchsorted` join against a brute-force scan on 3,000 quotes and 600 random trades over five symbols (one with no quotes), plus one trade stamped at each of the 13 quote times that a symbol's quotes share.
-All 613 matched quote indices agree in both directions, and 13 trades on the backward join and 14 on the forward join land on a tied quote, so the comparison exercises the tie rule both ways.
+All 613 trades get the same quote index (or the same no-match) from both methods in both directions, and 13 trades on the backward join and 14 on the forward join land on a tied quote, so the comparison exercises the tie rule both ways.
 Among quotes stamped at the same time the backward join takes the last in feed order, as q's `aj` and pandas' `merge_asof` do, and the forward join the first; the script asserts both on a hand-built tie.
 
 ### 2. How a forward join biases an effective-spread study
 
 Each trade hits the prevailing quote (half-spread 0.05) and the next quote moves 0.02 toward the trade (impact), plus Gaussian noise with standard deviation 0.01; 50,000 trades, seed 6.
 The effective half-spread $\text{sign}\times(p - \text{mid})$ measured with the backward join is about 0.050, the truth.
-With the forward join the "mid" is the post-trade quote, so the measured half-spread is about 0.030: the study understates trading costs by 40% because it used the price impact of the very trade it was measuring.
+With the forward join the "mid" is the post-trade quote, so the measured half-spread is about 0.030, the closed form $0.05 - 0.02$ to within 4 standard errors ($0.01/\sqrt{50{,}000} \approx 4.5 \times 10^{-5}$ each): the study understates trading costs by 40% (impact over half-spread) because it used the price impact of the very trade it was measuring.
 
 ### 3. Point-in-time EPS
 
@@ -176,7 +176,7 @@ A naive join that keeps the latest version gives 0.80 on all three days, so a ba
 
 ### 4. Row-group pruning
 
-Two million rows with 500 symbols in 20 row groups of 100,000; one symbol has 3,924 rows.
+Two million rows with 500 symbols drawn uniformly at random (seed 8) in 20 row groups of 100,000; one symbol has 3,924 rows, within one standard deviation (about 63) of the expected 4,000.
 In arrival order every row group's [min, max] symbol range covers the target, so a query for that symbol reads all 20 row groups.
 Sorted by symbol, it reads 1.
 Sorting within a partition is what turns statistics into an index.
@@ -189,7 +189,7 @@ Columns put similar values together, which is what general-purpose codecs on col
 
 ### 6. Capacity estimate
 
-Assumptions (illustrative, not facts about any feed): 500 million normalised events per day, a 36-byte row (int64 time, int32 symbol id, int64 order id, int64 price, int32 size, int8 side, int8 message type, int16 venue), 252 trading days, 10 years of retention, a 6.5-hour session and a busiest second at 20 times the average.
+Assumptions (hypothetical, not facts about any feed): 500 million normalised events per day, a 36-byte row (int64 time, int32 symbol id, int64 order id, int64 price, int32 size, int8 side, int8 message type, int16 venue), 252 trading days, 10 years of retention, a 6.5-hour session and a busiest second at 20 times the average.
 
 | Quantity | Value |
 | :--- | :--- |
@@ -280,7 +280,7 @@ An 18 GB day fits in the memory of one large RDB host, the peak rate sets the in
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [tick_storage_asof.py](code/python/tick_storage_asof.py), run with `uv run --no-project --with numpy python 12-Quant-Development/code/python/tick_storage_asof.py`.
+- Code: [qd_12_tick_storage.py](code/python/qd_12_tick_storage.py), run with `uv run --no-project --with numpy python 12-Quant-Development/code/python/qd_12_tick_storage.py`.
 - Vectorised building blocks used here (`searchsorted`, dtypes, overflow): [Numerical Python](11-Numerical-Python-NumPy-and-Numba.md); the feed that produces the ticks: [Market Data Feed Handlers and Protocols](08-Market-Data-Feed-Handlers-and-Protocols.md); replaying them: [Backtester and Simulator Design](09-Backtester-and-Simulator-Design.md).
 - Enterprise storage for risk and pricing: [Storage and Compute](../18-Pricing-and-Risk-Systems/14-Storage-and-Compute.md).
 - [Object storage (The-Distinguished-Engineer)](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/04-System-Design/05-Data-Stores/Amazon-S3-and-Object-Storage.md)

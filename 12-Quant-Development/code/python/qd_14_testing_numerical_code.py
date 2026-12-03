@@ -11,7 +11,14 @@ Sections (each prints its numbers and asserts them):
   8. Fuzzing a length-prefixed binary parser.
   9. Replay regression: locate the first divergent output event.
 
-Run: uv run --no-project --with numpy python 12-Quant-Development/code/python/testing_numerical_code.py
+Independent routes: the generators against their published references (PCG64 against a pure-Python
+PCG XSL RR 128/64 with O'Neill's multiplier and the pcg-c demo output, and NumPy's raw stream; std::mt19937's
+10000th output against a pure-Python MT19937; SplitMix64 against a vectorised NumPy implementation);
+Higham's summation bounds against math.fsum; the Black-Scholes value by quadrature; the normal tail
+probabilities by quadrature; the fuzz counts by an identity that classifies every input independently;
+the property-test and shrink counts by a hand trace; the replay counts by recounting with NumPy.
+
+Run: uv run --no-project --with numpy python 12-Quant-Development/code/python/qd_14_testing_numerical_code.py
 """
 
 from __future__ import annotations
@@ -19,12 +26,18 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import random
 import struct
 import sys
+from fractions import Fraction
 
-import numpy as np
-from pcg_stream import PcgStream
+# One BLAS thread: every reduction in a fixed order, and no thread oversubscription on shared CI runners.
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
+import numpy as np  # noqa: E402
+from pcg_stream import PcgStream  # noqa: E402
 
 
 class SplitMix64:
@@ -193,6 +206,13 @@ def section_summation() -> dict:
     assert out["fwd_ulps"] == 179 and out["rev_ulps"] == 103
     assert distinct == 5 and worst == 533
     assert out["kahan_ulps"] == 0
+    # Higham ch 4 first-order bounds, checked in exact rational arithmetic against the correctly rounded sum.
+    u = Fraction(1, 2**53)
+    abs_sum = Fraction(math.fsum(abs(v) for v in x))
+    err_fwd = abs(Fraction(fwd) - Fraction(exact))
+    err_kahan = abs(Fraction(kahan_sum(x)) - Fraction(exact))
+    assert err_fwd <= (len(x) - 1) * u * abs_sum * (1 + Fraction(1, 10**6))
+    assert err_kahan <= 2 * u * abs_sum * (1 + Fraction(1, 10**6))
     assert out["big_naive"] == 0.0 and out["big_fsum"] == 1.0
     if sys.version_info >= (3, 12):  # builtin sum() of floats is compensated (Neumaier) from Python 3.12
         assert out["big_builtin"] == 1.0
@@ -223,8 +243,79 @@ def section_seeds() -> dict:
     print(f"   SplitMix64(0) first output = {sm_first:#018x}")
     assert py_first == 0.6394267984578837
     assert out["same"] and distinct_streams == 4
-    assert sm_first == 0xE220A8397B1DCDAF  # published SplitMix64 reference value for seed 0
+    assert sm_first == 0xE220A8397B1DCDAF  # first output of Vigna's splitmix64.c for seed 0
+    # Second route for SplitMix64: the same algorithm in vectorised NumPy uint64 arithmetic.
+    with np.errstate(over="ignore"):
+        st = np.uint64(0x9E3779B97F4A7C15) * np.arange(1, 6, dtype=np.uint64)
+        z = (st ^ (st >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+        z = (z ^ (z >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+        z = z ^ (z >> np.uint64(31))
+    sm = SplitMix64(0)
+    assert [int(v) for v in z] == [sm.next() for _ in range(5)]
+    pcg_and_mt_references()
     return out
+
+
+PCG_MULT = (2549297995355413924 << 64) + 4865540595714422341  # PCG_DEFAULT_MULTIPLIER_128 in O'Neill's pcg-c
+M128, M64 = (1 << 128) - 1, (1 << 64) - 1
+
+
+class Pcg64Reference:
+    """PCG XSL RR 128/64 (pcg64) as in O'Neill's pcg-c: step the 128-bit LCG, then output xorshift-low, rotate."""
+
+    def __init__(self, state: int, inc: int) -> None:
+        self.state, self.inc = state, inc
+
+    @classmethod
+    def seeded(cls, initstate: int, initseq: int) -> Pcg64Reference:
+        g = cls(0, ((initseq << 1) | 1) & M128)  # pcg_setseq_128_srandom_r
+        g.next()
+        g.state = (g.state + initstate) & M128
+        g.next()
+        return g
+
+    def next(self) -> int:
+        self.state = (self.state * PCG_MULT + self.inc) & M128
+        x = ((self.state >> 64) ^ self.state) & M64
+        r = self.state >> 122
+        return ((x >> r) | (x << ((64 - r) & 63))) & M64
+
+
+def mt19937_output(k: int, seed: int = 5489) -> int:
+    """The k-th output (1-based) of MT19937 seeded as std::mt19937's default constructor does."""
+    mt = [0] * 624
+    mt[0] = seed
+    for i in range(1, 624):
+        mt[i] = (1812433253 * (mt[i - 1] ^ (mt[i - 1] >> 30)) + i) & 0xFFFFFFFF
+    idx, y = 624, 0
+    for _ in range(k):
+        if idx == 624:
+            for i in range(624):
+                v = (mt[i] & 0x80000000) | (mt[(i + 1) % 624] & 0x7FFFFFFF)
+                mt[i] = mt[(i + 397) % 624] ^ (v >> 1) ^ (0x9908B0DF if v & 1 else 0)
+            idx = 0
+        y = mt[idx]
+        idx += 1
+        y ^= y >> 11
+        y ^= (y << 7) & 0x9D2C5680
+        y ^= (y << 15) & 0xEFC60000
+        y ^= y >> 18
+    return y
+
+
+def pcg_and_mt_references() -> None:
+    demo = Pcg64Reference.seeded(42, 54)
+    first = [demo.next() for _ in range(3)]
+    print(f"   pure-Python pcg64 seeded (42, 54): {', '.join(hex(v) for v in first)} (pcg-c pcg64 demo output)")
+    assert first == [0x86B1DA1D72062B68, 0x1304AA46C9853D39, 0xA3670E9E0DD50358]
+    bits = np.random.PCG64(2024)
+    st = bits.state["state"]
+    ref = Pcg64Reference(st["state"], st["inc"])
+    assert [int(v) for v in bits.random_raw(1000)] == [ref.next() for _ in range(1000)]
+    print("   NumPy PCG64(2024).random_raw matches the reference generator for 1000 words")
+    mt = mt19937_output(10_000)
+    print(f"   pure-Python MT19937, default seed 5489: 10000th output {mt}")
+    assert mt == 4123659995  # [rand.predef] in the C++ standard
 
 
 # ---------------------------------------------------------------------------
@@ -279,9 +370,20 @@ def section_mc_tolerance() -> dict:
     print(f"   with 1000 such tests per CI run at 4 SE, expected false failures {1000 * p_false_4:.2f}")
     # Note 14 example 3 and card qd-testing-mc-tolerance, at the quoted rounding.
     assert f"{exact:.4f}" == "10.4506"
+    # Second route: the discounted expected payoff by midpoint quadrature over the normal driver.
+    zq = np.linspace(-12.0, 12.0, 2_400_001)
+    dz = zq[1] - zq[0]
+    payoff = np.maximum(s * np.exp((r - 0.5 * sig * sig) * t + sig * math.sqrt(t) * zq) - k, 0.0)
+    quad = math.exp(-r * t) * float(np.sum(payoff * np.exp(-0.5 * zq * zq))) * dz / math.sqrt(2 * math.pi)
+    assert abs(quad - exact) < 1e-6
+    tails = {}
+    for kk in (3.0, 4.0):
+        zz = np.linspace(kk, 40.0, 3_700_001)
+        tails[kk] = 2 * float(np.trapezoid(np.exp(-0.5 * zz * zz), zz)) / math.sqrt(2 * math.pi)
     assert abs(zscore) < 4.0
     assert f"{est:.4f}" == "10.3970" and f"{se:.4f}" == "0.0328" and f"{zscore:.2f}" == "-1.63"
     assert f"{p_false_4:.2e}" == "6.33e-05" and f"{p_false_4:.1e}" == "6.3e-05" and f"{p_false_3:.2e}" == "2.70e-03"
+    assert abs(tails[4.0] - p_false_4) < 1e-9 and abs(tails[3.0] - p_false_3) < 1e-9
     assert f"{1000 * p_false_3:.1f}" == "2.7" and f"{1000 * p_false_4:.2f}" == "0.06"
     return out
 
@@ -394,6 +496,12 @@ def section_property() -> dict:
     print(f"   fixed splitter passes 2000 random cases: {fixed_ok}")
     assert (q, m) == (1, 1) and split_order_buggy(1, 1) == [1, 0]
     assert first_fail == (7400, 100) and tried == 10 and steps == 14
+    # Second route: the buggy splitter fails exactly when max_child divides qty (it appends a 0 remainder),
+    # so the first failure is the first generated pair with qty % max_child == 0.
+    replay = SplitMix64(5)
+    pairs = [(replay.randint(1, 10_000), replay.choice([100, 200, 500, 1000])) for _ in range(tried)]
+    assert [q_ % m_ == 0 for q_, m_ in pairs] == [False] * (tried - 1) + [True] and pairs[-1] == first_fail
+    assert all((q_ % m_ == 0) != split_property(split_order_buggy, q_, m_) for q_ in range(1, 60) for m_ in range(1, 20))
     assert fixed_ok
     return out
 
@@ -465,6 +573,7 @@ def section_fuzz() -> dict:
     crashes_trusting = 0
     checked_rejects = 0
     checked_other_exc = 0
+    trailing = 0
     n_cases = 20_000
     for _ in range(n_cases):
         buf = bytearray(valid)
@@ -487,6 +596,8 @@ def section_fuzz() -> dict:
                 off += 2 + declared
         except struct.error:
             crashes_trusting += 1
+        if _well_formed_but_trailing(data):
+            trailing += 1
         try:
             parse_blocks_checked(data, 2)
         except ValueError:
@@ -505,7 +616,24 @@ def section_fuzz() -> dict:
     print(f"   checked parser: {checked_rejects} clean ValueError rejections, {checked_other_exc} unexpected exceptions")
     assert silent_short > 0 and checked_other_exc == 0
     assert out == {"cases": 20000, "silent_short": 3089, "crashes": 12737, "rejects": 15835, "other": 0}
+    # Identity: the checked parser rejects an input exactly when the trusting parser crashes, returns a short
+    # block, or parses two complete blocks with bytes left over, and those three classes are disjoint.
+    print(f"   identity: rejects = crashes + short + trailing = {crashes_trusting} + {silent_short} + {trailing}")
+    assert checked_rejects == crashes_trusting + silent_short + trailing
     return out
+
+
+def _well_formed_but_trailing(data: bytes) -> bool:
+    """Two complete length-prefixed blocks followed by extra bytes."""
+    off = 0
+    for _ in range(2):
+        if len(data) - off < 2:
+            return False
+        n = int.from_bytes(data[off : off + 2], "big")
+        if len(data) - off - 2 < n:
+            return False
+        off += 2 + n
+    return off < len(data)
 
 
 # ---------------------------------------------------------------------------
@@ -570,6 +698,9 @@ def section_replay() -> dict:
     assert h1 == "c687cb7e4204b92f" and h2 == "8fe97de119af012c"
     assert base[idx] == "29:46:BBB:BUY@99.63" and changed[idx] == "29:44:BBB:BUY@99.36"
     assert ties == 241 and len(base) == 48 and idx == 2
+    ts = np.array([e[0] for e in log])
+    assert int(np.sum(np.diff(ts) == 0)) == ties
+    assert next(i for i in range(min(len(base), len(changed))) if base[i] != changed[i]) == idx
     return out
 
 
