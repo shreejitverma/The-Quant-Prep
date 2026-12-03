@@ -11,14 +11,26 @@ Backs 10-Machine-Learning-for-Finance/06-Labeling-Triple-Barrier-and-Meta-Labeli
 5. Meta-labeling: a primary side model, a secondary logistic model fitted by Newton's method, the precision/recall
    trade-off across thresholds, F1, and bet sizing from the predicted probability (Lopez de Prado 2018, ch 10).
 
-Run: uv run --no-project --with numpy python 10-Machine-Learning-for-Finance/code/triple_barrier_meta_labeling.py
+Independent routes: the CUSUM filter against a direct scan of cumulative sums since each reset, and its event rates
+against a second seed; lattice probabilities against gambler's ruin, enumeration of all paths and Monte Carlo (within
+four standard errors); simulated label fractions against the Gaussian closed form within four batch-means standard
+errors; vectorised triple-barrier labels against a brute-force path scan; uniqueness against a brute-force count; the
+meta-labeling study (take rate, precision, recall, per-event Sharpe, sizing) against population values of the fitted
+rule computed by grid quadrature over the features, within four standard errors; bet sizes against Simpson quadrature
+of the normal density.
+
+Run: python 10-Machine-Learning-for-Finance/code/ml_06_triple_barrier.py
 """
 
 from __future__ import annotations
 
 import math
+import os
 
-import numpy as np
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
+import numpy as np  # noqa: E402
 
 
 def check(label: str, value: float, expected: float, tol: float, fmt: str = ".4f") -> float:
@@ -27,7 +39,7 @@ def check(label: str, value: float, expected: float, tol: float, fmt: str = ".4f
     print(f"{label} = {printed}")
     quoted = f"{expected:{fmt}}"
     assert abs(value - expected) <= tol + 1e-12, f"{label}: got {value}, expected {expected} +/- {tol}"
-    assert printed.lstrip("-") == quoted.lstrip("-") or printed == quoted, f"{label}: prints {printed}, note quotes {quoted}"
+    assert printed == quoted, f"{label}: prints {printed}, note quotes {quoted}"
     return value
 
 
@@ -35,6 +47,43 @@ def check_below(label: str, value: float, bound: float) -> None:
     print(f"{label} = {value:.2e}")
     print(f"{label} bound = {bound:g}")
     assert value < bound, f"{label}: {value} is not below {bound}"
+
+
+def within_4se(label: str, estimate: float, expected: float, se: float) -> None:
+    """Assert a seeded estimate lies within four standard errors of an independently computed value."""
+    print(f"{label}: estimate {estimate:.4f}, independent value {expected:.4f}, standard error {se:.4f}")
+    assert abs(estimate - expected) <= 4 * se, f"{label}: {estimate} vs {expected} +/- 4 x {se}"
+
+
+def batch_se(values: np.ndarray, batches: int = 50) -> float:
+    means = np.array([b.mean() for b in np.array_split(values.astype(float), batches)])
+    return float(means.std(ddof=1) / math.sqrt(batches))
+
+
+def sharpe_se(x: np.ndarray) -> float:
+    """Delta-method standard error of mean / sd for iid observations, using sample skewness and kurtosis."""
+    m, sd = x.mean(), x.std()
+    sr = m / sd
+    z = (x - m) / sd
+    skew, kurt = float((z**3).mean()), float((z**4).mean())
+    return float(math.sqrt(max(1 - sr * skew + sr * sr * (kurt - 1) / 4, 0.0) / x.size))
+
+
+def cusum_direct(returns: np.ndarray, threshold: float) -> list[int]:
+    """Direct scan: S+_t = C_t - min of C since the last S+ reset (floored at 0), S-_t likewise with the max."""
+    c = np.concatenate([[0.0], np.cumsum(returns)])
+    lo_pos, hi_neg = 0.0, 0.0  # running min (for S+) and max (for S-) of the cumulative sum since each side's reset
+    events = []
+    for t in range(1, c.size):
+        lo_pos, hi_neg = min(lo_pos, c[t]), max(hi_neg, c[t])
+        s_pos, s_neg = c[t] - lo_pos, c[t] - hi_neg
+        if s_pos > threshold:
+            lo_pos = c[t]
+            events.append(t - 1)
+        elif s_neg < -threshold:
+            hi_neg = c[t]
+            events.append(t - 1)
+    return events
 
 
 def norm_cdf(x: float) -> float:
@@ -81,16 +130,20 @@ def section_cusum() -> None:
     check("CUSUM events, count", len(ev), 2, 0, ".0f")
     check("CUSUM first event (day, 1-based)", ev[0] + 1, 3, 0, ".0f")
     check("CUSUM second event (day, 1-based)", ev[1] + 1, 5, 0, ".0f")
+    assert cusum_direct(r, 1.0) == ev, "direct scan must find the same events"
     rng = np.random.default_rng(1)
     rets = rng.standard_normal(100_000)
+    rets2 = np.random.default_rng(101).standard_normal(400_000)
     for h, exp in [(1.0, 41.93), (2.0, 19.75), (4.0, 7.45)]:
-        check(
-            f"CUSUM events per 100 bars, threshold {h} sd, iid normal returns",
-            100 * len(cusum_events(rets, h)) / rets.size,
-            exp,
-            5e-3,
-            ".2f",
-        )
+        ev_h = cusum_events(rets, h)
+        assert cusum_direct(rets, h) == ev_h, "direct scan and recursion disagree"
+        rate = 100 * len(ev_h) / rets.size
+        check(f"CUSUM events per 100 bars, threshold {h} sd, iid normal returns", rate, exp, 5e-3, ".2f")
+        hits = np.zeros(rets2.size)
+        hits[cusum_events(rets2, h)] = 100.0
+        se = math.hypot(batch_se(hits), 100 * math.sqrt(rate / 100 * (1 - rate / 100) / rets.size) * 2)
+        within_4se(f"CUSUM rate, threshold {h}, vs an independent 400,000-bar run", rate, float(hits.mean()), se)
+        assert abs(rate - hits.mean()) < se and f"{se:.1f}" == {1.0: "0.3", 2.0: "0.3", 4.0: "0.2"}[h], "note: within one standard error"
 
 
 # ---------------------------------------------------------------------------
@@ -173,7 +226,16 @@ def section_lattice() -> None:
     paths = np.cumsum(steps, axis=1)
     first_hi = np.where((paths >= 3).any(axis=1), (paths >= 3).argmax(axis=1), 99)
     first_lo = np.where((paths <= -3).any(axis=1), (paths <= -3).argmax(axis=1), 99)
-    check("Monte Carlo P(upper), p 0.55, 200k paths", float((first_hi < first_lo).mean()), 0.449, 5e-4, ".3f")
+    mc = float((first_hi < first_lo).mean())
+    check("Monte Carlo P(upper), p 0.55, 200k paths", mc, 0.449, 5e-4, ".3f")
+    exact_hi = lattice_triple_barrier(0.55, 3, 3, 10)[0]
+    within_4se("Monte Carlo P(upper) vs exact DP", mc, exact_hi, math.sqrt(exact_hi * (1 - exact_hi) / 200_000))
+    # Brownian motion with drift: the scale-function formula against a fine +-dx lattice with matching drift.
+    mu, sig, a_b, b_b = 0.3, 1.0, 1.0, 2.0
+    bm = (1 - math.exp(2 * mu * b_b / sig**2)) / (math.exp(-2 * mu * a_b / sig**2) - math.exp(2 * mu * b_b / sig**2))
+    dx = 0.001
+    lat = gamblers_ruin_up(0.5 * (1 + mu * dx / sig**2), round(a_b / dx), round(b_b / dx))
+    check_below("Brownian P(+a first) formula vs fine lattice (mu 0.3, a 1, b 2), |difference|", abs(bm - lat), 1e-5)
 
 
 # ---------------------------------------------------------------------------
@@ -214,6 +276,14 @@ def section_fixed_vs_scaled() -> None:
         # Control: the same rule with the true (known) volatility instead of the lagging EWMA estimate.
         oracle = np.abs(fwd[mask]) > vol[t_idx][mask] * math.sqrt(h)
         check(f"simulated fraction labelled +-1, 1 sd true-vol threshold (control), {tag}", float(oracle.mean()), exp_ctrl, 5e-4, ".3f")
+        fixed = np.abs(fwd[mask]) > tau
+        within_4se(
+            f"fixed 1% threshold, {tag}, vs closed form",
+            float(fixed.mean()),
+            2 * (1 - norm_cdf(tau / ([0.005, 0.02][reg] * math.sqrt(h)))),
+            batch_se(fixed),
+        )
+        within_4se(f"true-vol threshold, {tag}, vs 2(1 - Phi(1))", float(oracle.mean()), 2 * (1 - norm_cdf(1.0)), batch_se(oracle))
     # Second control: keep the EWMA estimate but drop the first 300 days of each block, where the estimate still lags
     # the regime switch. If the lag is the cause, both regimes return to the theoretical 0.317.
     settled = (t_idx % 2_000) >= 300
@@ -227,6 +297,7 @@ def section_fixed_vs_scaled() -> None:
             5e-4,
             ".3f",
         )
+        within_4se(f"EWMA-scaled, settled days, {tag}, vs 2(1 - Phi(1))", float(scaled.mean()), 2 * (1 - norm_cdf(1.0)), batch_se(scaled))
 
     # Triple barrier with EWMA-scaled horizontal barriers at +-1 sd*sqrt(h) and a 5-day vertical barrier.
     m = n - h - 1
@@ -237,6 +308,19 @@ def section_fixed_vs_scaled() -> None:
     first_up = np.where(up.any(axis=1), up.argmax(axis=1), h)
     first_dn = np.where(dn.any(axis=1), dn.argmax(axis=1), h)
     label = np.where(first_up < first_dn, 1, np.where(first_dn < first_up, -1, 0))
+    # Independent route: walk each of the first 20,000 paths day by day and stop at the first barrier touched.
+    for i in range(20_000):
+        cum, lab = 0.0, 0
+        for step in range(h):
+            cum += r[i + 1 + step]
+            if cum >= width[i, 0]:
+                lab = 1
+                break
+            if cum <= -width[i, 0]:
+                lab = -1
+                break
+        assert lab == label[i], f"brute-force label {lab} differs from vectorised {label[i]} at event {i}"
+    print("triple-barrier labels: brute-force path scan agrees on the first 20,000 events")
     # Holding period in bars: the touch step (1-based) for a horizontal touch, h for a vertical touch.
     hold = np.where(label != 0, np.minimum(first_up, first_dn) + 1, h)
     # Path dependence: share of barrier touches whose 5-day return has the opposite sign (stopped out, then recovered,
@@ -320,6 +404,15 @@ def bet_size(p: np.ndarray | float) -> np.ndarray:
     return np.vectorize(lambda v: 2 * norm_cdf(v) - 1)(z)
 
 
+def bet_size_simpson(p: float) -> float:
+    """Same size by Simpson's rule on the standard normal density: 2 Phi(z) - 1 = 2 * integral_0^z phi."""
+    z = (p - 0.5) / math.sqrt(p * (1 - p))
+    k = 2000
+    xs = np.linspace(0.0, z, k + 1)
+    f = np.exp(-0.5 * xs**2) / math.sqrt(2 * math.pi)
+    return float(2 * (z / k) / 3 * (f[0] + f[-1] + 4 * f[1:-1:2].sum() + 2 * f[2:-1:2].sum()))
+
+
 def section_meta() -> None:
     # Backs: Worked example 4 and bet sizing; cards ml-label-precision-recall, ml-label-f1-objective,
     # ml-label-f1-calc, ml-label-bet-size, ml-label-size-vs-filter.
@@ -328,6 +421,7 @@ def section_meta() -> None:
     check("bet size z statistic at p 0.6", (0.6 - 0.5) / math.sqrt(0.6 * 0.4), 0.2041, 5e-5)
     for p, exp in [(0.55, 0.0801), (0.6, 0.1617), (0.7, 0.3375)]:
         check(f"bet size at p {p}", float(bet_size(p)), exp, 5e-5)
+        check_below(f"bet size at p {p}: |erf route - Simpson quadrature|", abs(float(bet_size(p)) - bet_size_simpson(p)), 1e-10)
 
     rng = np.random.default_rng(4)
     n = 40_000
@@ -341,6 +435,27 @@ def section_meta() -> None:
     beta = logistic_newton(x[tr], correct[tr].astype(float))
     check("meta model coefficient on z (true 1.0)", float(beta[1]), 1.021, 5e-4, ".3f")
     check("meta model coefficient on the noise feature (true 0)", float(beta[2]), 0.037, 5e-4, ".3f")
+    pt = 1 / (1 + np.exp(-x[tr] @ beta))
+    cov_beta = np.linalg.inv((x[tr] * (pt * (1 - pt))[:, None]).T @ x[tr])
+    within_4se("meta coefficient on z vs true 1.0", float(beta[1]), 1.0, math.sqrt(cov_beta[1, 1]))
+    within_4se("meta coefficient on noise vs true 0", float(beta[2]), 0.0, math.sqrt(cov_beta[2, 2]))
+    check("coefficient on z: distance from 1 in standard errors", (beta[1] - 1) / math.sqrt(cov_beta[1, 1]), 1.1, 0.05, ".1f")
+    check("noise coefficient: distance from 0 in standard errors", beta[2] / math.sqrt(cov_beta[2, 2]), 2.3, 0.05, ".1f")
+    check("standard error of the coefficient on z", math.sqrt(cov_beta[1, 1]), 0.019, 5e-4, ".3f")
+    check("standard error of the noise coefficient", math.sqrt(cov_beta[2, 2]), 0.016, 5e-4, ".3f")
+    # Population values of the fitted rule by grid quadrature over (z, w) ~ independent N(0, 1): the test sample must
+    # agree within four standard errors. pnl is +1 with probability p = sigmoid(0.1 + z), else -1.
+    g = np.linspace(-8, 8, 1601)
+    gz, gw = np.meshgrid(g, g, indexing="ij")
+    dens = np.exp(-0.5 * (gz**2 + gw**2)) / (2 * math.pi) * (g[1] - g[0]) ** 2
+    p_true_g = 1 / (1 + np.exp(-(0.1 + gz)))
+    prob_g = 1 / (1 + np.exp(-(beta[0] + beta[1] * gz + beta[2] * gw)))
+    e_p = float((dens * p_true_g).sum())
+
+    def pop_sharpe(size: np.ndarray) -> float:
+        mean = float((dens * size * (2 * p_true_g - 1)).sum())
+        return mean / math.sqrt(float((dens * size**2).sum()) - mean**2)
+
     prob = 1 / (1 + np.exp(-x[te] @ beta))
     y = correct[te]
     pnl_te = pnl[te]
@@ -366,6 +481,17 @@ def section_meta() -> None:
         check(f"meta threshold {tag}: F1", f1, e_f1, 5e-4, ".3f")
         check(f"meta threshold {tag}: mean PnL per bet taken", float(pnl_te[take].mean()), e_pnl, 5e-4, ".3f")
         check(f"meta threshold {tag}: per-event Sharpe", float(strat.mean() / strat.std()), e_sr, 5e-4, ".3f")
+        take_g = (prob_g > thr).astype(float)
+        t_pop = float((dens * take_g).sum())
+        prec_pop = float((dens * take_g * p_true_g).sum()) / t_pop
+        rec_pop = float((dens * take_g * p_true_g).sum()) / e_p
+        nte = y.size
+        within_4se(f"threshold {tag}: take rate vs population", float(take.mean()), t_pop, math.sqrt(t_pop * (1 - t_pop) / nte))
+        within_4se(f"threshold {tag}: precision vs population", precision, prec_pop, math.sqrt(prec_pop * (1 - prec_pop) / (nte * t_pop)))
+        within_4se(f"threshold {tag}: recall vs population", recall, rec_pop, math.sqrt(rec_pop * (1 - rec_pop) / (nte * e_p)))
+        within_4se(
+            f"threshold {tag}: per-event Sharpe vs population", float(strat.mean() / strat.std()), pop_sharpe(take_g), sharpe_se(strat)
+        )
     # Note, Example 4: P&L per bet = 2 * precision - 1 with unit barriers. Precision is counted from labels and P&L is
     # averaged from the payoff array, two separate computations; the unrounded precisions are quoted because the
     # rounded ones (0.521, 0.787) would give 0.042 and 0.574.
@@ -381,9 +507,19 @@ def section_meta() -> None:
     sized = size * pnl_te
     check("sized by 2 Phi(z) - 1: mean size when betting", float(size[prob > 0.5].mean()), 0.332, 5e-4, ".3f")
     check("sized by 2 Phi(z) - 1: per-event Sharpe", float(sized.mean() / sized.std()), 0.329, 5e-4, ".3f")
+    zg = (prob_g - 0.5) / np.sqrt(prob_g * (1 - prob_g))
+    size_g = np.where(prob_g > 0.5, np.vectorize(math.erf)(zg / math.sqrt(2)), 0.0)  # 2 Phi(z) - 1 = erf(z / sqrt 2)
+    within_4se("sized Sharpe vs population", float(sized.mean() / sized.std()), pop_sharpe(size_g), sharpe_se(sized))
+    check("population per-event Sharpe of the fitted sizing rule", pop_sharpe(size_g), 0.332, 5e-4, ".3f")
     # Oracle filter: bet only when the true probability exceeds 0.5 (knows p, but still a 0/1 rule).
     oracle = np.where(p_correct[te] > 0.5, pnl_te, 0.0)
     check("oracle filter (true p > 0.5): per-event Sharpe", float(oracle.mean() / oracle.std()), 0.278, 5e-4, ".3f")
+    within_4se(
+        "oracle filter Sharpe vs population",
+        float(oracle.mean() / oracle.std()),
+        pop_sharpe((p_true_g > 0.5).astype(float)),
+        sharpe_se(oracle),
+    )
     # Scan thresholds 0.30 .. 0.895 in steps of 0.005 for the meta model and for the oracle filter.
     grid = np.round(np.arange(0.30, 0.90, 0.005), 3)
 
@@ -400,6 +536,13 @@ def section_meta() -> None:
     # (Cauchy-Schwarz); restricted to p > 0.5 and using the true p it gives the ceiling for long-only sizing.
     ideal = np.clip(2 * p_correct[te] - 1, 0.0, None) * pnl_te
     check("oracle sizing 2p - 1 (true p, p > 0.5): per-event Sharpe", float(ideal.mean() / ideal.std()), 0.331, 5e-4, ".3f")
+    # Closed form of that ceiling: with s = max(2p - 1, 0), E[s pnl] = E[s^2], so Sharpe = sqrt(E[s^2] / (1 - E[s^2])).
+    z1 = np.linspace(-10, 10, 200_001)
+    s_plus = np.clip(2 / (1 + np.exp(-(0.1 + z1))) - 1, 0.0, None)
+    e_s2 = float(np.sum(s_plus**2 * np.exp(-0.5 * z1**2)) * (z1[1] - z1[0]) / math.sqrt(2 * math.pi))
+    ceiling = math.sqrt(e_s2 / (1 - e_s2))
+    within_4se("oracle sizing Sharpe vs closed-form ceiling", float(ideal.mean() / ideal.std()), ceiling, sharpe_se(ideal))
+    check("population ceiling for long-only sizing", ceiling, 0.333, 5e-4, ".3f")
 
 
 if __name__ == "__main__":

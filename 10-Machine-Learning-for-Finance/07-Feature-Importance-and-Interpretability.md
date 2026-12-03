@@ -115,7 +115,7 @@ flowchart TD
 
 ## Worked examples
 
-All numbers come from [feature_importance.py](code/feature_importance.py), which fits its own numpy random forest (60 trees, depth 6, minimum leaf 20, 3 of 6 features tried at each split); simulation results are seeded and quoted as "about".
+All numbers come from [ml_07_feature_importance.py](code/ml_07_feature_importance.py), which fits its own numpy random forest (60 trees, depth 6, minimum leaf 20, 3 of 6 features tried at each split); simulation results are seeded and quoted as "about".
 
 ### Example 1: Shapley values by hand
 
@@ -127,7 +127,7 @@ For a linear model, enumerating all coalitions with a 40-row background whose fe
 ### Example 2: the substitution effect
 
 Simulate $y = 0.5x_1 + 0.5x_3 + \varepsilon$ with $x_1$, $x_3$ and $\varepsilon$ independent standard normal, $x_2 = x_1 + 0.2\,\text{noise}$ (correlation about 0.981), continuous noise features $x_4$ (standard normal) and $x_6$ (uniform on $[0, 1]$), and binary noise $x_5$; the true $R^2$ is $0.5/1.5 = 0.333$.
-Train on 3,000 rows and test on 3,000 (seed 42); the forest's test $R^2$ is about 0.319, against 0.335 for the true conditional mean on the same test rows.
+Train on 3,000 rows and test on 3,000 (seed 42); the forest's test $R^2$ is about 0.319, against 0.335 for the true conditional mean on the same test rows (population 0.333, standard error about 0.014).
 $x_1$ (with its copy $x_2$) and $x_3$ carry equal information by construction.
 
 | Feature | MDI | MDA (test $R^2$ drop) | Drop-column | SFI (test $R^2$ alone) | Mean $\lvert\text{SHAP}\rvert$ |
@@ -243,7 +243,7 @@ A ranked MDI chart is not evidence that anything is predictable; an out-of-sampl
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [feature_importance.py](code/feature_importance.py) prints and asserts every number in this note (a numpy random forest, MDI, MDA, drop-column, clustered MDA, SFI, exact interventional Shapley values with the efficiency check, Linear SHAP, the refit-without-the-copy control, the cardinality control and the pure-noise control).
+- Code: [ml_07_feature_importance.py](code/ml_07_feature_importance.py) prints and asserts every number in this note (a numpy random forest whose tree builder is checked against a brute-force split search, MDI and permutation importance checked against exact hand computations on tiny datasets, MDI, MDA, drop-column, clustered MDA, SFI, exact interventional Shapley values with the efficiency check, Linear SHAP, the refit-without-the-copy control, the cardinality control and the pure-noise control).
 - Related: [Tree Ensembles and Gradient Boosting](03-Tree-Ensembles-and-Gradient-Boosting.md), [Labeling: Triple Barrier and Meta-Labeling](06-Labeling-Triple-Barrier-and-Meta-Labeling.md), [PCA and Factor Structure](../03-Linear-Algebra-and-Optimization/05-PCA-and-Factor-Structure.md) for orthogonalised features.
 
 ## Further reading

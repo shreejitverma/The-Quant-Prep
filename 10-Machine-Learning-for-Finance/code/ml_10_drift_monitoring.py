@@ -14,14 +14,24 @@ Backs 10-Machine-Learning-for-Finance/10-ML-Production-and-Monitoring.md.
    shares are checked against an independent Markov-chain computation (Brook and Evans 1972), which also gives the
    average run lengths ARL0 and ARL1.
 
-Run: uv run --no-project --with numpy python 10-Machine-Learning-for-Finance/code/drift_monitoring.py
+Independent routes: simulated PSI means and false-alarm rates against the chi-square approximation within four
+standard errors; the calibrated-PSI power against a noncentral chi-square; the unit-bug PSIs against population PSIs of
+the Gaussian prediction and feature distributions (delta-method standard errors); the CUSUM false-alarm shares, median
+delays and run lengths against the Brook and Evans Markov chain, and the chain's ARL0 and ARL1 against Siegmund's
+approximation and a separate simulation.
+
+Run: python 10-Machine-Learning-for-Finance/code/ml_10_drift_monitoring.py
 """
 
 from __future__ import annotations
 
 import math
+import os
 
-import numpy as np
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
+import numpy as np  # noqa: E402
 
 
 def check(label: str, value: float, expected: float, tol: float, fmt: str = ".4f") -> float:
@@ -30,8 +40,14 @@ def check(label: str, value: float, expected: float, tol: float, fmt: str = ".4f
     print(f"{label} = {printed}")
     quoted = f"{expected:{fmt}}"
     assert abs(value - expected) <= tol + 1e-12, f"{label}: got {value}, expected {expected} +/- {tol}"
-    assert printed.lstrip("-") == quoted.lstrip("-") or printed == quoted, f"{label}: prints {printed}, note quotes {quoted}"
+    assert printed == quoted, f"{label}: prints {printed}, note quotes {quoted}"
     return value
+
+
+def within_4se(label: str, estimate: float, expected: float, se: float) -> None:
+    """Assert a seeded estimate lies within four standard errors of an independently computed value."""
+    print(f"{label}: estimate {estimate:.5f}, independent value {expected:.5f}, standard error {se:.5f}")
+    assert abs(estimate - expected) <= 4 * se, f"{label}: {estimate} vs {expected} +/- 4 x {se}"
 
 
 def norm_cdf(x: np.ndarray | float) -> np.ndarray:
@@ -87,6 +103,8 @@ def psi_samples(reference: np.ndarray, current: np.ndarray, bins: int = 10) -> f
 def chi2_cdf(x: float, k: int) -> float:
     """Regularised lower incomplete gamma P(k/2, x/2) by its power series."""
     s, z = k / 2.0, x / 2.0
+    if z > s + 40 * math.sqrt(s) + 40:  # far in the upper tail: the series overflows and the CDF is 1 to double precision
+        return 1.0
     term = 1.0 / s
     total = term
     for n in range(1, 500):
@@ -139,6 +157,16 @@ def section_psi() -> None:
         check(f"null PSI mean, simulated, n = m = {n}", float(sims.mean()), e_sim_mean, tol, fmt)
         check(f"null PSI 95% quantile, simulated, n = m = {n}", float(np.quantile(sims, 0.95)), e_sim_q95, tol, fmt)
         check(f"null P(PSI > 0.1), simulated, n = m = {n}", float((sims > 0.1).mean()), e_flag, 5e-4, ".3f")
+        within_4se(
+            f"null PSI mean, n = m = {n}, vs chi-square approximation", float(sims.mean()), 9 * scale, float(sims.std() / math.sqrt(reps))
+        )
+        p_theory = 1 - chi2_cdf(0.1 / scale, 9)
+        flag = float((sims > 0.1).mean())
+        within_4se(
+            f"null P(PSI > 0.1), n = m = {n}, vs chi-square", flag, p_theory, max(math.sqrt(p_theory * (1 - p_theory) / reps), 1 / reps)
+        )
+        if n == 200:
+            check("chi-square approximation of P(PSI > 0.1), n = m = 200", p_theory, 0.350, 5e-4, ".3f")
 
     # Population PSI of a mean shift, deciles of N(0, 1) as bins.
     inner = np.array([-1.2815515655, -0.8416212336, -0.5244005127, -0.2533471031, 0.0])
@@ -214,6 +242,20 @@ def section_ks() -> None:
     check("false-alarm rate with no shift, KS at 5%", ks_null / reps_null, 0.040, 5e-4, ".3f")
     check("false-alarm rate with no shift, calibrated PSI", psi_cal_null / reps_null, 0.049, 5e-4, ".3f")
     check("mean PSI, 0.1 sd shift, n = m = 5000", float(np.mean(psi_vals)), 0.013, 5e-4, ".3f")
+    # Noncentral chi-square route for the calibrated PSI power: (nm/(n+m)) PSI ~ chi2_9(nc) with nc = (nm/(n+m)) PSI_pop.
+    inner = np.array([-1.2815515655, -0.8416212336, -0.5244005127, -0.2533471031, 0.0])
+    inner = np.concatenate([inner, -inner[3::-1]])
+    shifted = np.diff(np.concatenate([[0.0], norm_cdf(inner - 0.1), [1.0]]))
+    nc = n / 2 * float((((shifted - 0.1) ** 2) / 0.1).sum())  # chi-square distance, the quadratic form behind the test
+    power = 1 - sum(
+        math.exp(-nc / 2 + j * math.log(nc / 2) - math.lgamma(j + 1)) * chi2_cdf(psi_crit * n / 2, 9 + 2 * j) for j in range(200)
+    )
+    print(f"noncentral chi-square power of the calibrated PSI test = {power:.3f}")
+    within_4se("calibrated PSI power vs noncentral chi-square", psi_cal_hits / reps, power, math.sqrt(power * (1 - power) / reps))
+    within_4se(
+        "KS false-alarm rate vs nominal 5% (asymptotic, so conservative)", ks_null / reps_null, 0.05, math.sqrt(0.05 * 0.95 / reps_null)
+    )
+    within_4se("calibrated PSI false-alarm rate vs 5%", psi_cal_null / reps_null, 0.05, math.sqrt(0.05 * 0.95 / reps_null))
 
 
 # ---------------------------------------------------------------------------
@@ -234,6 +276,28 @@ def section_unit_bug() -> None:
     check("PSI of predictions, healthy live day", psi_samples(pred_train, pred_live), 0.011, 5e-4, ".3f")
     check("PSI of predictions, unit bug in one feature", psi_samples(pred_train, pred_bug), 0.84, 5e-3, ".2f")
     check("PSI of the buggy feature itself", psi_samples(x_train[:, 0], x_bug[:, 0]), 4.62, 5e-3, ".2f")
+    check("no-drift PSI mean at these sizes, 9 (1/20000 + 1/2000)", 9 * (1 / 20_000 + 1 / 2_000), 0.005, 5e-4, ".3f")
+    # Population PSI: reference deciles of N(0, s_ref^2) against N(0, s_cur^2), with a delta-method standard error for
+    # the 2,000 live rows (the reference bins are treated as exact deciles).
+    z10 = np.array(
+        [-1.2815515655, -0.8416212336, -0.5244005127, -0.2533471031, 0.0, 0.2533471031, 0.5244005127, 0.8416212336, 1.2815515655]
+    )
+    for label, s_ref, s_cur, sample in [
+        (
+            "predictions, unit bug",
+            math.sqrt(0.25e-4 + 0.09 * 4e-4 + 0.04),
+            math.sqrt(0.25 + 0.09 * 4e-4 + 0.04),
+            psi_samples(pred_train, pred_bug),
+        ),
+        ("buggy feature", 0.01, 1.0, psi_samples(x_train[:, 0], x_bug[:, 0])),
+    ]:
+        a_pop = np.diff(np.concatenate([[0.0], norm_cdf(z10 * s_ref / s_cur), [1.0]]))
+        pop = psi_from_props(np.full(10, 0.1), a_pop)
+        grad = np.log(a_pop / 0.1) + 1 - 0.1 / a_pop
+        se = math.sqrt(float(grad**2 @ a_pop - (grad @ a_pop) ** 2) / 2_000)
+        within_4se(f"PSI of the {label} vs population", sample, pop, se)
+        assert abs(sample - pop) < se, "the note says within one standard error"
+        check(f"population PSI of the {label}", pop, {"predictions, unit bug": 0.86, "buggy feature": 4.73}[label], 5e-3, ".2f")
 
 
 # ---------------------------------------------------------------------------
@@ -338,6 +402,25 @@ def section_cusum_ic() -> None:
         print(f"CUSUM h {h}: simulated ARL1 = {run.mean():.1f} (standard error {se_run:.2f})")
         assert abs(run.mean() - arl1) < 4 * se_run, f"simulated ARL1 {run.mean()} vs chain {arl1}"
         arls[h] = (arl0, arl1)
+        # Siegmund's approximation (Siegmund, Sequential Analysis, 1985) for a Gaussian CUSUM with increment mean m and sd s:
+        # ARL = (exp(-2 m b / s^2) + 2 m b / s^2 - 1) / (2 m^2 / s^2), b = h + 1.166 s.
+        for tag, m_inc, arl in (("ARL0", k - mu0, arl0), ("ARL1", k - mu1, arl1)):
+            b = h + 1.166 * sd_ic
+            sieg = (math.exp(-2 * m_inc * b / sd_ic**2) + 2 * m_inc * b / sd_ic**2 - 1) / (2 * m_inc**2 / sd_ic**2)
+            print(f"CUSUM h {h}: {tag} chain {arl:.1f}, Siegmund {sieg:.1f}")
+            assert abs(arl / sieg - 1) < 0.01, f"{tag}: chain and Siegmund disagree by more than 1%"
+        # Median delay from the chain: the state distribution at the change given no alarm, then the dead-signal chain.
+        state = alive / alive.sum()
+        survive, day = 1.0, 0
+        while True:
+            state = state @ q1
+            if state.sum() <= 0.5:
+                break
+            day += 1
+        chain_median = day
+        print(f"CUSUM h {h}: chain median delay = {chain_median} days")
+        assert abs(chain_median - float(np.median(delay))) <= 1, "simulated median delay vs chain"
+        del survive
     # Card ml-prod-arl and Worked example 6: raising h by 0.25 multiplies ARL0 by about 12 and adds about 10 days to ARL1.
     for h_lo, h_hi in [(0.5, 0.75), (0.75, 1.0)]:
         check(f"ARL0 ratio, h {h_hi} over h {h_lo}", arls[h_hi][0] / arls[h_lo][0], 12.0, 0.5, ".0f")

@@ -13,15 +13,25 @@ Backs 10-Machine-Learning-for-Finance/09-NLP-and-LLMs-for-Finance.md.
    publication-time alignment (trades after it). Only the alignment differs between the two runs; simulated IC and
    Sharpe are compared with their closed forms.
 
-Run: uv run --no-project --with numpy python 10-Machine-Learning-for-Finance/code/text_signals.py
+Independent routes: tone, Jaccard and raw cosines as exact fractions from hand counts; tf-idf cosines against closed
+forms in a = ln 1.5 and b = ln 3; the random-embedding null against the exact density of the cosine of two isotropic
+vectors, f(t) proportional to (1 - t^2)^((d - 3)/2), whose variance is exactly 1/d; the timestamp-leakage IC and Sharpe
+against their closed forms within delta-method standard errors.
+
+Run: python 10-Machine-Learning-for-Finance/code/ml_09_text_signals.py
 """
 
 from __future__ import annotations
 
 import math
+import os
 from collections import Counter
+from fractions import Fraction
 
-import numpy as np
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
+import numpy as np  # noqa: E402
 
 
 def check(label: str, value: float, expected: float, tol: float, fmt: str = ".4f") -> float:
@@ -30,7 +40,7 @@ def check(label: str, value: float, expected: float, tol: float, fmt: str = ".4f
     print(f"{label} = {printed}")
     quoted = f"{expected:{fmt}}"
     assert abs(value - expected) <= tol + 1e-12, f"{label}: got {value}, expected {expected} +/- {tol}"
-    assert printed.lstrip("-") == quoted.lstrip("-") or printed == quoted, f"{label}: prints {printed}, note quotes {quoted}"
+    assert printed == quoted, f"{label}: prints {printed}, note quotes {quoted}"
     return value
 
 
@@ -67,6 +77,8 @@ def section_dictionary() -> None:
     check("tone, general-purpose list", t_gen, 0.00, 5e-3, ".2f")
     check("negative-word share, finance list", neg_fin, 0.059, 5e-4, ".3f")
     check("negative-word share, general-purpose list", neg_gen, 0.176, 5e-4, ".3f")
+    # Hand counts: positives growth, exceeded, improved; finance negative impairment; general adds tax and liability.
+    assert (t_fin, neg_fin, t_gen, neg_gen) == (float(Fraction(2, 4)), float(Fraction(1, 17)), 0.0, float(Fraction(3, 17)))
 
 
 # ---------------------------------------------------------------------------
@@ -105,6 +117,12 @@ def section_tfidf() -> None:
     check("tf-idf weight of 'cut' in doc 2", w[1, col["cut"]], 1.099, 5e-4, ".3f")
     check("cosine(doc 1, doc 2), tf-idf", cosine(w[0], w[1]), 0.245, 5e-4, ".3f")
     check("cosine(doc 1, doc 3), tf-idf", cosine(w[0], w[2]), 0.204, 5e-4, ".3f")
+    # Doc 3 has raised and strong (weight a, shared with doc 1) and dividend, cash, flow (weight b each).
+    a3, b3 = math.log(1.5), math.log(3.0)
+    closed13 = 2 * a3 * a3 / (2 * a3 * math.sqrt(2 * a3 * a3 + 3 * b3 * b3))
+    check_close = abs(cosine(w[0], w[2]) - closed13)
+    assert check_close < 1e-12, "tf-idf cos(1, 3) disagrees with its closed form"
+    print(f"cosine(doc 1, doc 3), closed form 2a^2 / (2a sqrt(2a^2 + 3b^2)) = {closed13:.3f}")
     # Closed form for cos(1, 2): doc 1 has four terms of weight ln 1.5; doc 2 shares two of them and adds two of weight ln 3.
     a, b = math.log(1.5), math.log(3.0)
     check(
@@ -126,6 +144,7 @@ def section_tfidf() -> None:
     )
     counts = np.array([[Counter(d)[v] for v in vocab] for d in docs], dtype=float)
     check("cosine(doc 1, doc 2), raw counts", cosine(counts[0], counts[1]), 0.600, 5e-4, ".3f")
+    assert abs(cosine(counts[0], counts[1]) - float(Fraction(3, 5))) < 1e-15, "three shared words of five: 3/5"
 
     # Year-over-year filing similarity on term counts (toy risk-factor sections).
     last_year = tokens("we face competition and regulation and currency risk")
@@ -137,6 +156,7 @@ def section_tfidf() -> None:
     check("filing similarity: squared norm, last year", float(a @ a), 10.0, 1e-12, ".0f")
     check("filing similarity: squared norm, this year", float(b @ b), 32.0, 1e-12, ".0f")
     check("year-over-year cosine similarity of the risk section", cosine(a, b), 0.894, 5e-4, ".3f")
+    assert abs(cosine(a, b) - 16 / math.sqrt(320)) < 1e-15
     # Sublinear tf (1 + ln count for count > 0) rescales terms unequally ("and" 2 -> 4, "risk" 1 -> 3), so the cosine moves
     # (card ml-nlp-idf-base); in the three headlines every count is 1, so there it would change nothing.
     a_sub = np.where(a > 0, 1 + np.log(np.where(a > 0, a, 1.0)), 0.0)
@@ -163,6 +183,7 @@ def section_near_duplicates() -> None:
     h3 = tokens("Acme beats estimates but cuts full-year guidance")
     check("Jaccard(h1, h2): same story, reordered", jaccard(h1, h2), 1.00, 1e-12, ".2f")
     check("Jaccard(h1, h3): different news", jaccard(h1, h3), 0.56, 5e-3, ".2f")
+    assert jaccard(h1, h3) == float(Fraction(5, 9)), "5 shared words out of 9 distinct"
 
 
 # ---------------------------------------------------------------------------
@@ -180,7 +201,23 @@ def section_embeddings() -> None:
     b = rng.standard_normal((20_000, d))
     cos = (a * b).sum(axis=1) / np.sqrt((a * a).sum(axis=1) * (b * b).sum(axis=1))
     check("sd of cosine between random 768-d vectors", float(cos.std()), 0.0360, 5e-5)
-    check("99th percentile of |cosine|, random 768-d vectors", float(np.quantile(np.abs(cos), 0.99)), 0.093, 5e-4, ".3f")
+    q99 = float(np.quantile(np.abs(cos), 0.99))
+    check("99th percentile of |cosine|, random 768-d vectors", q99, 0.093, 5e-4, ".3f")
+    # Exact null: the cosine of two independent isotropic vectors has density proportional to (1 - t^2)^((d - 3)/2).
+    t = np.linspace(-0.4, 0.4, 800_001)
+    dens = np.exp((d - 3) / 2 * np.log1p(-(t**2)))
+    dens /= np.trapezoid(dens, t)
+    sd_exact = math.sqrt(float(np.trapezoid(t * t * dens, t)))
+    assert abs(sd_exact - 1 / math.sqrt(d)) < 1e-9, "the exact variance of the cosine is 1/d"
+    cdf = np.cumsum(dens) * (t[1] - t[0])
+    q99_exact = float(t[np.searchsorted(cdf, 0.995)])
+    print(f"exact 99th percentile of |cosine| = {q99_exact:.4f}")
+    se_sd = float(np.std(cos**2)) / (2 * float(cos.std()) * math.sqrt(cos.size))
+    assert abs(cos.std() - sd_exact) < 4 * se_sd, "simulated sd within four standard errors of 1/sqrt(d)"
+    f_q = float(np.interp(q99_exact, t, dens)) * 2  # density of |cos| at the quantile
+    se_q = math.sqrt(0.99 * 0.01 / cos.size) / f_q
+    assert abs(q99 - q99_exact) < 4 * se_q, "simulated 99th percentile within four standard errors of the exact one"
+    check("exact 99th percentile of |cosine|", q99_exact, 0.093, 5e-4, ".3f")
 
 
 # ---------------------------------------------------------------------------
@@ -250,11 +287,22 @@ def section_timestamp_leak() -> None:
         0.05,
         ".1f",
     )
-    # Sampling error of the per-item Sharpe estimate, scaled by sqrt(252): about sqrt(252 / n).
-    # So simulated 6.6 vs 6.5 and 0.7 vs 0.8 are within one standard error.
-    check("standard error of the annualised Sharpe estimate, sqrt(252 / 20000)", math.sqrt(252 / n), 0.11, 5e-3, ".2f")
-    assert abs(sr_naive - 0.01 / math.sqrt(2 * 0.01**2 + 0.02**2) * math.sqrt(252)) < 2 * math.sqrt(252 / n)
-    assert abs(sr_pit - 0.001 / math.sqrt(2 * 0.001**2 + 0.02**2) * math.sqrt(252)) < 2 * math.sqrt(252 / n)
+
+    # Sampling error of the per-item Sharpe estimate by the delta method (P&L s * r is skewed and fat-tailed), times sqrt(252).
+    def sharpe_se(pnl: np.ndarray) -> float:
+        m, sd = pnl.mean(), pnl.std()
+        z = (pnl - m) / sd
+        sr = m / sd
+        return float(math.sqrt((1 - sr * (z**3).mean() + sr * sr * ((z**4).mean() - 1) / 4) / pnl.size))
+
+    se_sr_naive = check(
+        "standard error of the annualised Sharpe, date-level", sharpe_se(s * ret_pub_day) * math.sqrt(252), 0.09, 5e-3, ".2f"
+    )
+    se_sr_pit = check(
+        "standard error of the annualised Sharpe, publication-time", sharpe_se(s * ret_next_day) * math.sqrt(252), 0.11, 5e-3, ".2f"
+    )
+    assert abs(sr_naive - 0.01 / math.sqrt(2 * 0.01**2 + 0.02**2) * math.sqrt(252)) < 2 * se_sr_naive
+    assert abs(sr_pit - 0.001 / math.sqrt(2 * 0.001**2 + 0.02**2) * math.sqrt(252)) < 2 * se_sr_pit
     # Large-sample standard error of a correlation estimate: (1 - rho^2) / sqrt(n).
     ic_true_naive = 0.01 / math.sqrt(0.01**2 + 0.02**2)
     ic_true_pit = 0.001 / math.sqrt(0.001**2 + 0.02**2)

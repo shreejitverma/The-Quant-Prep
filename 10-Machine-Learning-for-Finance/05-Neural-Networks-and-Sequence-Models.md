@@ -55,7 +55,7 @@ Always verify a hand-written backward pass with central differences, $(L(\theta 
 
 - Initialisation: weights with variance $1/\text{fan-in}$ (LeCun), $2/(\text{fan-in} + \text{fan-out})$ (Glorot and Bengio 2010, for tanh) or $2/\text{fan-in}$ (He et al. 2015, for ReLU) keep activations and gradients at a stable scale through depth.
 - Random rather than zero initialisation is required: if every hidden unit starts with the same weights, every unit receives the same gradient and they stay identical forever (the symmetry is never broken).
-- Optimiser: Adam (Kingma and Ba 2015) keeps running means of the gradient and its square ($\beta_1 = 0.9$, $\beta_2 = 0.999$ by default) and scales each coordinate's step; it is forgiving of poor scaling, and because each step is normalised, even a tiny gradient moves a weight by up to about the learning rate.
+- Optimiser: Adam (Kingma and Ba 2015) keeps running means of the gradient and its square ($\beta_1 = 0.9$, $\beta_2 = 0.999$ by default) and scales each coordinate's step; it is forgiving of poor scaling, and because each step is normalised, even a tiny gradient moves a weight by up to about the learning rate (on the first step, by exactly the learning rate, since the bias-corrected ratio is $g/|g|$ up to the small constant $\epsilon$).
 - Weight decay adds $\tfrac{\lambda}{2}\lVert W\rVert^2$, the network analogue of ridge.
 - Early stopping keeps the parameters at the epoch with the lowest validation loss; with a fixed learning rate, stopping early limits how far the weights travel from their small initial values, which acts like an L2 penalty (Goodfellow et al., section 7.8).
 - Dropout, batch or layer normalisation, and ensembling over seeds are the other standard tools; on financial data ensembling is usually the cheapest reliable gain.
@@ -147,7 +147,7 @@ Where deep models do well in finance is where the data is large and has structur
 
 ## Worked examples
 
-All numbers come from [nn_backprop_lstm.py](code/nn_backprop_lstm.py); simulation results are seeded and quoted as "about".
+All numbers come from [ml_05_sequence_models.py](code/ml_05_sequence_models.py); simulation results are seeded and quoted as "about".
 
 ### Example 1: backprop by hand
 
@@ -177,10 +177,10 @@ Train on 3,000 rows, validate on the next 1,000, test on 20,000 (seed 42); $R^2$
 
 The unregularised wide network fits a third of the training variance and destroys value out of sample.
 Regularised, the same features beat the linear model.
-The best linear forecast in population is the oracle $0.1x_3$ (every $x_j$ is uncorrelated with $x_1x_2$), which scores 0.0100 on this test set (population value 0.0095); the ridge random-feature net, every MLP seed and the ensemble all score above that linear ceiling, so their extra $R^2$ comes from the $x_1x_2$ interaction.
+The best linear forecast in population is the oracle $0.1x_3$ (every $x_j$ is uncorrelated with $x_1x_2$), which scores 0.0100 on this test set (population value 0.0095, standard error about 0.0013; the true function's 0.0529 against its population 0.0476 has standard error about 0.0029); the ridge random-feature net, every MLP seed and the ensemble all score above that linear ceiling, so their extra $R^2$ comes from the $x_1x_2$ interaction.
 The five seeds of the small MLP range from about 0.0125 to 0.0221: the seed alone moves the result by a factor of about 1.8, which is why a single run proves little.
 Averaging the five seeds' forecasts gives about 0.027, more than any single seed.
-The random-feature net's output layer is a convex least-squares fit, so its numbers do not depend on the optimiser or the starting point.
+The random-feature net's output layer is a convex least-squares fit, so its numbers do not depend on the optimiser or the starting point; the normal equations and an orthogonal least-squares solve give the same test $R^2$ to $10^{-12}$.
 
 ### Example 3: vanishing gradients, RNN against LSTM
 
@@ -196,7 +196,8 @@ These derivatives are computed by complex-step differentiation, which has no sub
 ### Example 4: why divide by $\sqrt{d_k}$
 
 With $d_k = 64$ and unit-variance entries, the simulated standard deviation of $q \cdot k$ is about 8.0, as theory says.
-Over 16 keys the largest softmax weight averages about 0.853 with raw logits and about 0.245 after dividing by $\sqrt{64}$: unscaled attention is close to a hard argmax with near-zero gradients for the other keys.
+Over 16 keys (1,000 rows of independent logits) the largest softmax weight averages about 0.853 with raw logits and about 0.245 after dividing by $\sqrt{64}$; a separate 200,000-row simulation gives 0.847 and 0.249, within two standard errors.
+Unscaled attention is close to a hard argmax with near-zero gradients for the other keys.
 
 ### Example 5: proving a model is causal
 
@@ -314,7 +315,7 @@ The 193-parameter MLP in Example 2 already spreads across seeds by a factor of a
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [nn_backprop_lstm.py](code/nn_backprop_lstm.py) prints and asserts every computed number in this note (hand backprop, MLP and LSTM gradient checks, the low signal-to-noise study and its linear ceiling, RNN and LSTM gradient decay with their controls, attention scaling, the causal-mask test and parameter counts); the Gu, Kelly and Xiu figures are quoted from their Table 1.
+- Code: [ml_05_sequence_models.py](code/ml_05_sequence_models.py) prints and asserts every computed number in this note (hand backprop, MLP and LSTM gradient checks, Adam's first step against its closed form, the low signal-to-noise study and its linear ceiling against population values, RNN and LSTM gradient decay with their controls, attention scaling against an independent simulation, the causal-mask test against a loop implementation, permutation equivariance and parameter counts); the Gu, Kelly and Xiu figures are quoted from their Table 1.
 - Code: [lstm_price_prediction.ipynb](code/lstm_price_prediction.ipynb) is a PyTorch LSTM on a noiseless sine wave; it shows the mechanics, not a realistic financial result (a deterministic periodic series is perfectly predictable).
 - Related: [Tree Ensembles and Gradient Boosting](03-Tree-Ensembles-and-Gradient-Boosting.md), [Time-Series Cross-Validation: Purging and Embargo](02-Time-Series-Cross-Validation-Purging-Embargo.md).
 - The-Distinguished-Engineer: [Perceptron](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/03-Data-Structures-Algorithms/01-Topics/Machine-Learning-Basics/Perceptron/README.md), [The Transformer From Scratch](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/13-Agentic-AI/Agentic_AI_Zero_to_Godhood/Volume_01_LLM_Foundations/Chapter_02_The_Transformer_From_Scratch.md).

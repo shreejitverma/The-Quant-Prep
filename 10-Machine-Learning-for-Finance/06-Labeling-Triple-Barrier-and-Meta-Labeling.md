@@ -33,7 +33,7 @@ sources: [Lopez de Prado - Advances in Financial Machine Learning (Wiley 2018) c
 Labeling every bar produces heavily overlapping, mostly uninformative samples.
 Lopez de Prado (2018, section 2.5.2) samples events with a symmetric CUSUM filter (the CUSUM idea goes back to Page 1954): keep running sums $S^+_t = \max(0, S^+_{t-1} + r_t)$ and $S^-_t = \min(0, S^-_{t-1} + r_t)$, and record an event and reset the sum whenever $S^+_t > h$ or $S^-_t < -h$.
 An event therefore means "price has moved by about $h$ since the last event", which adapts the sampling rate to activity.
-On 100,000 iid standard normal returns (seed 1) the filter fires about 41.93 times per 100 bars at $h = 1$ standard deviation, 19.75 at $h = 2$ and 7.45 at $h = 4$; these are seeded simulation values, good to about one percent.
+On 100,000 iid standard normal returns (seed 1) the filter fires about 41.93 times per 100 bars at $h = 1$ standard deviation, 19.75 at $h = 2$ and 7.45 at $h = 4$; these are seeded simulation values, and an independent 400,000-bar run agrees with each to within one standard error (standard errors about 0.3, 0.3 and 0.2 events per 100 bars).
 
 ### Fixed-horizon labels and their problems
 
@@ -135,7 +135,7 @@ Lopez de Prado also uses average uniqueness to set the bootstrap sample size in 
 
 ## Worked examples
 
-All numbers come from [triple_barrier_meta_labeling.py](code/triple_barrier_meta_labeling.py); simulation results are seeded and quoted as "about".
+All numbers come from [ml_06_triple_barrier.py](code/ml_06_triple_barrier.py); simulation results are seeded and quoted as "about".
 
 ### Example 1: CUSUM events by hand
 
@@ -198,7 +198,9 @@ Going from the primary to a 0.5 threshold barely moves $F_1$ (0.685 to 0.695) bu
 Raising the threshold keeps raising precision and P&L per bet, but among the three thresholds the per-event Sharpe peaks at 0.6 and falls back to about 0.290 at 0.7 as recall drops; scanning thresholds from 0.30 to 0.895 in steps of 0.005 puts the best filter at 0.635 with about 0.308.
 An oracle filter that knows the true probability does no better: about 0.278 at 0.5 and about 0.308 at its best threshold.
 Continuous sizing (mean size about 0.332 when betting) reaches about 0.329, above every filter including the oracle ones, because it puts more capital on events with a higher predicted success probability.
-For $\pm1$ payoffs, mean over standard deviation of $s \cdot \text{P\&L}$ is maximised by a size proportional to $E[\text{P\&L} \mid p] = 2p - 1$ (Cauchy-Schwarz); doing that with the true $p$ (betting only when $p > \tfrac12$) gives about 0.331, so the $2\Phi(z) - 1$ rule with an estimated $p$ comes close to that ceiling.
+For $\pm1$ payoffs, mean over standard deviation of $s \cdot \text{P\&L}$ is maximised by a size proportional to $E[\text{P\&L} \mid p] = 2p - 1$ (Cauchy-Schwarz), and with sizes restricted to $s \ge 0$ by $\max(2p - 1, 0)$; doing that with the true $p$ gives about 0.331 on the test events, against a population value of $\sqrt{E[s^2]/(1 - E[s^2])} = 0.333$.
+The $2\Phi(z) - 1$ rule with the fitted $p$ has a population per-event Sharpe of 0.332, so it comes close to that ceiling.
+Every rate, precision, recall and Sharpe in the table lies within four standard errors of the population value of the same fitted rule, computed by quadrature over the two features; the coefficient on $z$ is 1.1 standard errors from its true value and the noise coefficient 2.3 standard errors from zero (standard errors about 0.019 and 0.016).
 
 ### Example 5: a high hit rate with no edge
 
@@ -301,7 +303,7 @@ Any claim of "67% winners" from such a strategy says nothing about skill; compar
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [triple_barrier_meta_labeling.py](code/triple_barrier_meta_labeling.py) prints and asserts every number in this note (CUSUM events, exact lattice barrier probabilities with gambler's-ruin, path-enumeration and Monte Carlo checks, fixed against scaled labels across regimes with two controls, uniqueness with a brute-force check, and the meta-labeling study with a threshold scan and bet sizing).
+- Code: [ml_06_triple_barrier.py](code/ml_06_triple_barrier.py) prints and asserts every number in this note (CUSUM events against a direct scan, exact lattice barrier probabilities with gambler's-ruin, path-enumeration and Monte Carlo checks, the Brownian formula against a fine lattice, fixed against scaled labels across regimes with two controls and closed-form checks, triple-barrier labels against a brute-force path scan, uniqueness with a brute-force check, and the meta-labeling study against population values with a threshold scan and bet sizing).
 - Related: [Time-Series Cross-Validation: Purging and Embargo](02-Time-Series-Cross-Validation-Purging-Embargo.md) for $t_1$-based purging, [Feature Importance and Interpretability](07-Feature-Importance-and-Interpretability.md) for what the secondary model uses, [Kelly Criterion and Position Sizing](../11-Risk-and-Trading/01-Kelly-Criterion-and-Position-Sizing.md) for sizing from an edge.
 
 ## Further reading

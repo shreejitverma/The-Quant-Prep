@@ -50,7 +50,7 @@ Tetlock (2007) showed that media pessimism in a Wall Street Journal market colum
   Variants use $1 + \log \mathrm{tf}$ instead of the raw count and base-10 logs (Jurafsky and Martin, chapter 11); the log base multiplies every idf by the same constant, so it never changes a cosine, while the tf scaling does.
 - Supervised word weights: learn which words predict returns, as in the sentiment-scoring model of Ke, Kelly and Xiu (2019), instead of trusting a list; this needs strict out-of-sample discipline because the vocabulary is huge.
 - Embeddings: dense vectors from word2vec (Mikolov et al. 2013) or transformer encoders such as BERT (Devlin et al. 2019) and finance-tuned variants such as FinBERT (Araci 2019, and a separate model of the same name by Huang, Wang and Yang 2023, which beat the Loughran-McDonald dictionary on hand-labelled analyst-report sentences); documents are pooled token vectors or a dedicated sentence embedding, and a small supervised head maps them to sentiment or returns.
-- Generative LLMs: prompt for a label, score or structured extraction (guidance numbers, risk factors, who said what); Lopez-Lira and Tang (2023) map ChatGPT's YES, UNKNOWN and NO answers on whether a headline is good for the stock to scores 1, 0 and -1 and find that the scores predict subsequent daily returns, on headlines from October 2021 to December 2022, chosen to start after the model's September 2021 training cutoff; BloombergGPT (Wu et al. 2023) is a large language model trained on a mix of financial and general text.
+- Generative LLMs: prompt for a label, score or structured extraction (guidance numbers, risk factors, who said what); Lopez-Lira and Tang (2023) map ChatGPT's YES, UNKNOWN and NO answers on whether a headline is good for the stock to scores 1, 0 and -1 and find that the scores predict subsequent daily returns, on headlines from October 2021 to December 2022, chosen to start after the model's September 2021 training cutoff (the 2023 versions of the paper; later revisions extend the sample); BloombergGPT (Wu et al. 2023) is a large language model trained on a mix of financial and general text.
 
 ### Similarity: what cosine does and does not measure
 
@@ -58,7 +58,7 @@ Cosine similarity $\cos(a, b) = a^\top b/(\lVert a\rVert\lVert b\rVert)$ on coun
 That is right for detecting duplicates and for measuring change in a filing's language year over year, where a low similarity means the company rewrote the section (the "lazy prices" signal).
 It is wrong for polarity: a story and its opposite share most words.
 For random isotropic vectors the cosine concentrates near zero with standard deviation $1/\sqrt d$ (exactly, for Gaussian vectors), so against that null a cosine of 0.2 in 768 dimensions is far outside chance, while the same number between tf-idf vectors of short texts is ordinary.
-Trained embeddings are not isotropic: Ethayarajh (2019) found contextual representations from BERT, ELMo and GPT-2 anisotropic in every layer, so unrelated texts can have large positive cosines and the null must be measured on the space actually used.
+Trained embeddings are not isotropic: Ethayarajh (2019) found contextual representations from BERT, ELMo and GPT-2 anisotropic in all non-input layers, so unrelated texts can have large positive cosines and the null must be measured on the space actually used.
 
 ### Building the signal
 
@@ -102,7 +102,7 @@ flowchart LR
 
 ## Worked examples
 
-All numbers come from [text_signals.py](code/text_signals.py); simulation results are seeded and quoted as "about".
+All numbers come from [ml_09_text_signals.py](code/ml_09_text_signals.py); simulation results are seeded and quoted as "about".
 The word lists in Example 1 are toy lists for illustration, not the published dictionaries.
 
 ### Example 1: dictionary tone and the "liability" problem
@@ -135,6 +135,7 @@ With sublinear weights $1 + \ln \mathrm{tf}$ the same pair scores 0.905, because
 ### Example 5: how close is close in embedding space?
 
 For random 768-dimensional Gaussian vectors, theory gives a cosine standard deviation of $1/\sqrt{768} = 0.0361$; 20,000 simulated pairs (seed 10) give about 0.0360, and the 99th percentile of $|\cos|$ is about 0.093.
+Both agree with the exact null, under which the cosine has density proportional to $(1 - t^2)^{(d-3)/2}$ on $[-1, 1]$, with variance exactly $1/d$ and a 99th percentile of $|\cos|$ of 0.093.
 Similarity thresholds must be calibrated against such a null in the space actually used, since trained embeddings are not isotropic.
 
 ### Example 6: decayed aggregation
@@ -155,7 +156,9 @@ The P&L of a position of size $s$ is $s(as + \sigma\varepsilon)$, with mean $a$ 
 | Date-level join: enter at the prior close | 0.447 | 0.457 | 6.5 | 6.6 |
 | Publication time: enter after the story | 0.050 | 0.046 | 0.8 | 0.7 |
 
-Simulated and theoretical values differ by sampling error: the standard error of the annualised Sharpe estimate is roughly $\sqrt{252/20{,}000} = 0.11$, and that of an IC estimate is about $(1 - \mathrm{IC}^2)/\sqrt{20{,}000}$, 0.006 and 0.007 for the two rows; every simulated value is within two standard errors of its theory.
+Simulated and theoretical values differ by sampling error.
+The P&L $s(as + \sigma\varepsilon)$ is skewed and fat-tailed, so the standard error of the annualised Sharpe estimate comes from the delta method with the sample skewness and kurtosis: about 0.09 for the date-level row and 0.11 for the publication-time row (the normal-theory $\sqrt{252/20{,}000} = 0.11$ fits only the second).
+The standard error of an IC estimate is about $(1 - \mathrm{IC}^2)/\sqrt{20{,}000}$, 0.006 and 0.007 for the two rows; every simulated value is within two standard errors of its theory.
 
 The date-level join earns the announcement jump that no one could trade; the honest signal keeps only the post-news drift.
 A text backtest with a Sharpe ratio like the first row is a timestamp bug until proved otherwise.
@@ -258,7 +261,7 @@ A text backtest with a Sharpe ratio like the first row is a timestamp bug until 
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [text_signals.py](code/text_signals.py) prints and asserts every number in this note (dictionary tone, tf-idf checked against a hand-derived closed form and for log-base invariance, filing similarity with raw and sublinear tf, Jaccard deduplication, the random-embedding null, decayed aggregation and the timestamp-leakage experiment against its closed-form IC and Sharpe, within two standard errors).
+- Code: [ml_09_text_signals.py](code/ml_09_text_signals.py) prints and asserts every number in this note (dictionary tone against hand counts, tf-idf checked against hand-derived closed forms and for log-base invariance, filing similarity with raw and sublinear tf, Jaccard deduplication, the random-embedding null against its exact distribution, decayed aggregation and the timestamp-leakage experiment against its closed-form IC and Sharpe, within two standard errors).
 - Related: [Alternative Data and Feature Engineering](../09-Alpha-Research-and-Portfolio/14-Alternative-Data-and-Feature-Engineering.md), [Point-in-Time Data and Survivorship](../09-Alpha-Research-and-Portfolio/02-Point-in-Time-Data-and-Survivorship.md), [Neural Networks and Sequence Models](05-Neural-Networks-and-Sequence-Models.md).
 - The-Distinguished-Engineer: [Embeddings](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/13-Agentic-AI/Agentic_AI_Zero_to_Godhood/Volume_02_Working_With_LLMs/Chapter_05_Embeddings.md), [RAG and Knowledge Systems](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/13-Agentic-AI/Agentic-AI-Interview-Prep/03-RAG-and-Knowledge-Systems.md).
 
