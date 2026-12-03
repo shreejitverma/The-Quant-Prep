@@ -25,7 +25,7 @@ See [TDE-Link-Map](../00-Start-Here/TDE-Link-Map.md) for everything that lives i
 | 02 | [C++ for Trading Systems](02-Cpp-for-Trading-Systems.md) | D | core | 8 | solid | 22 |
 | 03 | [Low-Latency Engineering](03-Low-Latency-Engineering.md) | D | core | 10 | solid | 24 |
 | 04 | [Concurrency, Lock-Free Queues and Memory Pools](04-Concurrency-Lock-Free-and-Memory-Pools.md) | D | core | 5 | solid | 23 |
-| 05 | [Data Structures and Algorithms for Quant Interviews](05-Data-Structures-and-Algorithms-for-Quant-Interviews.md) | RD | core | 20 | solid | 25 |
+| 05 | [Data Structures and Algorithms for Quant Interviews](05-Data-Structures-and-Algorithms-for-Quant-Interviews.md) | RD | core | 20 | solid | 26 |
 | 06 | [System Design for Trading](06-System-Design-for-Trading.md) | D | core | 6 | solid | 19 |
 | 07 | [Order Book and Matching Engine Implementation](07-Order-Book-and-Matching-Engine.md) | D | core | 5 | solid | 22 |
 | 08 | [Market Data Feed Handlers and Protocols](08-Market-Data-Feed-Handlers-and-Protocols.md) | D | core | 4 | solid | 27 |
@@ -34,7 +34,7 @@ See [TDE-Link-Map](../00-Start-Here/TDE-Link-Map.md) for everything that lives i
 | 11 | [Numerical Python: NumPy, pandas and Numba](11-Numerical-Python-NumPy-and-Numba.md) | RD | core | 3 | solid | 24 |
 | 12 | [Tick Data Storage and Time-Series Databases](12-Tick-Data-Storage-and-Time-Series-Databases.md) | D | advanced | 3 | solid | 21 |
 | 13 | [Risk Checks and Order Management Systems](13-Risk-Checks-and-Order-Management.md) | DQ | core | 3 | solid | 23 |
-| 14 | [Testing Trading and Numerical Code](14-Testing-Trading-and-Numerical-Code.md) | DQ | core | 3 | solid | 22 |
+| 14 | [Testing Trading and Numerical Code](14-Testing-Trading-and-Numerical-Code.md) | DQ | core | 3 | solid | 23 |
 | 15 | [Quant Dev Problem Set](15-Quant-Dev-Problem-Set.md) | D | core | 6 | solid | 43 |
 
 <!-- qp:moc:end -->

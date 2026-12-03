@@ -1,9 +1,13 @@
 """Numbers behind 12-Quant-Development/15-Quant-Dev-Problem-Set.md.
 
-Every value the problem set quotes is computed here, printed with a label and asserted,
-so a change in an assumption or a formula fails loudly instead of drifting silently.
+Every value the problem set quotes is computed here, printed with a label and asserted at the note's
+rounding; `independent_routes` then re-derives the headline answers a second way:
+packet sizes from bytes built with `struct`, rates and capacities in exact rationals, the gap and queue
+answers by explicit message-level simulation, A/B double losses and the flaky-suite probability by seeded
+simulation within 4 standard errors, Black-Scholes values and finite-difference errors by quadrature,
+the bump step by exact rational rounding, normal tails by quadrature, and as-of joins by brute force.
 
-Run: uv run --no-project --with numpy python 12-Quant-Development/code/python/quant_dev_problem_set.py
+Run: uv run --no-project --with numpy python 12-Quant-Development/code/python/qd_15_problem_set.py
 (standard library plus numpy; Python 3.10+).
 """
 
@@ -11,11 +15,18 @@ from __future__ import annotations
 
 import bisect
 import math
+import os
 import struct
 import zlib
 from dataclasses import dataclass, field
+from fractions import Fraction
 
-import numpy as np
+# One BLAS thread: every reduction in a fixed order, and no thread oversubscription on shared CI runners.
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
+import numpy as np  # noqa: E402
+from pcg_stream import PcgStream  # noqa: E402
 
 
 def show(label: str, value: object) -> None:
@@ -491,6 +502,125 @@ def two_sided_tail(z: float) -> float:
     return math.erfc(z / math.sqrt(2.0))
 
 
+# ---------------------------------------------------------------------------
+# Second routes
+# ---------------------------------------------------------------------------
+
+
+def quad_call(s: float, k: float, r: float, vol: float, t: float, put: bool = False) -> float:
+    """Discounted expected payoff by midpoint quadrature over the standard normal driver."""
+    z = np.linspace(-12.0, 12.0, 2_400_001)
+    st = s * np.exp((r - 0.5 * vol * vol) * t + vol * math.sqrt(t) * z)
+    pay = np.maximum(k - st, 0.0) if put else np.maximum(st - k, 0.0)
+    return math.exp(-r * t) * float(np.sum(pay * np.exp(-0.5 * z * z))) * (z[1] - z[0]) / math.sqrt(2 * math.pi)
+
+
+def independent_routes() -> None:
+    print("== second routes ==")
+    # 1. Packets built byte by byte: as many 38-byte blocks as fit in a 1500-byte IPv4 packet.
+    add = struct.pack(">cHH6sQcI8sI", b"A", 1, 0, bytes(6), 1, b"B", 100, b"TEST    ", 1_000_000)
+    block = struct.pack(">H", len(add)) + add
+    payload = struct.pack(">10sQH", b"SESSION001", 1, 0)
+    count = 0
+    while 20 + 8 + len(payload) + len(block) <= 1500:
+        payload += block
+        count += 1
+    ip_len = 20 + 8 + len(payload)
+    wire = 8 + 14 + ip_len + 4 + 12
+    single_wire = 8 + 14 + 20 + 8 + 20 + len(block) + 4 + 12
+    assert (len(add), count, ip_len, wire, single_wire) == (36, 38, 1492, 1530, 124)
+    assert round(Fraction(2_000_000, 38) * wire * 8 / 10**9, 3) == Fraction(644, 1000)
+    assert Fraction(2_000_000 * single_wire * 8, 10**9) == Fraction(1984, 1000)
+    # 2. Gap handling as sets of sequence numbers.
+    received = [*range(1001, 1004), *range(1007, 1009), *range(1004, 1007), *range(1005, 1007)]
+    assert sorted(set(received)) == list(range(1001, 1009)) and len(received) - len(set(received)) == 2
+    assert sorted(set(range(1004, 1007)) - set(range(1001, 1004))) == [1004, 1005, 1006]  # the request: 1004, count 3
+    # 3. A/B double losses by seeded simulation of 200,000 days (binomial counts per day).
+    gen = np.random.Generator(np.random.PCG64(15))
+    days = 200_000
+    both = gen.binomial(20_000_000, 1e-10, days)
+    single = gen.binomial(20_000_000, 2 * 1e-5 * (1 - 1e-5), days)
+    assert abs(both.mean() - 0.002) < 4 * math.sqrt(0.002 / days)
+    assert abs(single.mean() - 400) < 4 * math.sqrt(400 / days)
+    print(f"A/B simulation over {days:,} days: double losses per day about {both.mean():.4f}, single-line about {single.mean():.2f}")
+    # 4. Book replay with an order-level map, applied message by message.
+    book: dict[int, list] = {}
+    msgs = ["A 1 B 100 100000", "A 2 B 200 100100", "A 3 S 300 100300", "A 4 S 150 100200"]
+    msgs += ["E 2 50", "X 3 100", "U 1 5 120 100150", "D 4"]
+    for msg in msgs:
+        f = msg.split()
+        if f[0] == "A":
+            book[int(f[1])] = [f[2], int(f[3]), int(f[4])]
+        elif f[0] in "EX":
+            book[int(f[1])][1] -= int(f[2])
+        elif f[0] == "U":
+            side = book.pop(int(f[1]))[0]  # side is inherited: the Replace message does not carry it
+            book[int(f[2])] = [side, int(f[3]), int(f[4])]
+        else:
+            del book[int(f[1])]
+    assert sorted((sd, px, q) for sd, q, px in book.values()) == [("B", 100100, 150), ("B", 100150, 120), ("S", 100300, 200)]
+    # 5. Queue position by an explicit FIFO of resting orders (others as 1,000-share orders, then ours).
+    queue = [["x", 1000] for _ in range(4)] + [["me", 300]]
+    filled = 0
+    for kind, q in [("trade", 1500), ("cancel_ahead", 1000), ("trade", 1200), ("trade", 600)]:
+        if kind == "cancel_ahead":
+            idx = max(i for i, o in enumerate(queue) if o[0] == "x")  # the last order ahead of us cancels
+            queue.pop(idx)
+            continue
+        while q and queue:
+            take = min(q, queue[0][1])
+            queue[0][1] -= take
+            q -= take
+            if queue[0][0] == "me":
+                filled += take
+            if queue[0][1] == 0:
+                queue.pop(0)
+    assert filled == 300
+    # 6. Exact arithmetic for the sizing answers.
+    assert round(Fraction(2**48 - 1, 10**9 * 3600), 1) == Fraction(782, 10) and 86_400 * 10**9 < 2**48
+    assert round(Fraction(2**64, 10**7) / (Fraction(36525, 100) * 86_400)) == 58_454
+    assert round(Fraction(2**32, 10**6 * 60), 1) == Fraction(716, 10)
+    assert len(range(5_000_100, 5_000_124)) == 24 and len(range(5_000_124, 5_000_201)) == 77
+    assert 400_000_000 * 40 * 252 * 10 * 3 // 4 == 30_240 * 10**9
+    assert 0.004465**2 < 0.02**2 * 500_000 / 10_000_000 < 0.004475**2  # 44.7 bp, by squaring
+    # 7. Black-Scholes by quadrature, and the Greeks by finite differences of the quadrature-free closed form.
+    c_q, p_q = quad_call(100, 100, 0.05, 0.2, 1.0), quad_call(100, 100, 0.05, 0.2, 1.0, put=True)
+    assert f"{c_q:.4f}" == "10.4506" and f"{p_q:.4f}" == "5.5735"
+    h = 1e-3
+    delta_fd = (bs(100 + h, 100, 0.05, 0.2, 1)["call"] - bs(100 - h, 100, 0.05, 0.2, 1)["call"]) / (2 * h)
+    up, mid, down = (bs(100 + d, 100, 0.05, 0.2, 1)["call"] for d in (h, 0.0, -h))
+    gamma_fd = (up - 2 * mid + down) / h**2
+    vega_fd = (bs(100, 100, 0.05, 0.2 + 1e-5, 1)["call"] - bs(100, 100, 0.05, 0.2 - 1e-5, 1)["call"]) / 2e-5
+    assert (f"{delta_fd:.4f}", f"{gamma_fd:.6f}", f"{vega_fd:.3f}") == ("0.6368", "0.018762", "37.524")
+    # 8. Finite-difference errors at h = 1 against quadrature prices.
+    c99, c100, c101 = (quad_call(x, 100, 0.05, 0.2, 1.0) for x in (99.0, 100.0, 101.0))
+    exact_delta = bs(100, 100, 0.05, 0.2, 1)["delta"]
+    assert f"{abs(c101 - c100 - exact_delta):.2e}" == "9.29e-03" and f"{abs((c101 - c99) / 2 - exact_delta):.2e}" == "8.60e-05"
+    # 9. The step actually taken at h = 1e-12: 100 +- h rounds to the nearest multiple of ulp(100) = 2^-46.
+    ulp = Fraction(1, 2**46)
+    k_ulps = round(Fraction(1e-12) / ulp)
+    assert k_ulps == 70 and f"{float(k_ulps * ulp / Fraction(1e-12)):.4f}" == "0.9948"
+    # 10. Normal tails by quadrature; the flaky-suite probability by simulating 20,000 suites of 200 tests.
+    zz = np.linspace(3.0, 40.0, 3_700_001)
+    p3 = 2 * float(np.trapezoid(np.exp(-0.5 * zz * zz), zz)) / math.sqrt(2 * math.pi)
+    assert f"{p3:.5f}" == "0.00270"
+    suites = 20_000
+    z = PcgStream(15).normal(size=suites * 200).reshape(suites, 200)
+    frac = float(np.mean(np.any(np.abs(z) > 3.0, axis=1)))
+    assert abs(frac - 0.418) < 4 * math.sqrt(0.418 * 0.582 / suites)
+    print(f"flaky suite: about {frac:.3f} of {suites:,} simulated suites of 200 tests at 3 SE fail")
+    # 11. Fuzz odds by the Poisson approximation, as-of joins by brute force, AvgPx and token bucket exactly.
+    assert f"{1 - math.exp(-100_000 / 65_536):.3f}" == "0.783"
+    trades, quotes = [10, 25, 40, 55], [5, 20, 30, 50]
+    brute = [max((q for q in quotes if q <= t), default=None) for t in trades]
+    brute_tol = [q if q is not None and t - q <= 8 else None for t, q in zip(trades, brute, strict=True)]
+    assert brute_tol == [5, 20, None, 50] and [min((q for q in quotes if q >= t), default=None) for t in trades] == [20, 30, 50, None]
+    avg = (300 * Fraction("10.00") + 200 * Fraction("10.02") + 500 * Fraction("10.05")) / 1000
+    assert avg == Fraction("10.029") and (300 * Fraction("10.00") + 200 * Fraction("10.02")) / 500 == Fraction("10.008")
+    assert min(50, 20) == 20 and min(15, min(20, 0 + Fraction(1, 10) * 100)) == 10
+    print("second routes agree")
+
+
 def main() -> None:
     print("== constants ==")
     check("float64 machine epsilon", float(np.finfo(float).eps), "2.22e-16", ".2e")
@@ -736,6 +866,7 @@ def main() -> None:
     check("unit roundoff u = eps/2", eps / 2, "1.11e-16", ".2e")
     check("naive summation relative bound n*u for n=1e6", 1_000_000 * eps / 2, "1.11e-10", ".2e")
 
+    independent_routes()
     print("all problem-set numbers asserted")
 
 

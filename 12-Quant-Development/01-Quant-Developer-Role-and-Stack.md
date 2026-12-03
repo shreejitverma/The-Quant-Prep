@@ -5,7 +5,7 @@ tier: core
 status: solid
 prereqs: []
 est_hours: 2
-sources: [Harris - Trading and Exchanges - Market Microstructure for Practitioners (Oxford 2003) ch 1-6, Narang - Inside the Black Box 2nd ed (Wiley 2013) ch 1-2 and 14-15, Bouchaud Bonart Donier and Gould - Trades Quotes and Prices (Cambridge 2018) ch 1-3, Joshi - C++ Design Patterns and Derivatives Pricing 2nd ed (Cambridge 2008) ch 1, Kerrisk - The Linux Programming Interface (No Starch 2010), Nasdaq TotalView-ITCH 5.0 specification (revision of 2023-04-28), SEC Rule 15c3-5 Market Access Rule (17 CFR 240.15c3-5), SEC press release 2013-222 - Knight Capital charged with violations of market access rule (2013-10-16)]
+sources: [Harris - Trading and Exchanges - Market Microstructure for Practitioners (Oxford 2002) ch 1-6, Narang - Inside the Black Box 2nd ed (Wiley 2013) ch 1-2 and 13-16, Bouchaud Bonart Donier and Gould - Trades Quotes and Prices (Cambridge 2018) ch 1-3, Joshi - C++ Design Patterns and Derivatives Pricing 2nd ed (Cambridge 2008) ch 1, Kerrisk - The Linux Programming Interface (No Starch 2010), Nasdaq TotalView-ITCH 5.0 specification (revision of 2023-04-28), SEC Rule 15c3-5 Market Access Rule (17 CFR 240.15c3-5), SEC press release 2013-222 - Knight Capital charged with violations of market access rule (2013-10-16)]
 ---
 
 # The Quant Developer Role and Stack
@@ -173,7 +173,7 @@ Close them visibly: a small C++ project with an order book, unit tests, sanitize
 > Session and order-routing protocols such as FIX; binary exchange market-data protocols such as Nasdaq ITCH 5.0; binary order-entry protocols such as Nasdaq OUCH; encodings such as SBE. Internally, firms also define their own binary messages over shared memory or multicast.
 
 > [!question]- qd-role-controls-interview | Why do controls (kill switches, limits, audit) come up in developer interviews?
-> Because a software error on the order path can lose a large amount of money in minutes. Per SEC press release 2013-222, in the first 45 minutes after the open on 1 August 2012 Knight Capital sent more than 4 million orders while trying to fill 212 customer orders, and the firm eventually lost more than $460 million. Designing for safe failure is part of the role.
+> Because a software error on the order path can lose a large amount of money in minutes. Per SEC press release 2013-222, in the first 45 minutes after the open on 1 August 2012 Knight Capital's router sent more than 4 million orders into the market while trying to fill 212 customer orders, and the firm eventually suffered a loss of more than $460 million. Designing for safe failure is part of the role.
 
 > [!question]- qd-role-lock-free-judgement | A candidate says they would make every queue lock-free. What is the senior response?
 > Use lock-free structures only where contention or latency has been measured to matter and the design is simple and testable (an SPSC ring between two pinned threads). Elsewhere a mutex is simpler, correct and fast enough; the cost of a subtle memory-ordering bug is far higher than a few hundred nanoseconds.
@@ -190,9 +190,9 @@ Close them visibly: a small C++ project with an order book, unit tests, sanitize
 
 ## Further reading
 
-- Larry Harris, *Trading and Exchanges: Market Microstructure for Practitioners* (Oxford University Press, 2003), chapters 1 to 6: who trades, how markets are organised, order types.
-- Rishi Narang, *Inside the Black Box*, 2nd edition (Wiley, 2013): the components of a systematic trading business and where software fits.
-- Jean-Philippe Bouchaud, Julius Bonart, Jonathan Donier and Martin Gould, *Trades, Quotes and Prices* (Cambridge University Press, 2018), chapters 1 to 3: the limit order book as the object you will be building.
+- Larry Harris, *Trading and Exchanges: Market Microstructure for Practitioners* (Oxford University Press, 2002), chapters 1 to 6: who trades, how markets are organised, order types.
+- Rishi Narang, *Inside the Black Box*, 2nd edition (Wiley, 2013): the components of a systematic trading business and where software fits; chapters 13 to 16 cover high-speed and high-frequency trading.
+- Jean-Philippe Bouchaud, Julius Bonart, Jonathan Donier and Martin Gould, *Trades, Quotes and Prices* (Cambridge University Press, 2018), chapters 1 to 3: market ecology, the statistics of price changes and the limit order book you will be building.
 - Mark Joshi, *C++ Design Patterns and Derivatives Pricing*, 2nd edition (Cambridge University Press, 2008): the classic bridge from quant finance to C++ design, for bank roles.
 - Michael Kerrisk, *The Linux Programming Interface* (No Starch Press, 2010): processes, threads, sockets and the system calls under every trading process.
 - Carl Cook, "When a Microsecond Is an Eternity: High Performance Trading Systems in C++", CppCon 2017 talk.

@@ -13,7 +13,7 @@ sources: [Harris et al. - Array programming with NumPy - Nature 585 (2020), NumP
 ## TL;DR
 
 - An ndarray is a raw buffer plus dtype, shape and strides; basic slicing returns a view of the same buffer, while fancy and boolean indexing always copy, and `np.shares_memory` settles any doubt.
-- Vectorising moves the loop from the interpreter into compiled code over contiguous memory: a sum of squares over $10^6$ floats ran about 150 to 300 times faster with `np.dot` than with a Python loop on the author's machine (machine-dependent).
+- Vectorising moves the loop from the interpreter into compiled code over contiguous memory: a sum of squares over $10^6$ floats ran about 180 times faster with `np.dot` than with a Python loop in one run on the author's machine (machine-dependent).
 - Broadcasting aligns shapes from the right; each dimension must be equal or 1; use `keepdims=True` or `[:, None]` to make the intent explicit.
 - Floating point is the main source of silent bugs: $0.1 + 0.2 \ne 0.3$, the one-pass variance formula can return a negative variance, sequential float32 accumulation of $10^7$ values is off by 8.79%, and fixed-width integers wrap without warning in arrays.
 - Recursions with state (EWMA, path-dependent payoffs, order-book updates) do not vectorise safely; compile the loop with Numba's `@njit` or move it to C++.
@@ -74,7 +74,7 @@ IEEE 754 binary64 has a 53-bit significand, so machine epsilon (the gap from 1 t
 
 | Fact | Value |
 | :--- | :--- |
-| `0.1 + 0.2` | `0.30000000000000004`, which exceeds `0.3` by $2^{-54} \approx 5.55 \times 10^{-17}$ |
+| `0.1 + 0.2` | `0.30000000000000004`, which exceeds the double nearest 0.3 by $2^{-54} \approx 5.55 \times 10^{-17}$ |
 | Largest integer range exact in float64 | up to $2^{53}$; `float64(2**53 + 1)` is `2**53` |
 | Largest integer range exact in float32 | up to $2^{24}$; `float32(16777217)` is `16777216` |
 | `float32(123456.78)` | `123456.78125`, off by 0.00125: 123,456.78 lies between 65,536 and 131,072, where the float32 spacing is $1/128 = 0.0078125$; from 131,072 upward it is $1/64 = 0.015625$, so neighbouring cent prices collide |
@@ -88,6 +88,7 @@ Represent prices as integers in the venue's tick units (ITCH uses 4 implied deci
 With unit roundoff $u = \epsilon/2 = 2^{-53}$ and relative to $\sum|x_i|$, naive sequential summation of $n$ terms has a worst-case error bound of about $(n-1)u$, pairwise summation about $u\log_2 n$, and compensated (Kahan) summation $2u + O(nu^2)$, independent of $n$ while $nu \ll 1$; `math.fsum` is correctly rounded (Higham, *Accuracy and Stability of Numerical Algorithms*, chapter 4).
 The NumPy documentation for `numpy.sum` notes that it uses partial pairwise summation for floating-point input (always when no axis is given), whereas `np.cumsum` is strictly sequential.
 Python's built-in `sum()` has used a compensated (Neumaier) algorithm for floats since Python 3.12, so `sum([0.1] * 10)` is exactly `1.0` while an explicit `+=` loop gives `0.9999999999999999`: a hand-written loop and `sum()` no longer agree.
+The naive bound is attained, not just a worst case on paper: adding a million copies of $u = 2^{-53}$ to 1.0 in a loop rounds $1 + u$ back to 1 every time (a tie, rounded to even), so the loop returns 1.0 with error $10^6 u \approx 1.11 \times 10^{-10}$, while a Kahan loop and `math.fsum` return the exact sum.
 
 The one-pass variance $\frac{1}{n-1}(\sum x^2 - (\sum x)^2/n)$ subtracts two nearly equal large numbers when the mean is large relative to the spread, which is the normal case for prices.
 Welford's update keeps a running mean and a running sum of squared deviations:
@@ -157,7 +158,7 @@ def ewma(x, alpha):
     return y
 ```
 
-The loop body is the same as the reference Python loop in [numpy_numerics.py](code/python/numpy_numerics.py), which is the point: one readable loop, compiled, instead of an unstable closed form.
+The loop body is the same as the reference Python loop in [qd_11_numpy_numerics.py](code/python/qd_11_numpy_numerics.py), which is the point: one readable loop, compiled, instead of an unstable closed form.
 
 ### Profiling before optimising
 
@@ -167,15 +168,17 @@ The loop body is the same as the reference Python loop in [numpy_numerics.py](co
 
 ## Worked examples
 
-Every number below is printed and asserted by [numpy_numerics.py](code/python/numpy_numerics.py) unless it is marked as a machine-dependent timing.
+Every number below is printed and asserted by [qd_11_numpy_numerics.py](code/python/qd_11_numpy_numerics.py) unless it is marked as a machine-dependent timing.
 
 ### 1. Summing ten million 0.1s in float32
 
 "What does `np.full(10**7, 0.1, dtype=np.float32)` sum to?"
 The stored value is $\text{float32}(0.1) \approx 0.100000001490116$, so the exact sum of the stored values is $1000000.0149$.
 Sequential accumulation (`np.cumsum(x)[-1]`) returns $1087937.0$, an error of 8.79%: once the running total is large, each added 0.1 is rounded to a multiple of the total's ulp.
+The script reproduces 1087937.0 without the loop: inside each binade $[2^e, 2^{e+1})$ every addition adds the same rounded increment, so it steps through the binades analytically.
 `np.sum` (pairwise) printed $1000000.1250$ here; the exact blocking differs by platform and NumPy version, so the script asserts only that its relative error is below 0.01%.
 For float64 data uniform with standard deviation $10^6$ and $n = 10^6$, a Python loop is off from `math.fsum` by about $8.1 \times 10^{-6}$ and `np.sum` is at least as accurate.
+That is the size a random walk of roundings predicts: each addition errs by up to half the ulp of the running total, and summing those variances over the loop's own partial sums gives a standard deviation of about $1.4 \times 10^{-5}$.
 
 ### 2. Negative variance
 
@@ -198,7 +201,8 @@ That matches theory: the running total's ulp there is $2^{-6}$, each of the 20 a
 ### 5. When the closed form overflows
 
 For $\alpha = 0.1$, $(0.9)^{-s}$ exceeds the largest double once $s > 6736.7$.
-On a 10,000-point series the vectorised closed form returns 3,265 non-finite values, while the loop is fine; this is exactly the loop to hand to Numba.
+On a 10,000-point series the vectorised closed form returns 3,265 non-finite values, every output from index 6,735 onward, while the loop is fine; this is exactly the loop to hand to Numba.
+The overflow starts two indices before 6,737 because $|x_s|(0.9)^{-s}$ and the running sum of those terms reach the largest double first; the script finds the same first index with exact decimal arithmetic.
 
 ### 6. Drawdown without a loop
 
@@ -206,7 +210,7 @@ PnL path $[0, 3, 1, 4, -2, 5, 2]$: running peak $[0, 3, 3, 4, 4, 5, 5]$, so the 
 
 ### 7. Timings (machine-dependent)
 
-On the author's laptop (Apple silicon, NumPy 2.5), the sum of squares of $10^6$ floats took about 18 to 35 ms as a Python generator expression and about 0.1 ms as `np.dot`, a ratio between about 150 and 300 across runs; copying a $2000 \times 2000$ float64 array took about 1 ms contiguous and about 3.5 ms when transposing.
+In one run on the author's laptop (Apple silicon, NumPy 2.5, Python 3.15), the sum of squares of $10^6$ floats took 17.9 ms as a Python generator expression and 0.10 ms as `np.dot`, a ratio of about 180 that moves by a factor of two between runs; copying a $2000 \times 2000$ float64 array took 0.7 ms contiguous and 3.3 ms when transposing.
 The script asserts only that the vectorised version is at least 3 times faster, so it passes on slow shared CI machines.
 
 ## Pitfalls
@@ -298,7 +302,7 @@ The script asserts only that the vectorised version is at least 3 times faster, 
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [numpy_numerics.py](code/python/numpy_numerics.py), run with `uv run --no-project --with numpy python 12-Quant-Development/code/python/numpy_numerics.py`.
+- Code: [qd_11_numpy_numerics.py](code/python/qd_11_numpy_numerics.py), run with `uv run --no-project --with numpy python 12-Quant-Development/code/python/qd_11_numpy_numerics.py`.
 - Code: [benchmarking_python.ipynb](code/python/benchmarking_python.ipynb).
 - As-of joins with `searchsorted`: [Tick Data Storage and Time-Series Databases](12-Tick-Data-Storage-and-Time-Series-Databases.md); tolerance design for numerical tests: [Testing Trading and Numerical Code](14-Testing-Trading-and-Numerical-Code.md).
 - [Ultimate Python advanced guide (The-Distinguished-Engineer)](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/02-Programming-Languages/Python/Ultimate-Python-Advanced-Guide.md)
@@ -309,7 +313,7 @@ The script asserts only that the vectorised version is at least 3 times faster, 
 - NumPy documentation: "Broadcasting", "Copies and views", and the notes to `numpy.sum` on pairwise summation (numpy.org/doc).
 - Numba documentation: "A ~5 minute guide to Numba" and "Automatic parallelization with @jit" (numba.readthedocs.io).
 - Numba 0.59.0 release notes (object-mode fall-back removed, `nopython=True` the default) and the "Performance Tips" page on `fastmath`.
-- pandas 3.0.0 release notes, "What's new in 3.0.0" (January 21, 2026): Copy-on-Write and the removal of `SettingWithCopyWarning`.
+- pandas 3.0.0 release notes, "What's new in 3.0.0" (January 21, 2026): Copy-on-Write and the removal of `SettingWithCopyWarning`; the pandas API reference for `pandas.errors.ChainedAssignmentError`.
 - David Goldberg, "What Every Computer Scientist Should Know About Floating-Point Arithmetic", *ACM Computing Surveys* 23(1) (1991).
 - Nicholas J. Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd edition (SIAM, 2002), chapter 2 (floating point) and chapter 4 (summation).
 - B. P. Welford, "Note on a Method for Calculating Corrected Sums of Squares and Products", *Technometrics* 4(3) (1962).

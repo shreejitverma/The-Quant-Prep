@@ -5,7 +5,7 @@ tier: core
 status: solid
 prereqs: [backtesting-methodology-and-pitfalls, order-book-and-matching-engine]
 est_hours: 4
-sources: [Lopez de Prado - Advances in Financial Machine Learning (Wiley 2018) ch 11 to 13, Almgren and Chriss - Optimal Execution of Portfolio Transactions - Journal of Risk 3(2) (2000), Bouchaud Bonart Donier and Gould - Trades Quotes and Prices (Cambridge University Press 2018), Harris - Trading and Exchanges (Oxford University Press 2003), Nasdaq TotalView-ITCH 5.0 specification (2015)]
+sources: [Lopez de Prado - Advances in Financial Machine Learning (Wiley 2018) ch 11 to 13, Almgren and Chriss - Optimal Execution of Portfolio Transactions - Journal of Risk 3(2) (2000), Bouchaud Bonart Donier and Gould - Trades Quotes and Prices (Cambridge University Press 2018), Harris - Trading and Exchanges (Oxford University Press 2002), Nasdaq TotalView-ITCH 5.0 specification (2015)]
 ---
 
 # Backtester and Exchange Simulator Design
@@ -107,7 +107,7 @@ Replaying history assumes your orders do not change what other participants did 
 That is acceptable when your size is small relative to the displayed liquidity and false when it is not.
 Two standard ways to put impact back:
 
-- **Square-root rule of thumb**: the price impact of a metaorder of $Q$ shares in a stock with daily volume $V$ and daily volatility $\sigma$ is about $Y\sigma\sqrt{Q/V}$ with $Y$ of order 1 (Bouchaud, Bonart, Donier and Gould, *Trades, Quotes and Prices*, the chapter on the square-root law).
+- **Square-root rule of thumb**: the price impact of a metaorder of $Q$ shares in a stock with daily volume $V$ and daily volatility $\sigma$ is about $Y\sigma\sqrt{Q/V}$ with $Y$ of order 1 (Bouchaud, Bonart, Donier and Gould, *Trades, Quotes and Prices*, chapter 12, "The Impact of Metaorders").
   This is the price move by the end of the metaorder; if impact grows as the square root of the quantity executed so far, the average execution cost per share is $\frac{1}{Q}\int_0^Q Y\sigma\sqrt{q/V}\,dq = \tfrac{2}{3}Y\sigma\sqrt{Q/V}$, so practitioners treat the formula as a cost estimate up to an order-one factor.
 - **Almgren and Chriss (2000)**: permanent impact linear in trading rate shifts the price for all later trades; temporary impact linear in rate affects only the current trade; the optimal schedule trades off expected cost against variance of cost.
 
@@ -124,7 +124,7 @@ The diagnostic is the markout: the mid a fixed horizon after each fill minus the
 
 Maker-taker venues pay a rebate per share to the passive side and charge a fee to the aggressive side, so the same round trip can cost or earn money depending on which side you were.
 Fee schedules change and are tiered by volume, so they belong in versioned configuration with an effective date, never in code.
-The example below uses illustrative values of a 0.0020 dollar per share rebate and a 0.0030 dollar per share fee.
+The example below uses hypothetical values of a 0.0020 dollar per share rebate and a 0.0030 dollar per share fee.
 
 ### Determinism and replay
 
@@ -155,23 +155,25 @@ Every `if backtest:` branch inside strategy code is a place where the two diverg
 
 ## Worked examples
 
-All numbers come from [event_backtester.py](code/python/event_backtester.py).
+All numbers come from [qd_09_backtester.py](code/python/qd_09_backtester.py).
 
 ### 1. Known-answer test: queue position, trade-through and a round trip
 
 "Walk me through what your simulator does with this tape."
-Configuration: market-data latency 5 us, order latency 10 us, maker rebate 0.0020 dollars per share, taker fee 0.0030 dollars per share.
+Configuration (hypothetical): market-data latency 5 us, order latency 10 us, maker rebate 0.0020 dollars per share, taker fee 0.0030 dollars per share.
 The strategy joins the best bid with 100 shares on the first book it sees and sells 100 at market once fully filled.
 
 | Time (us) | Event | Shares ahead | Our fills |
 | ---: | :--- | ---: | :--- |
-| 0 | Book: bid 100.00 x 500, 99.99 x 800; ask 100.01 x 300 | - | |
+| 0 | Book: bid 100.00 x 500, 99.99 x 800; ask 100.01 x 300, 100.02 x 600 | - | |
 | 5 | Strategy sees the book and sends buy 100 at 100.00 | - | |
 | 15 | Order arrives; 500 shares of others at 100.00 | 500 | |
 | 20 | Bid size 700: 200 joined behind us | 500 | |
 | 30 | Bid size 560: 140 cancelled, pro rata $140 \times 500/700 = 100$ were ahead | 400 | |
 | 40 | Sell trade 300 at 100.00 | 100 | |
+| 41 | Bid size 260: the 300 traded, nothing cancelled | 100 | |
 | 50 | Sell trade 150 at 100.00: 100 clear the queue, 50 reach us | 0 | 50 at 100.00, maker |
+| 51 | Bid size 110: the 150 traded, nothing cancelled | 0 | |
 | 58 | The 100.00 bid level disappears | 0 | |
 | 60 | Sell trade 400 at 99.99, through our bid | - | 50 at 100.00, maker |
 | 65 | Strategy sees the full fill and sends a market sell 100 | - | |
@@ -180,7 +182,7 @@ The strategy joins the best bid with 100 shares on the first book it sees and se
 
 PnL: the buy costs $10{,}000.00$; the sell legs bring $5{,}999.40 + 3{,}999.20 = 9{,}998.60$; gross $-1.40$.
 Fees: rebate $0.20$ on 100 passive shares, fee $0.30$ on 100 aggressive shares, net fees $0.10$; net PnL $-1.50$.
-The script asserts every queue value, every fill and the PnL, so any change to the queue or fill model that alters this tape fails CI.
+The script asserts every queue value and every fill against this hand trace and recomputes the PnL from the traced fills in exact cents, so any change to the queue or fill model that alters this tape fails CI.
 
 ### 2. What latency cost on the same tape
 
@@ -192,9 +194,9 @@ Five plus ten microseconds of latency cost $0.40$ on this round trip because the
 
 Trades print at the bid or the ask with equal probability around a random-walk mid (half-spread $h = 0.005$, mid step standard deviation $0.001$, 200,000 prints, seed 11).
 A contrarian rule buys after a down-tick and sells after an up-tick.
-Filled at the print that generated the signal and marked at the next mid, it earns about $+0.0025$ per trade (printed $+0.00249$).
+Filled at the print that generated the signal and marked at the next mid, it earns about $+0.0025$ per trade (printed $+0.00249$, standard error about $9.5 \times 10^{-6}$ from batch means, so within one standard error of $h/2$).
 Why: half the time consecutive prints sit on opposite sides, the down-tick is a bid print and buying at the bid earns $h$; otherwise the signal is noise; so the expectation is about $h/2$.
-Filled realistically at the next event by crossing the spread and held for one print, it earns about $-h = -0.0050$ per trade: it pays the half-spread, and the next mid step is independent of the signal.
+Filled realistically at the next event by crossing the spread and held for one print, it earns about $-h = -0.0050$ per trade (standard error $0.001/\sqrt{200{,}000} \approx 2.2 \times 10^{-6}$): it pays the half-spread, and the next mid step is independent of the signal.
 The edge was the bounce, which you cannot capture by crossing the spread.
 
 ### 4. Square-root impact sizing
@@ -287,8 +289,8 @@ That is the test to keep in CI: the cross-process replays catch iteration over s
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [event_backtester.py](code/python/event_backtester.py) (event heap, latency, FIFO queue model, book-walking fills, fees, known-answer, look-ahead and determinism tests) and [simple_event_driven.py](../09-Alpha-Research-and-Portfolio/code/simple_event_driven.py) (bar-level event loop skeleton).
-- Run: `uv run --no-project --with numpy python 12-Quant-Development/code/python/event_backtester.py`.
+- Code: [qd_09_backtester.py](code/python/qd_09_backtester.py) (event heap, latency, FIFO queue model, book-walking fills, fees, known-answer, look-ahead and determinism tests) and [simple_event_driven.py](../09-Alpha-Research-and-Portfolio/code/simple_event_driven.py) (bar-level event loop skeleton).
+- Run: `uv run --no-project --with numpy python 12-Quant-Development/code/python/qd_09_backtester.py`.
 - Research view: [Backtesting Methodology and Pitfalls](../09-Alpha-Research-and-Portfolio/07-Backtesting-Methodology-and-Pitfalls.md); testing the simulator itself: [Testing Trading and Numerical Code](14-Testing-Trading-and-Numerical-Code.md).
 - [Order queue position tracking and fill probability (The-Distinguished-Engineer)](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/14-Low-Latency-Systems/11%20-%20Participant-Side%20Systems/Order%20Queue%20Position%20Tracking%20and%20Fill%20Probability.md)
 - [Exchange simulators and conformance harnesses (The-Distinguished-Engineer)](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/14-Low-Latency-Systems/13%20-%20Reliability%2C%20Ops%20%26%20Testing/Exchange%20Simulators%20and%20Conformance%20Harnesses.md)
@@ -298,6 +300,6 @@ That is the test to keep in CI: the cross-process replays catch iteration over s
 
 - Marcos Lopez de Prado, *Advances in Financial Machine Learning* (Wiley, 2018), chapters 11 to 13 on the dangers of backtesting and backtesting through cross-validation and synthetic data.
 - Robert Almgren and Neil Chriss, "Optimal Execution of Portfolio Transactions", *Journal of Risk* 3(2) (2000).
-- Jean-Philippe Bouchaud, Julius Bonart, Jonathan Donier and Martin Gould, *Trades, Quotes and Prices: Financial Markets Under the Microscope* (Cambridge University Press, 2018), on the square-root impact law and order-book dynamics.
-- Larry Harris, *Trading and Exchanges: Market Microstructure for Practitioners* (Oxford University Press, 2003), on order precedence rules and the bid-ask spread.
+- Jean-Philippe Bouchaud, Julius Bonart, Jonathan Donier and Martin Gould, *Trades, Quotes and Prices: Financial Markets Under the Microscope* (Cambridge University Press, 2018), chapter 12 on the square-root impact law of metaorders, and the chapters on order-book dynamics.
+- Larry Harris, *Trading and Exchanges: Market Microstructure for Practitioners* (Oxford University Press, 2002), on order precedence rules and the bid-ask spread.
 - Nasdaq, *TotalView-ITCH 5.0 Specification* (2015), for what order-by-order data contains; a copy is in [protocol-specs](protocol-specs/).

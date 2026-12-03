@@ -1,6 +1,10 @@
 """Tick storage: as-of joins, point-in-time joins, capacity estimates and columnar compression.
 
-Backs the numbers in 12-Quant-Development/12-Tick-Data-Storage-and-Time-Series-Databases.md.
+Backs every number in 12-Quant-Development/12-Tick-Data-Storage-and-Time-Series-Databases.md.
+Independent routes: every as-of join (hand example, ties, 613 random trades) against a brute-force scan
+of all quotes; the effective-spread bias against its closed form (half-spread minus impact) within 4
+standard errors; row counts against the binomial expectation; record and schema widths with
+`struct.calcsize`; the capacity table in exact integer and rational arithmetic.
 
 * `asof_join` is a per-symbol np.searchsorted as-of join (the semantics of kdb+ `aj` and
   pandas `merge_asof(direction="backward")`), checked against a brute-force reference.
@@ -11,15 +15,23 @@ Backs the numbers in 12-Quant-Development/12-Tick-Data-Storage-and-Time-Series-D
   Compressed sizes depend on the zlib version: the quoted ratios are asserted exactly under the zlib
   version they were produced with (1.2.12) and only against ordering bounds otherwise.
 
-Run: uv run --no-project --with numpy python 12-Quant-Development/code/python/tick_storage_asof.py
+Run: uv run --no-project --with numpy python 12-Quant-Development/code/python/qd_12_tick_storage.py
 """
 
 from __future__ import annotations
 
+import math
+import os
+import struct
 import zlib
+from fractions import Fraction
 
-import numpy as np
-from pcg_stream import PcgStream
+# One BLAS thread: every reduction in a fixed order, and no thread oversubscription on shared CI runners.
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
+import numpy as np  # noqa: E402
+from pcg_stream import PcgStream  # noqa: E402
 
 NO_MATCH = -1
 
@@ -93,6 +105,10 @@ def hand_example() -> None:
     assert back.tolist() == [-1, 1, 1, 2, 4]
     assert fwd.tolist() == [0, 1, 2, -1, -1]
     assert tol.tolist() == [-1, 1, 1, -1, 4]
+    assert back.tolist() == asof_brute(q_sym, q_time, t_sym, t_time).tolist()
+    assert fwd.tolist() == asof_brute(q_sym, q_time, t_sym, t_time, "forward").tolist()
+    stale = [k if k >= 0 and t_time[i] - q_time[k] <= 60 else -1 for i, k in enumerate(asof_brute(q_sym, q_time, t_sym, t_time))]
+    assert tol.tolist() == stale
     # The quote times in note 12 example 1's table.
     assert [int(q_time[k]) if k >= 0 else None for k in back] == [None, 200, 200, 300, 250]
     assert [int(q_time[k]) if k >= 0 else None for k in fwd] == [100, 200, 300, None, None]
@@ -219,7 +235,13 @@ def capacity(ratio: float = 5.0) -> None:
     print(f"compressed 10y at an assumed ratio {ratio:.1f}: {raw_total / ratio / 1e12:.2f} TB")
     print(f"average {avg_rate:,.0f} events/s; peak {peak_rate:,.0f} events/s = {peak_rate * row / 1e6:.1f} MB/s")
     # Note 12 example 6 table and card qd-tick-capacity-estimate, at the quoted rounding.
-    assert row == 36 and ratio == 5.0
+    assert row == 36 == struct.calcsize("<qiqqibbh") and ratio == 5.0
+    # Second route: exact integers and rationals.
+    raw_day_i = 500_000_000 * 36
+    assert raw_day_i == 18 * 10**9 and raw_day_i * 252 == 4_536 * 10**9 and raw_day_i * 252 * 10 == 45_360 * 10**9
+    assert Fraction(raw_day_i * 252 * 10, 5) == 9_072 * 10**9
+    avg = Fraction(500_000_000, 23_400)
+    assert round(avg) == 21_368 and round(20 * avg) == 427_350 and round(20 * avg * 36 / 10**5) == 154
     assert f"{raw_day / 1e9:.1f}" == "18.0" and f"{raw_year / 1e12:.2f}" == "4.54" and f"{raw_total / 1e12:.1f}" == "45.4"
     assert f"{raw_total / ratio / 1e12:.2f}" == "9.07"
     assert f"{avg_rate:,.0f}" == "21,368" and f"{peak_rate:,.0f}" == "427,350"
@@ -241,6 +263,11 @@ def pruning() -> None:
     print(f"{n:,} rows, {nsym} symbols, row groups of {group:,}: {n_groups} row groups; symbol {target} has {rows:,} rows")
     print(f"groups read: unsorted {hit_unsorted}, sorted by symbol {hit_sorted}")
     assert hit_unsorted == n_groups == 20 and hit_sorted == 1 and rows == 3924
+    # The symbol's row count is binomial(n, 1/nsym): mean 4,000, sd about 63.
+    assert abs(rows - n / nsym) < 4 * math.sqrt(n * (1 / nsym) * (1 - 1 / nsym))
+    # Sorted by symbol, its rows are one contiguous run, which lies inside one 100,000-row group.
+    first = int(np.sum(sym < target))
+    assert first // group == (first + rows - 1) // group
 
 
 def synthetic_ticks(seed: int, n: int) -> dict[str, np.ndarray]:
@@ -278,7 +305,7 @@ def compression(seed: int = 9, n: int = 200_000) -> float:
     print(f"raw {len(raw):,} B ({rec.itemsize} B/row); row {row_z:,} B ({r_row:.2f}x)")
     print(f"columnar {col_z:,} B ({r_col:.2f}x); delta {del_z:,} B ({r_del:.2f}x)")
     print(f"zlib version {zlib.ZLIB_RUNTIME_VERSION}")
-    assert rec.itemsize == 21 and len(raw) == 21 * n
+    assert rec.itemsize == 21 == struct.calcsize("<qqiB") and len(raw) == 21 * n
     assert 1.2 < r_row < r_col < r_del
     assert r_del > 3.0
     if zlib.ZLIB_RUNTIME_VERSION == "1.2.12":  # the version the note's quoted ratios were produced with
@@ -294,6 +321,10 @@ def main() -> None:
     print(f"== Effective half-spread: backward join {eb:.4f}, forward join {ef:.4f} (true 0.05, impact 0.02)")
     # Note 12 example 2 and card qd-tick-forward-join-bias quote about 0.050, about 0.030 and 40%.
     assert f"{eb:.3f}" == "0.050" and f"{ef:.3f}" == "0.030"
+    # Closed forms: the backward join measures exactly the half-spread; the forward join measures
+    # half - impact - sign * noise, mean 0.03 with standard error 0.01 / sqrt(trades).
+    assert abs(eb - 0.05) < 1e-12 and abs(ef - 0.03) < 4 * 0.01 / math.sqrt(50_000 - 1)
+    assert f"{0.01 / math.sqrt(50_000):.1e}" == "4.5e-05"
     print(f"   inputs 50,000 trades, seed 6; understatement {100 * (eb - ef) / eb:.0f}%")
     assert f"{100 * (eb - ef) / eb:.0f}" == "40"
     point_in_time()
