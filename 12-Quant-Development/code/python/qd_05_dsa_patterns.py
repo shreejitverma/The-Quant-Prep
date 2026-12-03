@@ -7,9 +7,9 @@ Independent routes used here:
   seeded random inputs;
 - complexity claims are checked by counting operations: monotonic-deque pushes and pops, top-k heap
   replacements against the record-value expectation k (H_n - H_k), quickselect partition work against its
-  exact expectation from a recursion and against the n (n + 1) / 2 worst case, and Kahn edge visits against E;
-- the naive one-pass variance is recomputed in exact integers with a rounding to the nearest double after
-  every operation, which is what IEEE float64 arithmetic does.
+  exact expectation from a recursion and against the n (n + 1) / 2 - 1 worst case, and Kahn edge visits against E;
+- the naive one-pass variance is recomputed in exact integers with pure-integer IEEE 754 binary64
+  round-to-nearest-even after every operation (no float arithmetic).
 Standard library only, seeded, no timing.
 
 Run: python3 12-Quant-Development/code/python/qd_05_dsa_patterns.py
@@ -685,8 +685,21 @@ def main() -> None:
 
 
 def _round_double(i: int) -> int:
-    """Round an integer to the nearest float64 (Python's int -> float conversion is correctly rounded)."""
-    return int(float(i))
+    """Round an integer to the nearest IEEE 754 binary64 (ties to even), using integer arithmetic only."""
+    if i == 0:
+        return 0
+    sign = -1 if i < 0 else 1
+    m = abs(i)
+    bits = m.bit_length()
+    if bits <= 53:
+        return i
+    shift = bits - 53
+    q = m >> shift
+    rem = m & ((1 << shift) - 1)
+    half = 1 << (shift - 1)
+    if rem > half or (rem == half and (q & 1)):
+        q += 1
+    return sign * (q << shift)
 
 
 def naive_variance_by_integers() -> None:
@@ -715,11 +728,11 @@ def naive_variance_by_integers() -> None:
 def operation_counts(rng: random.Random) -> None:
     print("Complexity by operation counts")
     # Monotonic deque: n pushes and at most n pops in total, whatever the window, including the worst case
-    # where every new value clears the whole deque.
-    for arr, w in ((list(range(1000, 0, -1)) + [10**6], 50), ([rng.randint(0, 99) for _ in range(5000)], 64)):
+    # where one new value clears the whole 5,000-element deque.
+    for arr, w in ((list(range(4999, 0, -1)) + [10**6], 5000), ([rng.randint(0, 99) for _ in range(5000)], 64)):
         ops = [0, 0]
         sliding_max(arr, w, ops)
-        assert ops[0] == len(arr) and ops[1] <= len(arr)
+        assert ops[0] == len(arr) == 5000 and ops[1] <= len(arr)
     print(f"    sliding max on 5,000 values, window 64: {ops[0]} pushes, {ops[1]} pops (each at most n)")
     # Top-k of a random permutation: the root is replaced only when a value beats the current k-th largest,
     # which for the i-th arrival happens with probability k / i, so E[replacements] = k (H_n - H_k).
@@ -774,7 +787,7 @@ def operation_counts(rng: random.Random) -> None:
     w = [0]
     assert quickselect(list(range(m_max)), 0, AlwaysLast(), w) == 0  # sorted input, smallest wanted
     print(f"    worst case (largest element as pivot every time): {w[0]} elements partitioned = n (n + 1) / 2 - 1")
-    assert w[0] == m_max * (m_max + 1) // 2 - 1
+    assert w[0] == m_max * (m_max + 1) // 2 - 1 == 5150
     # Kahn's algorithm visits every edge exactly once.
     deps = {f"n{i}": [f"n{j}" for j in range(i) if rng.random() < 0.1] for i in range(200)}
     ops = [0]
@@ -885,6 +898,11 @@ def brute_force_worked_examples() -> None:
     longest = max(r for r in range(1, 9) for c in itertools.combinations(seq, r) if all(a < b for a, b in itertools.pairwise(c)))
     assert longest == 4
     assert _brute_split([7, 2, 5, 10, 8], 2) == 18
+    # Welford worked example in exact rationals.
+    w_xs = [2, 4, 4, 4, 5, 5, 7, 9]
+    w_mean = Fraction(sum(w_xs), len(w_xs))
+    w_m2 = sum((x - w_mean) ** 2 for x in w_xs)
+    assert w_mean == 5 and w_m2 / len(w_xs) == 4 and f"{float(w_m2 / (len(w_xs) - 1)):.6f}" == "4.571429"
     print("    top-k, feed merge, quickselect, drawdown, intervals, two-sum, prefix sums, union-find, Kahn order,")
     print("    FX cycles, BFS, trading DPs, Kadane, knapsack, lot DPs, LIS and order slicing all match")
 

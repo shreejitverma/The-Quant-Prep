@@ -166,7 +166,7 @@ Among quotes stamped at the same time the backward join takes the last in feed o
 
 Each trade hits the prevailing quote (half-spread 0.05) and the next quote moves 0.02 toward the trade (impact), plus Gaussian noise with standard deviation 0.01; 50,000 trades, seed 6.
 The effective half-spread $\text{sign}\times(p - \text{mid})$ measured with the backward join is about 0.050, the truth.
-With the forward join the "mid" is the post-trade quote, so the measured half-spread is about 0.030, the closed form $0.05 - 0.02$ to within 4 standard errors ($0.01/\sqrt{50{,}000} \approx 4.5 \times 10^{-5}$ each): the study understates trading costs by 40% (impact over half-spread) because it used the price impact of the very trade it was measuring.
+With the forward join the "mid" is the post-trade quote, so the measured half-spread is about 0.030, the closed form $0.05 - 0.02$ to within 4 standard errors ($0.01/\sqrt{49{,}999} \approx 4.5 \times 10^{-5}$ over the 49,999 trades with a later quote; the backward join has zero noise here and equals 0.050 identically): the study understates trading costs by 40% (impact over half-spread) because it used the price impact of the very trade it was measuring.
 
 ### 3. Point-in-time EPS
 
@@ -176,7 +176,7 @@ A naive join that keeps the latest version gives 0.80 on all three days, so a ba
 
 ### 4. Row-group pruning
 
-Two million rows with 500 symbols drawn uniformly at random (seed 8) in 20 row groups of 100,000; one symbol has 3,924 rows, within one standard deviation (about 63) of the expected 4,000.
+Two million rows with 500 symbols drawn uniformly at random (seed 8) in 20 row groups of 100,000; one symbol has 3,924 rows, about 1.2 standard deviations (standard deviation about 63) below the expected 4,000.
 In arrival order every row group's [min, max] symbol range covers the target, so a query for that symbol reads all 20 row groups.
 Sorted by symbol, it reads 1.
 Sorting within a partition is what turns statistics into an index.
@@ -293,4 +293,4 @@ An 18 GB day fits in the memory of one large RDB host, the peak rate sets the in
 - Martin Kleppmann, *Designing Data-Intensive Applications* (O'Reilly, 2017), chapter 3 on storage engines and column-oriented storage.
 - Apache Parquet format specification (parquet.apache.org and the apache/parquet-format repository): file layout, encodings, compression and the page index.
 - Apache Arrow columnar format specification (arrow.apache.org): physical layout and the IPC format.
-- Sergey Melnik et al., "Dremel: Interactive Analysis of Web-Scale Datasets", *Proceedings of the VLDB Endowment* 3(1) (2010).
+- Sergey Melnik et al., "Dremel: Interactive Analysis of Web-Scale Datasets", *Proceedings of the VLDB Endowment* 3(1-2) (2010).

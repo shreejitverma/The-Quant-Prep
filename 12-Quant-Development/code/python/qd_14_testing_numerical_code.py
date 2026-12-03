@@ -12,11 +12,12 @@ Sections (each prints its numbers and asserts them):
   9. Replay regression: locate the first divergent output event.
 
 Independent routes: the generators against their published references (PCG64 against a pure-Python
-PCG XSL RR 128/64 with O'Neill's multiplier and the pcg-c demo output, and NumPy's raw stream; std::mt19937's
-10000th output against a pure-Python MT19937; SplitMix64 against a vectorised NumPy implementation);
-Higham's summation bounds against math.fsum; the Black-Scholes value by quadrature; the normal tail
-probabilities by quadrature; the fuzz counts by an identity that classifies every input independently;
-the property-test and shrink counts by a hand trace; the replay counts by recounting with NumPy.
+PCG XSL RR 128/64 with O'Neill's multiplier, NumPy's published pcg64-testset-1/2 vectors, and 1,000
+words of NumPy's raw stream; std::mt19937's 10000th output against a pure-Python MT19937; SplitMix64
+against a vectorised NumPy implementation); Higham's summation bounds in exact rational arithmetic;
+the Black-Scholes value by quadrature; the normal tail probabilities by quadrature; the fuzz counts
+by an identity that classifies every input independently; the property-test and shrink counts by a
+hand trace; the replay counts by recounting with NumPy.
 
 Run: uv run --no-project --with numpy python 12-Quant-Development/code/python/qd_14_testing_numerical_code.py
 """
@@ -31,6 +32,7 @@ import random
 import struct
 import sys
 from fractions import Fraction
+from pathlib import Path
 
 # One BLAS thread: every reduction in a fixed order, and no thread oversubscription on shared CI runners.
 for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
@@ -206,13 +208,14 @@ def section_summation() -> dict:
     assert out["fwd_ulps"] == 179 and out["rev_ulps"] == 103
     assert distinct == 5 and worst == 533
     assert out["kahan_ulps"] == 0
-    # Higham ch 4 first-order bounds, checked in exact rational arithmetic against the correctly rounded sum.
+    # Higham ch 4 first-order bounds, checked in exact rational arithmetic against the exact sum of x.
     u = Fraction(1, 2**53)
-    abs_sum = Fraction(math.fsum(abs(v) for v in x))
-    err_fwd = abs(Fraction(fwd) - Fraction(exact))
-    err_kahan = abs(Fraction(kahan_sum(x)) - Fraction(exact))
-    assert err_fwd <= (len(x) - 1) * u * abs_sum * (1 + Fraction(1, 10**6))
-    assert err_kahan <= 2 * u * abs_sum * (1 + Fraction(1, 10**6))
+    exact_frac = sum(Fraction(v) for v in x)
+    abs_frac = sum(abs(Fraction(v)) for v in x)
+    err_fwd = abs(Fraction(fwd) - exact_frac)
+    err_kahan = abs(Fraction(kahan_sum(x)) - exact_frac)
+    assert err_fwd <= (len(x) - 1) * u * abs_frac
+    assert err_kahan <= 2 * u * abs_frac
     assert out["big_naive"] == 0.0 and out["big_fsum"] == 1.0
     if sys.version_info >= (3, 12):  # builtin sum() of floats is compensated (Neumaier) from Python 3.12
         assert out["big_builtin"] == 1.0
@@ -304,10 +307,29 @@ def mt19937_output(k: int, seed: int = 5489) -> int:
 
 
 def pcg_and_mt_references() -> None:
-    demo = Pcg64Reference.seeded(42, 54)
-    first = [demo.next() for _ in range(3)]
-    print(f"   pure-Python pcg64 seeded (42, 54): {', '.join(hex(v) for v in first)} (pcg-c pcg64 demo output)")
-    assert first == [0x86B1DA1D72062B68, 0x1304AA46C9853D39, 0xA3670E9E0DD50358]
+    # Published reference vectors from NumPy's numpy/random/tests/data/pcg64-testset-1.csv and -2.csv,
+    # checked independently against both our pure-Python PCG XSL RR 128/64 and NumPy's C PCG64.
+    testsets = [
+        ("pcg64-testset-1.csv", 0xDEADBEAF, [0x60D24054E17A0698, 0xD5E79D89856E4F12, 0xD254972FE64BD782]),
+        ("pcg64-testset-2.csv", 0x0, [0xA30FEBCFD9C2825F, 0x4510BDF882D9D721, 0xA7D3DA94ECDE8B8]),
+    ]
+    data_dir = Path(np.__file__).resolve().parent / "random" / "tests" / "data"
+    for fname, seed, expected in testsets:
+        val = np.random.SeedSequence(seed).generate_state(4, np.uint64)
+        initstate = (int(val[0]) << 64) | int(val[1])
+        initseq = (int(val[2]) << 64) | int(val[3])
+        ref = Pcg64Reference.seeded(initstate, initseq)
+        bg = np.random.PCG64(seed)
+        st = bg.state["state"]
+        assert (ref.state, ref.inc) == (st["state"], st["inc"])
+        py_first = [ref.next() for _ in range(3)]
+        np_first = [int(v) for v in bg.random_raw(3)]
+        print(f"   {fname} (seed {hex(seed)}): {', '.join(hex(v) for v in py_first)}")
+        assert py_first == np_first == expected
+        csv_path = data_dir / fname
+        if csv_path.exists():
+            rows = [int(line.split(",")[1].strip(), 16) for line in csv_path.read_text().splitlines()[1:4]]
+            assert rows == expected
     bits = np.random.PCG64(2024)
     st = bits.state["state"]
     ref = Pcg64Reference(st["state"], st["inc"])
@@ -619,7 +641,7 @@ def section_fuzz() -> dict:
     # Identity: the checked parser rejects an input exactly when the trusting parser crashes, returns a short
     # block, or parses two complete blocks with bytes left over, and those three classes are disjoint.
     print(f"   identity: rejects = crashes + short + trailing = {crashes_trusting} + {silent_short} + {trailing}")
-    assert checked_rejects == crashes_trusting + silent_short + trailing
+    assert trailing == 9 and checked_rejects == crashes_trusting + silent_short + trailing
     return out
 
 

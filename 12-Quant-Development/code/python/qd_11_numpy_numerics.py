@@ -174,7 +174,7 @@ def summation() -> None:
         loop += v
     ex = math.fsum(y.tolist())
     print(f"float64 n=1e6: |loop - fsum| {abs(loop - ex):.3e}, |np.sum - fsum| {abs(float(np.sum(y)) - ex):.3e}")
-    assert abs(float(np.sum(y)) - ex) <= abs(loop - ex) + 1e-6
+    assert abs(float(np.sum(y)) - ex) <= abs(loop - ex)
     # Second route: each addition rounds to the ulp of the running total, an error roughly uniform on
     # [-ulp/2, ulp/2], so the accumulated error has standard deviation sqrt(sum ulp(S_k)^2 / 12).
     partial = np.cumsum(y)  # strictly sequential, so these are the loop's own running totals
@@ -258,7 +258,8 @@ def summation_bounds() -> None:
     # The loop rounds 1 + u back to 1 every time (a tie, to even), so it loses all n terms: error n u,
     # which is the first-order naive bound (n terms after the first) to within a factor 1 + n u.
     assert err_naive == n * Fraction(u) and err_naive <= n * Fraction(u) * abs_sum
-    assert err_kahan <= 2 * Fraction(u) * abs_sum and err_fsum <= Fraction(u) * abs_sum  # fsum is correctly rounded
+    assert err_kahan == 0 and err_fsum == 0  # both return the exact sum on 1 + 10^6 * 2^-53
+    assert err_kahan <= 2 * Fraction(u) * abs_sum and err_fsum <= Fraction(u) * abs_sum
     assert f"{float(err_naive):.2e}" == "1.11e-10"
 
 
@@ -300,14 +301,28 @@ def variance() -> None:
     assert wv == 30.0 and tp == 30.0 and nv != 30.0
     assert nv == -170.66666666666666 and f"{nv:.2f}" == "-170.67"
     assert f"{sum_sq:.1e}" == "4.0e+18"
-    # Second route: exact integers, rounding to the nearest double (int -> float is correctly rounded) after
-    # every operation, which is what the float64 loop does.
+
+    # Second route: exact integers with pure-integer IEEE 754 binary64 round-to-nearest-even (no float()).
+    def round_f64_int(val: int) -> int:
+        if val == 0:
+            return 0
+        sign = -1 if val < 0 else 1
+        m = abs(val)
+        bits = m.bit_length()
+        if bits <= 53:
+            return val
+        shift = bits - 53
+        q, rem, half = m >> shift, m & ((1 << shift) - 1), 1 << (shift - 1)
+        if rem > half or (rem == half and (q & 1)):
+            q += 1
+        return sign * (q << shift)
+
     xs = [10**9 + d for d in (4, 7, 13, 16)]
     s1 = s2 = 0
     for v in xs:
-        s1 = int(float(s1 + v))
-        s2 = int(float(s2 + int(float(v * v))))
-    numerator = int(float(s2 - int(float(s1 * s1)) // 4))
+        s1 = round_f64_int(s1 + v)
+        s2 = round_f64_int(s2 + round_f64_int(v * v))
+    numerator = round_f64_int(s2 - round_f64_int(s1 * s1) // 4)
     assert numerator == -512 and numerator / 3 == nv and Fraction(90, 3) == 30
 
 
