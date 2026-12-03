@@ -526,18 +526,20 @@ def main() -> None:
     # error from 100 batch means of contiguous trades, which are close to independent.
     batches = same_s[: len(same_s) // 100 * 100].reshape(100, -1).mean(axis=1)
     se_same = float(batches.std(ddof=1) / np.sqrt(100))
-    print(f"  same-print standard error from batch means {se_same:.1e}; z against h/2 = {(same - 0.0025) / se_same:+.2f}")
+    # Analytic long-run SE for lag-1 dependent same-print trades: Var = sigma^2 + 3/4 h^2, Cov_1 = -1/4 h sigma sqrt(2/pi).
+    se_analytic = math.sqrt((0.001**2 + 0.75 * 0.005**2 - 0.5 * 0.005 * 0.001 * math.sqrt(2.0 / math.pi)) / len(same_s))
+    print(f"  same-print standard error from batch means {se_same:.1e} (analytic {se_analytic:.1e}); z = {(same - 0.0025) / se_same:+.2f}")
     assert abs(same - 0.0025) < 4 * se_same and f"{se_same:.1e}" == "9.5e-06"
+    assert abs(se_same - se_analytic) / se_analytic < 0.15
     assert f"{0.001 / np.sqrt(200_000):.1e}" == "2.2e-06"
     # Theory: half the time consecutive prints sit on opposite sides; then the contrarian signal earns the
     # half-spread h. Otherwise the signal is noise with zero mean. So E[same] is about h / 2 = 0.0025.
     print(f"  theory: same-print about h/2 = {0.005 / 2:.4f}, next-event about -h = {-0.005:.4f}")
     # Note 09 example 3 quotes the seed-11 printed value +0.00249 and the theory value about +0.0025.
     assert f"{same:+.5f}" == "+0.00249"
-    assert abs(same - 0.0025) < 0.0002
     # A realistic fill pays the half-spread h and then holds one mid step, which is independent of the
     # signal and has mean 0, so E[next] = -h; the standard error is 0.001 / sqrt(trades), about 2.2e-6.
-    assert f"{nxt:+.4f}" == "-0.0050" and abs(nxt - (-0.005)) < 5 * 0.001 / np.sqrt(200_000)
+    assert f"{nxt:+.4f}" == "-0.0050" and abs(nxt - (-0.005)) < 4 * 0.001 / math.sqrt(len(next_s))
 
     print("Square-root impact")
     for vol, part in ((0.02, 0.01), (0.02, 0.04), (0.015, 0.10)):

@@ -159,7 +159,7 @@ sequenceDiagram
 ### Capacity planning by explicit assumption
 
 From [qd_06_system_design.py](code/python/qd_06_system_design.py); the inputs (peak 5,000,000 messages per second, 36-byte messages, 20 messages per packet, average 1,000,000 messages per second over a 6.5-hour session, 4x compression, 70% target utilization, and in the recovery figures above a 300 s snapshot interval, a 20,000,000 events per second replay rate and 100 ms heartbeats) are hypothetical, not facts about any venue.
-The 36 bytes are the size of a TotalView-ITCH 5.0 Add Order message, and the framing sizes are fixed by the MoldUDP64, IPv4, UDP and Ethernet formats; the script builds the packet bytes with `struct` to check them and redoes every rate in exact rational arithmetic:
+The 36 bytes are the size of a TotalView-ITCH 5.0 Add Order message, and the framing sizes are fixed by the MoldUDP64, IPv4, UDP and Ethernet formats; the script checks every number by an independent route (packing a 1 ms burst of wire frames with `struct`, inverting the per-message budgets, stepping minute by minute across the 09:30 to 16:00 session, bracketing counter wraps in integer arithmetic, and simulating heartbeat misses and journal replay):
 
 | Quantity | Derivation | Result |
 | :--- | :--- | :--- |
@@ -309,5 +309,5 @@ If retransmission is too slow or unavailable, rebuild from a snapshot and replay
 - Leslie Lamport, "Time, Clocks, and the Ordering of Events in a Distributed System", *Communications of the ACM* 21(7), 1978.
 - Diego Ongaro and John Ousterhout, "In Search of an Understandable Consensus Algorithm", USENIX ATC 2014 (Raft).
 - Martin Fowler, "The LMAX Architecture" (martinfowler.com, 2011), and the LMAX Disruptor technical paper (2011).
-- Larry Harris, *Trading and Exchanges: Market Microstructure for Practitioners* (Oxford University Press, 2002), chapters 5 (Market Structures) and 6 (Order-driven Markets).
+- Larry Harris, *Trading and Exchanges: Market Microstructure for Practitioners* (Oxford University Press, 2002), chapters 5 (Market Structures) and 6 (Order-Driven Market Mechanisms).
 - SEC, *In the Matter of Knight Capital Americas LLC*, Release No. 34-70694, 2013.

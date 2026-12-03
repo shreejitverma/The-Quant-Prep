@@ -3,11 +3,12 @@
 Backs every number in 12-Quant-Development/06-System-Design-for-Trading.md.
 
 Part 1 derives capacity and latency numbers from explicit, hypothetical inputs (they are assumptions,
-not facts about any venue); every derived number is printed and asserted against a second route:
-the packet sizes by building the bytes with `struct` from the field layouts of the TotalView-ITCH 5.0
-Add Order message, the MoldUDP64 header and minimal IPv4, UDP and Ethernet framing, and every rate,
-budget, volume and wrap time by exact rational arithmetic (`fractions.Fraction`, integer seconds
-from the session clock times) rather than the float formulas.
+not facts about any venue); every derived number is printed and asserted against an independent second
+route: packing a 1 ms burst of wire frames with `struct` for every ITCH 5.0, MoldUDP64, IPv4, UDP and
+Ethernet header to measure packet rate and wire bandwidth, inverting per-message budgets into capacity
+and busy-time fractions, stepping minute by minute across the 09:30 to 16:00 session for storage,
+bracketing counter wraps in integer arithmetic across Julian and Gregorian years, and running
+discrete-time tick simulations for heartbeat failure detection and journal replay.
 Part 2 demonstrates why exchanges and trading systems put a sequencer in front of a deterministic
 state machine: a replica fed the serialized sequenced log agrees bit for bit with the primary, an
 independent reference matcher reproduces its fills, replay from a snapshot
@@ -102,39 +103,91 @@ def capacity() -> None:
 
 
 def capacity_independent() -> None:
-    """The same table by a second route: real bytes for the sizes, exact rationals for the rates."""
-    print("1g. second route: packet bytes built with struct, rates in exact rationals")
+    """The same table by independent routes: byte-packed burst, inverse budgets, minute walk, wrap brackets, tick sims."""
+    print("1g. second route: packed 1 ms wire burst, inverse budgets, minute walk, wrap brackets and tick simulations")
+    # 1a. Pack a 1 ms peak burst (5,000 ITCH 5.0 Add Orders, 20 per MoldUDP64 packet) into full wire frames.
     # TotalView-ITCH 5.0 section 4.3.1 Add Order: type 1, stock locate 2, tracking 2, timestamp 6,
     # order reference 8, side 1, shares 4, stock 8, price 4 (big-endian).
     add_order = struct.pack(">cHH6sQcI8sI", b"A", 1, 0, (34_200 * 10**9).to_bytes(6, "big"), 1, b"B", 100, b"AAPL    ", 1_500_000)
-    block = struct.pack(">H", len(add_order)) + add_order  # MoldUDP64 message block: 2-byte length, then the message
-    header = struct.pack(">10sQH", b"SESSION001", 1, 20)  # MoldUDP64: session 10, sequence 8, message count 2
-    payload = header + block * 20
-    ipv4 = bytes(20)  # minimal IPv4 header (IHL 5, RFC 791)
-    udp = bytes(8)  # RFC 768
-    frame = bytes(14) + ipv4 + udp + payload + bytes(4)  # Ethernet header, packet, FCS
-    wire = 8 + len(frame) + 12  # preamble and start-of-frame delimiter before, inter-frame gap after
-    print(f"   Add Order {len(add_order)} B, MoldUDP64 payload {len(payload)} B, frame {len(frame)} B, wire {wire} B")
-    assert len(add_order) == 36 and len(payload) == 780 and len(frame) >= 64 and wire == 846
-    pps = Fraction(5_000_000, 20)
-    bits = pps * wire * 8
-    assert pps == 250_000 and bits == 1_692_000_000
-    budget = Fraction(10**9, 5_000_000)
-    assert budget == 200 and budget * Fraction(7, 10) == 140
-    open_, close = dt.datetime(2026, 1, 2, 9, 30), dt.datetime(2026, 1, 2, 16, 0)
-    session = int((close - open_).total_seconds())
-    msgs = 1_000_000 * session
-    raw = msgs * (36 + 2)
-    assert session == 23_400 and msgs == 23_400_000_000 and raw == 889_200_000_000
-    assert Fraction(raw, 4) == 222_300_000_000 and round(Fraction(raw * 252, 4 * 10**12), 1) == Fraction(560, 10)
-    wrap = Fraction(2**32, 5_000_000)
-    assert round(wrap) == 859 and round(wrap / 60, 1) == Fraction(143, 10)
-    years = Fraction(2**64, 10**9) / (Fraction(36525, 100) * 86_400)
-    assert round(years) == 585
-    assert Fraction(5_000_000 * 300, 20_000_000) == 75 and Fraction(msgs, 20_000_000) == 1_170
-    assert 5_000_000 * Fraction(300, 1000) == 1_500_000
-    print(f"   {float(bits) / 1e9:.3f} Gbit/s, {session:,} s session, {raw / 1e9:.1f} GB/day", end="")
-    print(f", wrap {float(wrap):.1f} s, {float(years):.1f} years")
+    block = struct.pack(">H", len(add_order)) + add_order  # MoldUDP64 message block: 2-byte length, then message
+    burst_msgs = 5_000  # 1 ms at 5,000,000 messages/s
+    wire_bytes_1ms = 0
+    frames_1ms = 0
+    for seq in range(1, burst_msgs + 1, 20):
+        batch = min(20, burst_msgs - seq + 1)
+        payload = struct.pack(">10sQH", b"SESSION001", seq, batch) + block * batch
+        udp = struct.pack(">HHHH", 12345, 54321, 8 + len(payload), 0)  # RFC 768
+        ipv4 = struct.pack(">BBHHHBBH4s4s", 0x45, 0, 20 + len(udp) + len(payload), 0, 0, 64, 17, 0, bytes(4), bytes(4))  # RFC 791
+        eth_frame = struct.pack(">6s6sH", bytes(6), bytes(6), 0x0800) + ipv4 + udp + payload + bytes(4)  # header + FCS
+        assert len(eth_frame) >= 64
+        wire_bytes_1ms += 8 + len(eth_frame) + 12  # preamble/SFD before, inter-frame gap after
+        frames_1ms += 1
+    assert len(add_order) == 36 and len(block) == 38 and len(payload) == 780
+    assert wire_bytes_1ms == frames_1ms * 846 == 211_500 and frames_1ms * 1000 == 250_000
+    bits_per_s = wire_bytes_1ms * 1000 * 8
+    assert bits_per_s == 1_692_000_000
+
+    # 1b. Inverse budget route: how many messages fit in 1 s at 200 ns, and busy fraction at 140 ns.
+    assert 10**9 // 200 == 5_000_000
+    busy_ns = 5_000_000 * 140
+    assert Fraction(busy_ns, 10**9) == Fraction(7, 10)
+
+    # 1c. Minute-by-minute session walk from 09:30 to 16:00, accumulating 38-byte blocks per minute.
+    cur = dt.datetime(2026, 1, 2, 9, 30)
+    close = dt.datetime(2026, 1, 2, 16, 0)
+    session_s = 0
+    msgs_day = 0
+    raw_day_bytes = 0
+    while cur < close:
+        cur += dt.timedelta(minutes=1)
+        session_s += 60
+        msgs_min = 1_000_000 * 60
+        msgs_day += msgs_min
+        raw_day_bytes += msgs_min * len(block)
+    assert session_s == 23_400 and msgs_day == 23_400_000_000 and raw_day_bytes == 889_200_000_000
+    comp_day_bytes = raw_day_bytes // 4
+    assert comp_day_bytes * 4 == raw_day_bytes and comp_day_bytes == 222_300_000_000
+    year_tb_10 = sum(comp_day_bytes for _ in range(252))
+    assert 55_950 * 10**9 < year_tb_10 < 56_050 * 10**9  # rounds to 56.0 TB
+
+    # 1d. Counter wrap by integer bracketing (no float division).
+    assert 858 * 5_000_000 < 2**32 < 859 * 5_000_000
+    assert Fraction(1717, 2) * 5_000_000 < 2**32  # > 858.5 s, so nearest integer is 859 s
+    assert Fraction(1425, 100) * 60 * 5_000_000 < 2**32 < Fraction(1435, 100) * 60 * 5_000_000  # rounds to 14.3 min
+    # Check 64-bit wrap in both Julian (365.25 d/yr) and Gregorian (146,097 d / 400 yr) calendars.
+    for days_per_yr in (Fraction(36525, 100), Fraction(146_097, 400)):
+        sec_per_yr = days_per_yr * 86_400
+        assert Fraction(1169, 2) * sec_per_yr * 10**9 < 2**64 < Fraction(1171, 2) * sec_per_yr * 10**9  # rounds to 585 yr
+
+    # 1e. Discrete-time replay simulation (1-second ticks filling the journal, then draining at 20M/s).
+    backlog = 0
+    for _ in range(300):
+        backlog += 5_000_000
+    assert backlog == 1_500_000_000
+    replay_s = 0
+    rem = backlog
+    while rem > 0:
+        rem -= 20_000_000
+        replay_s += 1
+    assert rem == 0 and replay_s == 75
+    full_s, rem_day = 0, msgs_day
+    while rem_day > 0:
+        rem_day -= 20_000_000
+        full_s += 1
+    assert rem_day == 0 and full_s == 1_170 and Fraction(full_s, 60) == Fraction(39, 2)
+
+    # 1f. Discrete-time heartbeat simulation (1 ms ticks; primary fails right after t = 0).
+    misses, peak_accum, detect_ms = 0, 0, 0
+    for t_ms in range(1, 500):
+        peak_accum += 5_000  # 5,000 messages per ms at peak
+        if t_ms % 100 == 0:
+            misses += 1
+            if misses == 3:
+                detect_ms = t_ms
+                break
+    assert detect_ms == 300 and peak_accum == 1_500_000
+    print(f"   1 ms burst: {frames_1ms} frames, {wire_bytes_1ms:,} wire B ({bits_per_s / 1e9:.3f} Gbit/s)")
+    print(f"   {session_s:,} s session, {raw_day_bytes / 1e9:.1f} GB/day, replay {replay_s} s (full day {full_s} s), detect {detect_ms} ms")
 
 
 # ----------------------------------------------------------------------------- part 2: sequencing

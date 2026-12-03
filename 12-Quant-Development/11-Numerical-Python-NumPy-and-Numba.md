@@ -5,7 +5,7 @@ tier: core
 status: solid
 prereqs: []
 est_hours: 3
-sources: [Harris et al. - Array programming with NumPy - Nature 585 (2020), NumPy documentation - Broadcasting and Copies and views and numpy.sum notes (numpy.org), Numba documentation - A ~5 minute guide and Automatic parallelization and Performance tips (numba.readthedocs.io), Numba 0.59.0 release notes - removal of object mode fall-back, pandas 3.0.0 release notes - Copy-on-Write (January 2026), Python documentation - built-in sum changed in 3.12, Goldberg - What Every Computer Scientist Should Know About Floating-Point Arithmetic - ACM Computing Surveys 23(1) (1991), Higham - Accuracy and Stability of Numerical Algorithms 2nd ed (SIAM 2002) ch 2 and 4, Welford - Note on a Method for Calculating Corrected Sums of Squares and Products - Technometrics 4(3) (1962)]
+sources: [Harris et al. - Array programming with NumPy - Nature 585 (2020), NumPy documentation - Broadcasting and Copies and views and numpy.sum notes (numpy.org), Numba documentation - A ~5 minute guide and Automatic parallelization and Performance tips (numba.readthedocs.io), Numba 0.59.0 release notes - removal of object mode fall-back, pandas 3.0.0 release notes - Copy-on-Write (January 2026), pandas API reference - pandas.errors.ChainedAssignmentError, Python documentation - built-in sum changed in 3.12, Goldberg - What Every Computer Scientist Should Know About Floating-Point Arithmetic - ACM Computing Surveys 23(1) (1991), Higham - Accuracy and Stability of Numerical Algorithms 2nd ed (SIAM 2002) ch 2 and 4, Welford - Note on a Method for Calculating Corrected Sums of Squares and Products - Technometrics 4(3) (1962)]
 ---
 
 # Numerical Python: NumPy, pandas and Numba
@@ -66,7 +66,7 @@ Two shapes are compatible if, aligned from the right, each pair of dimensions is
 | `x += 1` / `x = x + 1` | in place / new array | same buffer / new buffer |
 
 Two consequences: writing to a slice of a shared array mutates the caller's data, and an innocent-looking reshape or mask inside a hot loop allocates.
-In pandas 2.x the same ambiguity produces `SettingWithCopyWarning`; pandas 3.0 (January 2026) makes Copy-on-Write the only behaviour, so every derived object acts as a copy and `SettingWithCopyWarning` is gone: chained assignment such as `df[mask]["b"] = 0` never writes to `df` (pandas warns with `ChainedAssignmentError`), and the fix is one `df.loc[mask, "b"] = 0`.
+In pandas 2.x the same ambiguity produces `SettingWithCopyWarning`; pandas 3.0 (January 2026) makes Copy-on-Write the only behaviour, so every derived object acts as a copy and `SettingWithCopyWarning` is gone: chained assignment such as `df[mask]["b"] = 0` never writes to `df` (pandas emits a `ChainedAssignmentError` warning, documented in the pandas API reference), and the fix is one `df.loc[mask, "b"] = 0`.
 
 ### Floating point in one table
 
@@ -271,7 +271,7 @@ The script asserts only that the vectorised version is at least 3 times faster, 
 > Differences can be negative and unsigned arithmetic wraps: `uint32(3) - uint32(5)` is 4,294,967,294, which looks like a huge gap or position instead of an error.
 
 > [!question]- qd-np-cumsum-rolling | What is the trade-off of computing rolling means as differences of a cumsum?
-> It is $O(n)$ regardless of window, but each output is a difference of two large running totals, so the absolute error grows with the total: on a long series near $10^8$ it was about $6.6 \times 10^{-4}$ (median over the last 2,000 windows, in line with the theory value $u\sqrt{w/12}/w$ for a total whose ulp is $u$) versus a few ulps of $10^8$ (one ulp is about $1.5 \times 10^{-8}$) for a direct window mean. Re-anchor periodically or use a windowed reduction.
+> It is $O(n)$ regardless of window, but each output is a difference of two large running totals, so the absolute error grows with the total: on a long series near $10^8$ it was about $6.6 \times 10^{-4}$ (median over the last 2,000 windows, in line with $0.674$ times the theory standard deviation $u\sqrt{w/12}/w$ for a total whose ulp is $u$) versus a few ulps of $10^8$ (one ulp is about $1.5 \times 10^{-8}$) for a direct window mean. Re-anchor periodically or use a windowed reduction.
 
 > [!question]- qd-np-sliding-window | What does `sliding_window_view(x, w)` return and what does it cost?
 > A read-only strided view of shape `(n - w + 1, w)` that shares memory with `x` (no copy). Reductions over it cost $O(nw)$ arithmetic but run in compiled code.
@@ -313,7 +313,8 @@ The script asserts only that the vectorised version is at least 3 times faster, 
 - NumPy documentation: "Broadcasting", "Copies and views", and the notes to `numpy.sum` on pairwise summation (numpy.org/doc).
 - Numba documentation: "A ~5 minute guide to Numba" and "Automatic parallelization with @jit" (numba.readthedocs.io).
 - Numba 0.59.0 release notes (object-mode fall-back removed, `nopython=True` the default) and the "Performance Tips" page on `fastmath`.
-- pandas 3.0.0 release notes, "What's new in 3.0.0" (January 21, 2026): Copy-on-Write and the removal of `SettingWithCopyWarning`; the pandas API reference for `pandas.errors.ChainedAssignmentError`.
+- pandas 3.0.0 release notes, "What's new in 3.0.0" (January 21, 2026): Copy-on-Write and the removal of `SettingWithCopyWarning`.
+- pandas API reference, `pandas.errors.ChainedAssignmentError` (pandas.pydata.org/docs/reference/api/pandas.errors.ChainedAssignmentError.html).
 - David Goldberg, "What Every Computer Scientist Should Know About Floating-Point Arithmetic", *ACM Computing Surveys* 23(1) (1991).
 - Nicholas J. Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd edition (SIAM, 2002), chapter 2 (floating point) and chapter 4 (summation).
 - B. P. Welford, "Note on a Method for Calculating Corrected Sums of Squares and Products", *Technometrics* 4(3) (1962).

@@ -5,7 +5,7 @@ tier: core
 status: solid
 prereqs: [order-book-and-matching-engine, concurrency-lock-free-and-memory-pools, market-data-feed-handlers-and-protocols, backtester-and-simulator-design, risk-checks-and-order-management, testing-trading-and-numerical-code]
 est_hours: 6
-sources: [Nasdaq - TotalView-ITCH 5.0 Interface Specification (version 5.0 - 03/06/2015), Nasdaq - MoldUDP64 Protocol Specification V1.00, 17 CFR 240.15c3-5 - Risk management controls for brokers or dealers with market access (75 FR 69825 - Nov 15 2010), SEC Release No. 34-70694 - In the Matter of Knight Capital Americas LLC (October 16 2013), FIX Trading Community - FIX 4.4 specification, Higham - Accuracy and Stability of Numerical Algorithms 2nd ed (SIAM 2002) ch 1 2 4, Toth Lemperiere Deremble de Lataillade Kockelkoren and Bouchaud - Anomalous Price Impact and the Critical Nature of Liquidity in Financial Markets - Physical Review X 1 021006 (2011), Borror - Q for Mortals]
+sources: [Nasdaq - TotalView-ITCH 5.0 Interface Specification (version 5.0 - 03/06/2015), Nasdaq - MoldUDP64 Protocol Specification V1.00, 17 CFR 240.15c3-5 - Risk management controls for brokers or dealers with market access (75 FR 69825 - Nov 15 2010), SEC Release No. 34-70694 - In the Matter of Knight Capital Americas LLC (October 16 2013), FIX Trading Community - FIX 4.4 specification Volume 4 (Order Cancel/Replace Request and Appendix D scenarios C.3.a to C.3.c), Higham - Accuracy and Stability of Numerical Algorithms 2nd ed (SIAM 2002) ch 1 2 4, Toth Lemperiere Deremble de Lataillade Kockelkoren and Bouchaud - Anomalous Price Impact and the Critical Nature of Liquidity in Financial Markets - Physical Review X 1 021006 (2011), Borror - Q for Mortals]
 ---
 
 # Quant Dev Problem Set
@@ -133,7 +133,7 @@ Netting the open sells (which would give 8,500) assumes fills you do not control
 
 "Buy 1,000. Fills: 300 at 10.00, 200 at 10.02, 500 at 10.05. Give CumQty, LeavesQty and AvgPx after each fill. Separately, you send a replace to quantity 600 while 500 are already filled. What is left?"
 After fill 1: 300, 700, 10.0000; fill 2: 500, 500, 10.008; fill 3: 1000, 0, 10.029 with $\text{AvgPx} = (3000 + 2004 + 5025)/1000$.
-In FIX, OrderQty on a cancel/replace is the total intended quantity including what has already executed, so after the replace LeavesQty is $600 - 500 = 100$, not 600.
+In FIX 4.4 (Volume 4, Order Cancel/Replace Request `35=G` and Appendix D scenarios `C.3.a` to `C.3.c`), OrderQty (tag 38) on a cancel/replace is the total intended order quantity including what has already executed (CumQty), so after the replace LeavesQty is $600 - 500 = 100$, not 600.
 
 ### 9. Why a statistical test suite is flaky
 
@@ -209,7 +209,7 @@ With payoff standard deviation 15 and 100,000 paths the standard error is 0.0474
 > At 50 us after the print. The simulator must match it against the book as it stood at 50 us, not at 0, including queue changes and price moves in between.
 
 > [!question]- qd-ps-sqrt-impact | Square-root impact with $Y = 1$, daily volatility 2%, order 500,000 shares, daily volume 10 million: impact in bp and dollars at a 40-dollar stock?
-> 44.7 bp, about 89,443 dollars. $0.02\sqrt{0.05} = 0.00447$; times $500{,}000 \times 40$.
+> 44.7 bp, about 89,443 dollars. $0.02\sqrt{0.05} \approx 0.0044721$; times $500{,}000 \times 40$ gives 89,443 dollars (using the rounded 0.00447 gives 89,400).
 
 > [!question]- qd-ps-bs-known-answer | Known-answer test: Black-Scholes call and put with $S = K = 100$, $r = 5\%$, $\sigma = 20\%$, $T = 1$, no dividends?
 > Call 10.4506, put 5.5735. Parity check $C - P = K(1 - e^{-rT}) = 4.8771$. Delta 0.6368, gamma 0.018762, vega 37.524 per unit vol.
@@ -263,7 +263,7 @@ With payoff standard deviation 15 and 100,000 paths the standard error is 0.0474
 > 1000, 0, 10.029: $(3000 + 2004 + 5025)/1000$. After the second fill AvgPx is 10.008 with LeavesQty 500.
 
 > [!question]- qd-ps-replace-race | A 1,000 order has 500 filled when your replace to OrderQty 600 is accepted. LeavesQty?
-> $100$. FIX OrderQty on a cancel/replace is the total intended quantity including what has already executed, so leaves = $600 - 500$.
+> $100$. In FIX 4.4 (Volume 4, Order Cancel/Replace Request and Appendix D, `C.3.a`), OrderQty (tag 38) on a cancel/replace is the total intended quantity including what has already executed, so leaves = $600 - 500$.
 
 > [!question]- qd-ps-knight-paragraphs | Which parts of Rule 15c3-5 did the SEC find Knight Capital violated?
 > (c)(1)(ii) erroneous-order controls, (c)(1)(i) aggregate capital thresholds, (b) twice (inadequate written description of controls, and no technology governance over code deployment and unused code), (e)(1) review, and (e)(2) the defective 2012 CEO certification (SEC Release No. 34-70694).
@@ -298,6 +298,7 @@ With payoff standard deviation 15 and 100,000 paths the standard error is 0.0474
 - Nasdaq, *MoldUDP64 Protocol Specification*, version 1.00.
 - 17 CFR 240.15c3-5, Risk management controls for brokers or dealers with market access (75 FR 69825, November 15, 2010).
 - SEC, *In the Matter of Knight Capital Americas LLC*, Release No. 34-70694 (October 16, 2013).
+- FIX Trading Community, *FIX 4.4 Specification*, Volume 4 (Order Cancel/Replace Request `35=G` and Appendix D, Order State Change Matrices, scenarios `C.3.a` to `C.3.c`).
 - Nicholas Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd edition (SIAM 2002), chapters 1, 2 and 4.
 - Bence Toth, Yves Lemperiere, Cyril Deremble, Joachim de Lataillade, Julien Kockelkoren and Jean-Philippe Bouchaud, "Anomalous Price Impact and the Critical Nature of Liquidity in Financial Markets", *Physical Review X* 1, 021006 (2011): evidence for and a mechanism behind the square-root impact law.
 - Jeffry Borror, *Q for Mortals*.
