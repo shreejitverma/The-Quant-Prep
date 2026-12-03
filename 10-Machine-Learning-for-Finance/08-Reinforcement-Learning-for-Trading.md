@@ -147,7 +147,7 @@ flowchart LR
 
 ## Worked examples
 
-All numbers come from [rl_execution_q_learning.py](code/rl_execution_q_learning.py); simulation results are seeded and quoted as "about".
+All numbers come from [ml_08_reinforcement_learning.py](code/ml_08_reinforcement_learning.py); simulation results are seeded and quoted as "about".
 The execution examples use impact $\eta = 1$ and risk penalty $\lambda\sigma^2 = 0.5$ per share squared.
 
 ### Example 1: Bellman by hand
@@ -197,7 +197,7 @@ No amount of training in the wrong simulator fixes this; calibrating impact to y
 
 ### Example 6: a market-making MDP
 
-Inventory between $-3$ (short) and $+3$ (long), offsets of 0.5, 1.0 or 1.5 ticks below the mid for the bid and above it for the ask, independent fill probability $e^{-\delta}$ per side per period, reward equal to the offset earned on each fill minus $0.1q'^2$ on the inventory $q'$ after fills, a constant mid price (the penalty stands in for price risk), discount 0.99; value iteration converges to a sup-norm change below $10^{-11}$.
+Inventory between $-3$ (short) and $+3$ (long), offsets of 0.5, 1.0 or 1.5 ticks below the mid for the bid and above it for the ask, independent fill probability $e^{-\delta}$ per side per period, reward equal to the offset earned on each fill minus $0.1q'^2$ on the inventory $q'$ after fills, a constant mid price (the penalty stands in for price risk), discount 0.99; value iteration converges to a sup-norm change below $10^{-11}$, and policy iteration with exact linear solves gives the same values and quotes.
 
 | Inventory | $-3$ | $-2$ | $-1$ | $0$ | $+1$ | $+2$ | $+3$ |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -303,7 +303,7 @@ The value of being flat exceeds the value of holding $+3$ by about 2.439, the pr
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [rl_execution_q_learning.py](code/rl_execution_q_learning.py) prints and asserts every number in this note (Bellman by hand, the execution DP against TWAP and Almgren-Chriss, Q-learning and double Q-learning, maximisation bias, the simulator gap, and the market-making value iteration).
+- Code: [ml_08_reinforcement_learning.py](code/ml_08_reinforcement_learning.py) prints and asserts every number in this note (Bellman by hand, the execution DP against enumeration of every schedule, TWAP and Almgren-Chriss, Q-learning and double Q-learning against the exact $Q^*$, maximisation bias by two integrals and simulation, the simulator gap, and the market-making value iteration against policy iteration).
 - Related: [Optimal Execution: Almgren-Chriss](../07-Market-Microstructure/07-Optimal-Execution-Almgren-Chriss.md), [Inventory Risk and Avellaneda-Stoikov](../08-Market-Making/03-Inventory-Risk-and-Avellaneda-Stoikov.md), [Market Impact Models](../07-Market-Microstructure/06-Market-Impact-Models.md).
 
 ## Further reading

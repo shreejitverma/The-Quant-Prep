@@ -5,7 +5,7 @@ tier: advanced
 status: solid
 prereqs: [ml-fundamentals-and-generalization]
 est_hours: 3
-sources: [Kleppmann - Designing Data-Intensive Applications (O'Reilly 2017) ch 10 11, Sculley et al. (2015) - Hidden Technical Debt in Machine Learning Systems - NeurIPS, Breck Cai Nielsen Salib and Sculley (2017) - The ML Test Score - A Rubric for ML Production Readiness and Technical Debt Reduction - IEEE Big Data, Gama Zliobaite Bifet Pechenizkiy and Bouchachia (2014) - A Survey on Concept Drift Adaptation - ACM Computing Surveys 46(4), Page (1954) - Continuous Inspection Schemes - Biometrika 41(1-2), Moustakides (1986) - Optimal Stopping Times for Detecting Changes in Distributions - Annals of Statistics 14(4), Lorden (1971) - Procedures for Reacting to a Change in Distribution - Annals of Mathematical Statistics 42(6), Brook and Evans (1972) - An Approach to the Probability Distribution of CUSUM Run Length - Biometrika 59(3), Smirnov (1948) - Table for Estimating the Goodness of Fit of Empirical Distributions - Annals of Mathematical Statistics 19(2), Massey (1951) - The Distribution of the Maximum Deviation Between Two Sample Cumulative Step Functions - Annals of Mathematical Statistics 22(1), Yurdakul (2018) - Statistical Properties of Population Stability Index - PhD dissertation Western Michigan University, du Pisanie Allison Budde and Visagie (2023) - A Critical Review of Existing and New Population Stability Testing Procedures in Credit Risk Scoring - arXiv 2303.01227, Federal Reserve FDIC and OCC - SR 26-2 Revised Guidance on Model Risk Management (17 April 2026), Federal Reserve and OCC - SR 11-7 Guidance on Model Risk Management (4 April 2011) - superseded by SR 26-2]
+sources: [Kleppmann - Designing Data-Intensive Applications (O'Reilly 2017) ch 10 11, Sculley et al. (2015) - Hidden Technical Debt in Machine Learning Systems - NeurIPS, Breck Cai Nielsen Salib and Sculley (2017) - The ML Test Score - A Rubric for ML Production Readiness and Technical Debt Reduction - IEEE Big Data, Gama Zliobaite Bifet Pechenizkiy and Bouchachia (2014) - A Survey on Concept Drift Adaptation - ACM Computing Surveys 46(4), Page (1954) - Continuous Inspection Schemes - Biometrika 41(1-2), Moustakides (1986) - Optimal Stopping Times for Detecting Changes in Distributions - Annals of Statistics 14(4), Lorden (1971) - Procedures for Reacting to a Change in Distribution - Annals of Mathematical Statistics 42(6), Brook and Evans (1972) - An Approach to the Probability Distribution of CUSUM Run Length - Biometrika 59(3), Smirnov (1948) - Table for Estimating the Goodness of Fit of Empirical Distributions - Annals of Mathematical Statistics 19(2), Massey (1951) - The Distribution of the Maximum Deviation Between Two Sample Cumulative Step Functions - Annals of Mathematical Statistics 22(1), Yurdakul (2018) - Statistical Properties of Population Stability Index - PhD dissertation Western Michigan University, du Pisanie Allison Budde and Visagie (2023) - A Critical Review of Existing and New Population Stability Testing Procedures in Credit Risk Scoring - arXiv 2303.01227, Federal Reserve FDIC and OCC - SR 26-2 Revised Guidance on Model Risk Management (17 April 2026), Federal Reserve and OCC - SR 11-7 Guidance on Model Risk Management (4 April 2011) - superseded by SR 26-2, Siegmund - Sequential Analysis - Tests and Confidence Intervals (Springer 1985)]
 ---
 
 # ML in Production: Serving and Monitoring
@@ -82,7 +82,7 @@ $$
 E[\mathrm{PSI}] \approx (B - 1)\Big(\frac1n + \frac1m\Big).
 $$
 
-A common credit-scoring rule of thumb reads PSI below 0.1 as stable, 0.1 to 0.25 as a moderate shift and above 0.25 as a major shift; du Pisanie et al. (2023) trace the index and these constants to Lewis (1994), and Yurdakul (2018) notes that they are used without reference to Type I or Type II error rates.
+A common credit-scoring rule of thumb reads PSI below 0.1 as stable, 0.1 to 0.25 as a moderate shift and above 0.25 as a major shift; du Pisanie et al. (2023) cite Lewis (1994) for this interpretation of the constants, and Yurdakul (2018) notes that they are used without reference to Type I or Type II error rates.
 Those fixed thresholds ignore sample size: at small $n$ noise alone crosses 0.1, and at large $n$ a shift that matters for a trading model stays far below it.
 Set thresholds from the null distribution at your sample sizes (the 5% threshold is the $\chi^2_{B-1}$ 95% quantile times $1/n + 1/m$), or from the size of shift that would change positions.
 Empty bins make $\ln(a/e)$ infinite, so implementations floor proportions at a small value; state the floor (the script uses $10^{-4}$, and no bin in its examples is empty).
@@ -140,7 +140,7 @@ flowchart LR
 
 ## Worked examples
 
-All numbers come from [drift_monitoring.py](code/drift_monitoring.py); simulation results are seeded and quoted as "about".
+All numbers come from [ml_10_drift_monitoring.py](code/ml_10_drift_monitoring.py); simulation results are seeded and quoted as "about".
 
 ### Example 1: an as-of join with a publication delay
 
@@ -170,7 +170,8 @@ Ten decile bins from the reference sample, both samples standard normal, 2,000 s
 | 1,000 | 0.018 | 0.018 | 0.034 | 0.033 | 0.000 |
 | 100,000 | 0.00018 | 0.00018 | 0.00034 | 0.00034 | 0.000 |
 
-With 200 observations per window the 0.1 rule raises a false alarm on about 35.7% of days; with 100,000 the noise floor is three orders of magnitude below it.
+With 200 observations per window the 0.1 rule raises a false alarm on about 35.7% of days (the $\chi^2_9$ approximation gives $P(\chi^2_9 > 10) = 0.350$, within one standard error); with 100,000 the noise floor is three orders of magnitude below it.
+Every simulated mean lies within four standard errors of $9(1/n + 1/m)$.
 
 ### Example 4: PSI against KS for a small shift
 
@@ -178,14 +179,14 @@ The population PSI of a mean shift on decile bins is 0.0096 for 0.1 sd, 0.0598 f
 For $n = m = 5000$ the KS 5% critical value is $1.358\sqrt{2/5000} = 0.0272$, while a 0.1 sd shift has population KS distance $2\Phi(0.05) - 1 = 0.0399$.
 In 400 simulated pairs of samples with a 0.1 sd shift (seed 13), KS rejected about 0.990 of the time and PSI never exceeded 0.1 (detection rate 0.000, mean PSI about 0.013).
 The control is a PSI threshold calibrated like the KS test: $16.919 \times 2/5000 = 0.0068$, the 5% point under no drift.
-On the same samples it detected the shift about 0.950 of the time, and on 1,000 pairs with no shift (seed 113) it fired about 0.049 of the time against 0.040 for KS.
+On the same samples it detected the shift about 0.950 of the time (a noncentral $\chi^2_9$ with noncentrality $\frac{nm}{n+m}$ times the population chi-square distance predicts 0.954), and on 1,000 pairs with no shift (seed 113) it fired about 0.049 of the time against 0.040 for KS.
 So the blindness comes from the fixed 0.1 threshold; KS keeps a modest power edge for a pure location shift.
 
 ### Example 5: a unit bug
 
 A linear model is trained on three features, two of them returns in decimals (20,000 training and 2,000 live rows, seed 14).
-On a healthy live day the PSI of the prediction distribution is about 0.011.
-When the serving pipeline starts sending the first feature in percent (100 times larger), the PSI of the predictions jumps to about 0.84 and the PSI of the feature itself to about 4.62.
+On a healthy live day the PSI of the prediction distribution is about 0.011 (the no-drift mean at these sample sizes is $9(1/20{,}000 + 1/2{,}000) = 0.005$, so this day is on the high side of noise).
+When the serving pipeline starts sending the first feature in percent (100 times larger), the PSI of the predictions jumps to about 0.84 and the PSI of the feature itself to about 4.62, against population values of 0.86 and 4.73 for the Gaussian distributions involved (each within one standard error).
 Prediction-distribution monitoring catches the bug on its first day, long before realised performance could.
 
 ### Example 6: detecting that a signal has died
@@ -194,7 +195,8 @@ Daily IC is $N(0.05, 0.0707^2)$ for 500 days and $N(0, 0.0707^2)$ afterwards, si
 CUSUM uses $k = 0.025$; the rolling rule alarms when the trailing mean IC falls below zero.
 Delays are medians over paths with no false alarm before day 500, counted so that an alarm on the first dead day is a delay of 0.
 The Markov-chain column is an independent computation of the CUSUM false-alarm probability (Brook and Evans chain with 400 cells), and the script asserts that each simulated share lies within four standard errors of it.
-The run lengths come from the same chain; the script checks each $\mathrm{ARL}_1$ against a separate simulation of 4,000 runs with the signal dead from day 0 (seed 16), again within four standard errors.
+The run lengths come from the same chain; the script checks each $\mathrm{ARL}_1$ against a separate simulation of 4,000 runs with the signal dead from day 0 (seed 16), again within four standard errors, and every chain run length against Siegmund's approximation $(e^{-2mb/\sigma^2} + 2mb/\sigma^2 - 1)/(2m^2/\sigma^2)$ with increment mean $m = k - \mu$ and $b = h + 1.166\sigma$, to within 1%.
+The chain also gives the median delay from the state distribution on the change day, which matches the simulated medians to within one day.
 
 | Rule | False-alarm share in 500 healthy days, simulated | Same, Markov chain | Median detection delay (days) | $\mathrm{ARL}_0$ (days) | $\mathrm{ARL}_1$ (days) |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -300,7 +302,7 @@ No rule detects a dead signal in less than a few weeks at this noise level, whic
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [drift_monitoring.py](code/drift_monitoring.py) prints and asserts every number in this note (as-of joins, PSI by hand and under the null, KS critical values and power against fixed and calibrated PSI thresholds, the unit-bug example, and the CUSUM study with its Markov-chain run lengths).
+- Code: [ml_10_drift_monitoring.py](code/ml_10_drift_monitoring.py) prints and asserts every number in this note (as-of joins, PSI by hand and under the null against the chi-square approximation, KS critical values and power against fixed and calibrated PSI thresholds with a noncentral chi-square check, the unit-bug example against population PSIs, and the CUSUM study with its Markov-chain run lengths and Siegmund's approximation).
 - Related: [System Design for Trading](../12-Quant-Development/06-System-Design-for-Trading.md), [Model Governance](../18-Pricing-and-Risk-Systems/15-Model-Governance.md), [Point-in-Time Data and Survivorship](../09-Alpha-Research-and-Portfolio/02-Point-in-Time-Data-and-Survivorship.md), [Online Learning and Linear Models at Scale](04-Online-Learning-and-Linear-Models-at-Scale.md).
 - The-Distinguished-Engineer: [Evals, Reliability and Observability](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/13-Agentic-AI/Agentic-AI-Interview-Prep/04-Evals-Reliability-Observability.md).
 
@@ -313,6 +315,7 @@ No rule detects a dead signal in less than a few weeks at this noise level, whic
 - E. S. Page (1954), Continuous Inspection Schemes, *Biometrika* 41(1-2), 100-115.
 - Gary Lorden (1971), Procedures for Reacting to a Change in Distribution, *Annals of Mathematical Statistics* 42(6); George V. Moustakides (1986), Optimal Stopping Times for Detecting Changes in Distributions, *Annals of Statistics* 14(4), 1379-1387.
 - D. Brook and D. A. Evans (1972), An Approach to the Probability Distribution of CUSUM Run Length, *Biometrika* 59(3).
+- David Siegmund, *Sequential Analysis: Tests and Confidence Intervals* (Springer 1985), for the run-length approximation used to check the chain.
 - N. Smirnov (1948), Table for Estimating the Goodness of Fit of Empirical Distributions, *Annals of Mathematical Statistics* 19(2), 279-281; Frank J. Massey Jr. (1951), The Distribution of the Maximum Deviation Between Two Sample Cumulative Step Functions, *Annals of Mathematical Statistics* 22(1), 125-128.
 - Bilal Yurdakul (2018), Statistical Properties of Population Stability Index, PhD dissertation, Western Michigan University; Johan du Pisanie, James Allison, Christian Budde and Jaco Visagie (2023), A Critical Review of Existing and New Population Stability Testing Procedures in Credit Risk Scoring, arXiv 2303.01227.
 - Board of Governors of the Federal Reserve System, FDIC and OCC, SR 26-2: Revised Guidance on Model Risk Management (17 April 2026), which supersedes SR 11-7: Guidance on Model Risk Management (4 April 2011).
