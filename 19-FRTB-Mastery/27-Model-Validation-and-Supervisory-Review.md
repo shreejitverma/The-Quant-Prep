@@ -42,11 +42,11 @@ sources: [Basel Framework MAR21 MAR30 MAR32 MAR33 MAR99 (versions effective 1 Ja
 
 ### FRTB-specific validation areas
 
-- Expected shortfall: the historical window and weighting, the liquidity-horizon cascade, the stress period search and the 75% explanatory power of the reduced risk factor set (notes 14 and 15).
-- Risk factor eligibility: evidence that real prices are real, the bucketing, and that the RFET count is per risk factor as modelled (note 16).
-- NMRF: that the stress scenario reaches the required severity and that the aggregation follows MAR33.17 (note 17).
-- PLA: that HPL, RTPL and APL definitions match MAR10.31 to MAR10.33 and MAR32.22 to MAR32.29, and that any RTPL data alignment meets MAR32.30 to MAR32.33 (note 19).
-- Default risk model: PD and LGD sources, the two-factor structure, the 99.9% one-year horizon and constant positions (note 18).
+- Expected shortfall: the historical window and weighting, the liquidity-horizon cascade, the stress period search and the 75% explanatory power of the reduced risk factor set (notes [14](14-IMA-Expected-Shortfall-and-Liquidity-Horizons.md) and [15](15-Stressed-Calibration-and-Reduced-Risk-Factor-Set.md)).
+- Risk factor eligibility: evidence that real prices are real, the bucketing, and that the RFET count is per risk factor as modelled ([note 16](16-Risk-Factor-Eligibility-Test-and-Modellability-Data.md)).
+- NMRF: that the stress scenario reaches the required severity and that the aggregation follows MAR33.17 ([note 17](17-NMRF-Stress-Scenario-Capital.md)).
+- PLA: that HPL, RTPL and APL definitions match MAR10.31 to MAR10.33 and MAR32.22 to MAR32.29, and that any RTPL data alignment meets MAR32.30 to MAR32.33 ([note 19](19-PLA-Test-in-Practice.md)).
+- Default risk model: PD and LGD sources, the two-factor structure, the 99.9% one-year horizon and constant positions ([note 18](18-IMA-Default-Risk-Charge-Model.md)).
 - Pricing models: the same models drive HPL, sensitivities and the ES revaluation, or the differences are measured; MAR30.10 requires the capital and internal models to share risk factors and valuation models.
 
 ### Statistical tests on exceptions
@@ -97,7 +97,7 @@ The SA has no model approval, but it is the fallback for failing desks, the benc
 Its inputs come from the bank's own pricing models used by the independent risk control unit (MAR21.17) within a CAP50 prudent valuation framework (MAR21.18), and an alternative formulation of a sensitivity is acceptable only if the bank shows it is very close to the prescribed one (FAQ1 to MAR21.16).
 A practical control set:
 
-- Sensitivity checks: bump against analytic or adjoint deltas with the gap explained by the convexity term (note 04), sign conventions, tenor mapping, and the same delta in the delta and curvature charges (FAQ1 to MAR21.5).
+- Sensitivity checks: bump against analytic or adjoint deltas with the gap explained by the convexity term ([note 04](04-Sensitivity-Definitions-and-CRIF.md)), sign conventions, tenor mapping, and the same delta in the delta and curvature charges (FAQ1 to MAR21.5).
 - Parameter checks: every table in the engine typed from MAR21 and tested (the section's engine tests do this, and found that the published GIRR, some CSR and equity correlation matrices are not positive semidefinite).
 - Challenger calculation: an independent re-implementation of the aggregation on a sample of buckets, run every reporting cycle.
 - Reconciliation: CRIF row counts and totals from source systems to the engine, and capital movements explained by position, market and parameter changes.
@@ -165,7 +165,7 @@ That is 29.5 per investigation over 31 banks; the report quotes an average of 29
 ## Pitfalls
 
 - Validation that re-runs the developer's tests: independence means a separate unit with its own challenge, not a signature on the same results (MAR30.8).
-- Relying on regulatory backtesting as validation: desk backtesting fails a model that understates volatility by 25% only 5.36% of the time (note 03).
+- Relying on regulatory backtesting as validation: desk backtesting fails a model that understates volatility by 25% only 5.36% of the time ([note 03](03-Trading-Desks-and-Model-Approval.md)).
 - Reporting only a KS uniformity result: it can pass a model with a badly understated tail.
 - Ignoring exception clustering because the count is acceptable.
 - Building hypothetical portfolios only from benchmarking exercises (guide, footnote 20), or from products the desk does not trade.

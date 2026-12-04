@@ -35,22 +35,22 @@ The market risk standard (MAR) of the consolidated Basel Framework has 15 chapte
 
 | Chapter | Title | What a practitioner uses it for | Notes here |
 | :--- | :--- | :--- | :--- |
-| RBC25 | Boundary between the banking book and the trading book | Which instruments are in scope, reclassification, internal risk transfers | 02 |
+| RBC25 | Boundary between the banking book and the trading book | Which instruments are in scope, reclassification, internal risk transfers | [02](02-Scope-Boundary-and-Internal-Risk-Transfers.md) |
 | MAR10 | Market risk terminology | Definitions: HPL, APL, RTPL, real price, standalone | this note |
-| MAR11 | Definitions and application of market risk | Scope, structural FX, choice of method, who must compute the SA | 02 |
-| MAR12 | Definition of trading desk | The unit of model approval | 03 |
-| MAR20 | SA: general provisions and structure | SA = SbM + DRC + RRAO, monthly reporting, correlation trading portfolio | 04, 28 |
-| MAR21 | SA: sensitivities-based method | Delta, vega, curvature, buckets, risk weights, correlations | 04 to 10 |
-| MAR22 | SA: default risk capital requirement | Jump-to-default, netting, hedge benefit ratio | 11 |
-| MAR23 | SA: residual risk add-on | Exotic and other residual risks | 12 |
-| MAR30 | IMA: general provisions | Approval, qualitative standards, validation, stress testing | 03, 27 |
-| MAR31 | IMA: model requirements | Risk factors, the risk factor eligibility test | 16 |
-| MAR32 | IMA: backtesting and PLA test | Bank-wide and desk backtesting, PLA zones | 19, 20 |
-| MAR33 | IMA: capital requirements calculation | ES, liquidity horizons, stress calibration, SES, DRC, aggregation | 14, 15, 17, 18, 21 |
-| MAR40 | Simplified standardised approach | The recalibrated Basel II method for small books | 13 |
-| MAR50 | Credit valuation adjustment framework | BA-CVA and SA-CVA, the other half of "market risk RWA" | 22 |
+| MAR11 | Definitions and application of market risk | Scope, structural FX, choice of method, who must compute the SA | [02](02-Scope-Boundary-and-Internal-Risk-Transfers.md) |
+| MAR12 | Definition of trading desk | The unit of model approval | [03](03-Trading-Desks-and-Model-Approval.md) |
+| MAR20 | SA: general provisions and structure | SA = SbM + DRC + RRAO, monthly reporting, correlation trading portfolio | [04](04-Sensitivity-Definitions-and-CRIF.md), [28](28-FRTB-Engine-Capstone.md) |
+| MAR21 | SA: sensitivities-based method | Delta, vega, curvature, buckets, risk weights, correlations | [04](04-Sensitivity-Definitions-and-CRIF.md), [05](05-GIRR-Delta-in-Full.md), [06](06-Credit-Spread-Risk-Non-Securitisation-and-Securitisation.md), [07](07-Equity-Commodity-and-FX-Delta-in-Full.md), [08](08-Vega-Risk-in-Depth.md), [09](09-Curvature-Risk-in-Depth.md), [10](10-SBM-Aggregation-Correlation-Scenarios-and-Allocation.md) |
+| MAR22 | SA: default risk capital requirement | Jump-to-default, netting, hedge benefit ratio | [11](11-Standardised-DRC-in-Full.md) |
+| MAR23 | SA: residual risk add-on | Exotic and other residual risks | [12](12-Residual-Risk-Add-On-in-Practice.md) |
+| MAR30 | IMA: general provisions | Approval, qualitative standards, validation, stress testing | [03](03-Trading-Desks-and-Model-Approval.md), [27](27-Model-Validation-and-Supervisory-Review.md) |
+| MAR31 | IMA: model requirements | Risk factors, the risk factor eligibility test | [16](16-Risk-Factor-Eligibility-Test-and-Modellability-Data.md) |
+| MAR32 | IMA: backtesting and PLA test | Bank-wide and desk backtesting, PLA zones | [19](19-PLA-Test-in-Practice.md), [20](20-Backtesting-and-the-Capital-Multiplier.md) |
+| MAR33 | IMA: capital requirements calculation | ES, liquidity horizons, stress calibration, SES, DRC, aggregation | [14](14-IMA-Expected-Shortfall-and-Liquidity-Horizons.md), [15](15-Stressed-Calibration-and-Reduced-Risk-Factor-Set.md), [17](17-NMRF-Stress-Scenario-Capital.md), [18](18-IMA-Default-Risk-Charge-Model.md), [21](21-IMA-Capital-Aggregation-and-SA-Floor.md) |
+| MAR40 | Simplified standardised approach | The recalibrated Basel II method for small books | [13](13-Simplified-Standardised-Approach.md) |
+| MAR50 | Credit valuation adjustment framework | BA-CVA and SA-CVA, the other half of "market risk RWA" | [22](22-FRTB-and-CVA-Interaction.md) |
 | MAR90 | Transitional arrangements | PLA Pillar 1 consequences from 1 January 2024 | this note |
-| MAR99 | Guidance on use of the IMA | Backtesting statistics, the zone boundaries, modellability examples | 16, 20 |
+| MAR99 | Guidance on use of the IMA | Backtesting statistics, the zone boundaries, modellability examples | [16](16-Risk-Factor-Eligibility-Test-and-Modellability-Data.md), [20](20-Backtesting-and-the-Capital-Multiplier.md) |
 
 MAR21 was last updated on 23 March 2026 and MAR30 and MAR40 on 5 July 2024; the other chapters carry a 2020 publication of the 2023 version (27 March, 5 June, or 8 July for MAR50).
 A team's daily reading list follows its job: a risk-methodology team lives in MAR21 to MAR23 and MAR33, model validation in MAR30 and MAR32, regulatory reporting in MAR20.2 and MAR33.44, and the trading book control function in RBC25 and MAR12.
@@ -67,7 +67,7 @@ $$
 \text{SbM} = \max_{s \in \{\text{medium}, \text{high}, \text{low}\}} \sum_{\text{risk class}} \left(\text{Delta}_s + \text{Vega}_s + \text{Curvature}_s\right) \qquad (\text{MAR21.7})
 $$
 
-Under the IMA the aggregate is (MAR33.41 to MAR33.45, and note 21):
+Under the IMA the aggregate is (MAR33.41 to MAR33.45, and [note 21](21-IMA-Capital-Aggregation-and-SA-Floor.md)):
 
 $$
 \text{IMA}_{G,A} = C_A + \text{DRC}, \qquad C_A = \max\left(\text{IMCC}_{t-1} + \text{SES}_{t-1},\ m_c \cdot \overline{\text{IMCC}} + \overline{\text{SES}}\right)
@@ -114,16 +114,16 @@ The changes from d352 to d457 that a practitioner sees every day:
 - The risk factor eligibility test was clarified, including the 24 observations with no 90-day period of fewer than four, or 100 observations (MAR31.13).
 - The capital estimate: the 2019 framework was expected to raise total market risk capital by a weighted average of about 22% over Basel 2.5, against about 40% for the 2016 version (BCBS press release, 14 January 2019).
 
-The 1,096 days between d352 and d457 and the 1,461 days between the first and the final go-live date (1 January 2019 to 1 January 2023) explain why many banks ran FRTB as reporting-only for years before capital became binding; note 23 has the jurisdictions.
+The 1,096 days between d352 and d457 and the 1,461 days between the first and the final go-live date (1 January 2019 to 1 January 2023) explain why many banks ran FRTB as reporting-only for years before capital became binding; [note 23](23-Global-Implementation-Status-2026.md) has the jurisdictions.
 
 ### How to read a MAR paragraph
 
 1. Cite at paragraph level, with sub-paragraph and footnote: MAR21.44, MAR22.12(4), footnote 3 to MAR21.8.
 2. Read the footnotes: several rules live there, such as the interpolation rule for tenors (footnote 3 to MAR21.8) and the two-stage default risk approval (footnote 1 to MAR32.19).
 3. Read the FAQs printed under the paragraph: the Basel Committee publishes them "to help promote consistent interpretation of the framework" (d503, 5 June 2020) and the consolidated framework shows them directly underneath the paragraphs they relate to.
-   An FAQ clarifies the text; when an FAQ and a later paragraph seem to differ, record both and the reading you apply (note 15 has the MAR33.5 FAQ against MAR33.7 on stress periods).
+   An FAQ clarifies the text; when an FAQ and a later paragraph seem to differ, record both and the reading you apply ([note 15](15-Stressed-Calibration-and-Reduced-Risk-Factor-Set.md) has the MAR33.5 FAQ against MAR33.7 on stress periods).
 4. Check the version: the Basel Framework keeps every chapter version with its effective date, and the national rule may follow an older or a newer text.
-5. Separate the Basel standard from the national rule: the EU's CRR3, the UK's PRA Rulebook and the US proposal number the same requirements differently and add their own choices (notes 02, 03 and 23).
+5. Separate the Basel standard from the national rule: the EU's CRR3, the UK's PRA Rulebook and the US proposal number the same requirements differently and add their own choices (notes [02](02-Scope-Boundary-and-Internal-Risk-Transfers.md), [03](03-Trading-Desks-and-Model-Approval.md) and [23](23-Global-Implementation-Status-2026.md)).
 6. Watch for formulas that differ from the words: MAR33.41 says "weighted average" but its formula uses plain averages, and MAR33.17 adds SES terms linearly; an engine must document which it implements.
 7. Watch for national discretions written into the text: the $\sqrt 2$ election (MAR21.44), zero sovereign DRC risk weights (MAR22.7), the dealer exception for capital instruments (MAR11.5).
 
@@ -163,14 +163,14 @@ The 1,096 days between d352 and d457 and the 1,461 days between the first and th
 
 | Block | Notes | Goal |
 | :--- | :--- | :--- |
-| Scope | 01 map, 02 boundary and IRTs, 03 desks and model approval | Know what is in scope and who decides the method |
-| Standardised approach | 04 sensitivities and CRIF, 05 GIRR, 06 CSR, 07 equity, commodity and FX, 08 vega, 09 curvature, 10 aggregation, 11 DRC, 12 RRAO, 13 simplified approach | Compute the SA by hand and by engine |
-| Internal models | 14 ES and liquidity horizons, 15 stressed calibration, 16 RFET, 17 NMRF, 18 IMA DRC, 19 PLA, 20 backtesting, 21 aggregation and SA floor | Compute IMA capital and keep desks eligible |
-| Interaction and practice | 22 CVA, 23 implementation status, 24 technology and vendors, 25 capital optimisation, 26 reporting and Pillar 3, 27 model validation | Run FRTB inside a bank |
-| Synthesis | 28 engine capstone, 29 problem set | Put it together |
+| Scope | 01 map (this note), [02 boundary and IRTs](02-Scope-Boundary-and-Internal-Risk-Transfers.md), [03 desks and model approval](03-Trading-Desks-and-Model-Approval.md) | Know what is in scope and who decides the method |
+| Standardised approach | [04 sensitivities and CRIF](04-Sensitivity-Definitions-and-CRIF.md), [05 GIRR](05-GIRR-Delta-in-Full.md), [06 CSR](06-Credit-Spread-Risk-Non-Securitisation-and-Securitisation.md), [07 equity commodity and FX](07-Equity-Commodity-and-FX-Delta-in-Full.md), [08 vega](08-Vega-Risk-in-Depth.md), [09 curvature](09-Curvature-Risk-in-Depth.md), [10 aggregation](10-SBM-Aggregation-Correlation-Scenarios-and-Allocation.md), [11 DRC](11-Standardised-DRC-in-Full.md), [12 RRAO](12-Residual-Risk-Add-On-in-Practice.md), [13 simplified approach](13-Simplified-Standardised-Approach.md) | Compute the SA by hand and by engine |
+| Internal models | [14 ES and liquidity horizons](14-IMA-Expected-Shortfall-and-Liquidity-Horizons.md), [15 stressed calibration](15-Stressed-Calibration-and-Reduced-Risk-Factor-Set.md), [16 RFET](16-Risk-Factor-Eligibility-Test-and-Modellability-Data.md), [17 NMRF](17-NMRF-Stress-Scenario-Capital.md), [18 IMA DRC](18-IMA-Default-Risk-Charge-Model.md), [19 PLA](19-PLA-Test-in-Practice.md), [20 backtesting](20-Backtesting-and-the-Capital-Multiplier.md), [21 aggregation and SA floor](21-IMA-Capital-Aggregation-and-SA-Floor.md) | Compute IMA capital and keep desks eligible |
+| Interaction and practice | [22 CVA](22-FRTB-and-CVA-Interaction.md), [23 implementation status](23-Global-Implementation-Status-2026.md), [24 technology and vendors](24-FRTB-Technology-Data-and-Vendors.md), [25 capital optimisation](25-Capital-Optimisation-and-Desk-Strategy.md), [26 reporting and Pillar 3](26-Regulatory-Reporting-and-Pillar-3-Disclosure.md), [27 model validation](27-Model-Validation-and-Supervisory-Review.md) | Run FRTB inside a bank |
+| Synthesis | [28 engine capstone](28-FRTB-Engine-Capstone.md), [29 problem set](29-FRTB-Problem-Set.md) | Put it together |
 
-Read 01 to 04 first, then either the SA block (risk methodology, regulatory reporting) or the IMA block (model development, validation), and finish with 27 and 28.
-Notes already written are linked in [the section README](README.md).
+Read 01 to [04](04-Sensitivity-Definitions-and-CRIF.md) first, then either the SA block (risk methodology, regulatory reporting) or the IMA block (model development, validation), and finish with [27](27-Model-Validation-and-Supervisory-Review.md), [28](28-FRTB-Engine-Capstone.md) and [29](29-FRTB-Problem-Set.md).
+The generated table in [the section README](README.md) lists every note with its tier, hours and card count.
 
 ## Worked examples
 
@@ -205,14 +205,14 @@ A hypothetical bank has 900,000,000 of credit RWA from its IRB models, 1,450,000
 - The floor binds and adds 113,290,283 of RWA.
 
 While the floor binds, one more unit of market risk RWA raises total RWA by 0.725, not 1: market risk capital efforts are worth less at a floor-bound bank, and an IMA bank's floor contribution is its SA number, not its model number.
-Ignore the transitional percentages of RBC90 here; note 23 has the dates by jurisdiction.
+Ignore the transitional percentages of RBC90 here; [note 23](23-Global-Implementation-Status-2026.md) has the dates by jurisdiction.
 
 ### Example 4: reading three paragraphs together
 
 Question: may an IMA bank leave a desk out of model scope because the SA is cheaper for it?
 MAR30.4(2)(b) says no: a bank "must not nominate trading desks to be out-of-scope for model approval due to capital requirements for a particular trading desk determined using the standardised approach being lower than those determined using the IMA".
 MAR30.4(2)(d) adds that a desk not nominated at approval is ineligible for at least one year, and MAR11.8 that the standalone SA of each eligible desk is computed anyway, so the supervisor can see the comparison.
-Note 03 shows how the ECB asks for that comparison in practice.
+[Note 03](03-Trading-Desks-and-Model-Approval.md) shows how the ECB asks for that comparison in practice.
 
 ## Pitfalls
 
@@ -221,7 +221,7 @@ Note 03 shows how the ECB asks for that comparison in practice.
 - Forgetting that CVA RWA is part of market risk RWA in RBC20.9 but is computed in MAR50 with its own rules, and that eligible CVA hedges leave the market risk calculation (RBC25.30).
 - Assuming an IMA bank skips the SA: it computes it monthly for all desks and per eligible desk standalone (MAR11.8, MAR20.2).
 - Reading 12.5 as a penalty: it is $1/8\%$, a unit conversion.
-- Treating the SA total as additive across desks: SbM and DRC diversify across desks, so the sum of desk-level SA numbers exceeds the bank-level SA (note 28 shows the gap).
+- Treating the SA total as additive across desks: SbM and DRC diversify across desks, so the sum of desk-level SA numbers exceeds the bank-level SA ([note 28](28-FRTB-Engine-Capstone.md) shows the gap).
 - Confusing the backtesting multiplier of MAR32.9 with the 12.5 RWA multiplier: the first scales IMCC inside $C_A$, the second converts capital to RWA.
 - Quoting the QIS impact figures as a forecast for a bank: they are sample-based weighted averages from the Committee's monitoring.
 

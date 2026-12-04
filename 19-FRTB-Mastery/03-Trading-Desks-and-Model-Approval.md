@@ -68,7 +68,7 @@ Desks with issuer default risk pass a two-stage approval: the market risk model 
 The qualitative standards a supervisor tests (MAR30.5 to MAR30.16):
 
 - An independent risk control unit designs and runs the risk management system, produces daily reports and reports to senior management (MAR30.6), and runs desk-level backtesting and PLA (MAR30.7).
-- A validation unit separate from model development validates all IMA models initially and at least annually (MAR30.8); note 27 covers it.
+- A validation unit separate from model development validates all IMA models initially and at least annually (MAR30.8); [note 27](27-Model-Validation-and-Supervisory-Review.md) covers it.
 - The board and senior management are actively involved and can enforce position reductions (MAR30.9).
 - The capital model and the internal risk model share their core design, valuation models and risk factor set, deviating only where regulation requires (MAR30.10).
 - Stress testing is reviewed monthly by senior management and feeds the capital assessment and limits (MAR30.11, MAR30.12, MAR30.19 to MAR30.23).
@@ -101,7 +101,7 @@ A 99% exception is also a 97.5% exception, so the pair is multinomial: each day 
 Summing the multinomial exactly, a correct model fails MAR32.19 with probability 1.936e-06, almost all of it from the 99% count; the 97.5% count adds at most 3.9e-13.
 If P&L is normal and the true volatility is $k$ times the model's, the daily exception probabilities become $1 - \Phi(z_{99}/k)$ and $1 - \Phi(z_{97.5}/k)$.
 Failure probability is 5.36% at $k = 1.25$, 75.0% at $k = 1.5$ and 50% at $k = 1.4193$, when the daily 99% exception rate is 0.0506.
-So desk backtesting removes grossly wrong models; detecting moderate mis-specification is the job of the PLA test, the bank-wide multiplier and internal validation tests such as Kupiec's (note 27).
+So desk backtesting removes grossly wrong models; detecting moderate mis-specification is the job of the PLA test, the bank-wide multiplier and internal validation tests such as Kupiec's ([note 27](27-Model-Validation-and-Supervisory-Review.md)).
 
 ### Jurisdictional differences
 
