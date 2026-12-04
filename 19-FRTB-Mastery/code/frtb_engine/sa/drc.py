@@ -112,6 +112,109 @@ def gross_jtd(position: DrcPosition) -> float:
     return max(raw, 0.0) if position.is_long else min(raw, 0.0)
 
 
+# ---------------------------------------------------------------------------
+# Instrument helpers: MAR22.14 Table 1 written out per instrument type
+# ---------------------------------------------------------------------------
+# Each helper returns a DrcPosition whose notional and P&L follow MAR22.11, MAR22.13 and MAR22.14, so that
+# gross_jtd() equals the loss (positive) or gain (negative) of the position if the obligor defaults with the
+# seniority LGD. `mtm` is always the signed value of the position to the bank.
+
+
+def bond_position(
+    desk: str, trade_id: str, obligor: str, bucket: str, rating: str, seniority: str, face: float, price: float, maturity_years: float
+) -> DrcPosition:
+    """A bond held long (face > 0) or short (face < 0); `price` is the clean price per unit of face (0.94 for 94%).
+
+    Notional is the face value and P&L = market value - notional (MAR22.11, MAR22.14(2)(a)).
+    """
+    market_value = face * price
+    return DrcPosition(desk, trade_id, obligor, bucket, rating, seniority, face, market_value - face, maturity_years)
+
+
+def cds_position(
+    desk: str,
+    trade_id: str,
+    obligor: str,
+    bucket: str,
+    rating: str,
+    seniority: str,
+    notional: float,
+    mtm: float,
+    maturity_years: float,
+    protection_sold: bool,
+) -> DrcPosition:
+    """A single-name CDS: selling protection is a long credit exposure, buying it a short one (MAR22.10).
+
+    The DRC notional is the CDS notional with the direction's sign (MAR22.14(2)(b)); the bond-equivalent market
+    value is notional + MtM, so P&L = MtM (MAR22.14 Table 1). `notional` is the unsigned contract notional.
+    """
+    if notional <= 0.0:
+        raise ValueError(f"trade {trade_id!r}: give the unsigned CDS notional; the direction comes from protection_sold")
+    signed = notional if protection_sold else -notional
+    return DrcPosition(desk, trade_id, obligor, bucket, rating, seniority, signed, mtm, maturity_years)
+
+
+def bond_option_position(
+    desk: str,
+    trade_id: str,
+    obligor: str,
+    bucket: str,
+    rating: str,
+    seniority: str,
+    kind: str,
+    bought: bool,
+    face: float,
+    strike_price: float,
+    premium: float,
+    maturity_years: float,
+) -> DrcPosition:
+    """An option on a bond (MAR22.10, MAR22.14(2)(b) and (c), Table 1).
+
+    kind          "PUT" or "CALL"; face is the unsigned face of the underlying bond; strike_price per unit of face;
+    premium       the unsigned market value of the option.
+    Sold put: long, notional = face, P&L = (strike amount - premium) - face.
+    Bought put: the mirror image, short, notional = -face, P&L = face - (strike amount - premium).
+    Bought call: long, notional zero, P&L = premium (default extinguishes the option's value).
+    Sold call: short, notional zero, P&L = -premium.
+    """
+    if face <= 0.0 or premium < 0.0:
+        raise ValueError(f"trade {trade_id!r}: face must be positive and the premium non-negative")
+    if kind == "PUT":
+        bond_equivalent_mv = strike_price * face - premium
+        if bought:
+            return DrcPosition(desk, trade_id, obligor, bucket, rating, seniority, -face, face - bond_equivalent_mv, maturity_years)
+        return DrcPosition(desk, trade_id, obligor, bucket, rating, seniority, face, bond_equivalent_mv - face, maturity_years)
+    if kind == "CALL":
+        if bought:
+            return DrcPosition(desk, trade_id, obligor, bucket, rating, seniority, 0.0, premium, maturity_years, direction="LONG")
+        return DrcPosition(desk, trade_id, obligor, bucket, rating, seniority, 0.0, -premium, maturity_years, direction="SHORT")
+    raise ValueError(f"trade {trade_id!r}: option kind must be PUT or CALL, got {kind!r}")
+
+
+def default_revaluation_position(
+    desk: str,
+    trade_id: str,
+    obligor: str,
+    bucket: str,
+    rating: str,
+    seniority: str,
+    value_now: float,
+    value_if_default: float,
+    maturity_years: float,
+) -> DrcPosition:
+    """JTD as a revaluation: value now minus value if the obligor defaults with zero recovery (FAQ1 to MAR22.5).
+
+    Used for instruments Table 1 does not list, such as equity options. The LGD is already inside the revaluation,
+    so it is set to 1 (MAR22.12(4) reasoning); a positive difference is a long exposure, a negative one a short.
+    """
+    loss = value_now - value_if_default
+    if loss == 0.0:
+        raise ValueError(f"trade {trade_id!r}: no default exposure")
+    return DrcPosition(
+        desk, trade_id, obligor, bucket, rating, seniority, 0.0, loss, maturity_years, direction="LONG" if loss > 0.0 else "SHORT", lgd=1.0
+    )
+
+
 def offset_by_seniority(longs: dict[int, float], shorts: dict[int, float]) -> tuple[float, float]:
     """Offset one obligor's scaled JTDs under MAR22.19(1) and return (net long, net short as a positive amount).
 

@@ -20,10 +20,22 @@ offset against each other; this implementation offsets zones 1 and 2, then 2 and
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 from . import params as P
+
+# Parameters added with the specific risk and option helpers (kept here so params.py stays as published by A1).
+# MAR40.6 Table 1: the residual-maturity schedule (6 months or less; over 6 to 24 months; over 24 months) used by the
+# A+ to BBB- government band and the qualifying category, and the flat charges of the other bands.
+SSA_SPECIFIC_BY_MATURITY = ((0.5, 0.0025), (2.0, 0.0100), (math.inf, 0.0160))
+SSA_SPECIFIC_GOVERNMENT = {"AAA_TO_AA-": 0.0, "BB+_TO_B-": 0.08, "BELOW_B-": 0.12, "UNRATED": 0.08}
+SSA_SPECIFIC_OTHER = {"BB+_TO_BB-": 0.08, "BELOW_BB-": 0.12, "UNRATED": 0.08}
+SSA_EQUITY_INDEX_ADDON = 0.02  # MAR40.47: net position in a diversified index contract
+SSA_VEGA_SHIFT = 0.25  # MAR40.80(3): proportional shift in volatility of +/- 25%
+# MAR40.76 footnote 32 and MAR40.80(1): charge per unit of underlying value for options.
+SSA_OPTION_CHARGE = {"equity": 0.16, "fx": 0.08, "commodity": 0.15}  # equity: 8% specific + 8% general (MAR40.76 example)
 
 
 def equity_capital(positions_by_market: Mapping[str, Sequence[float]]) -> float:
@@ -136,3 +148,73 @@ def simplified_capital(interest_rate: float = 0.0, equity: float = 0.0, commodit
     scaled = {name: P.SSA_SCALING[name] * value for name, value in unscaled.items()}
     capital = sum(scaled.values())
     return SsaResult(unscaled, scaled, capital, 12.5 * capital)  # MAR40.1
+
+
+# ---------------------------------------------------------------------------
+# Interest rate specific risk (MAR40.6 Table 1)
+# ---------------------------------------------------------------------------
+
+
+def specific_risk_weight(category: str, band: str = "", residual_maturity_years: float = 0.0) -> float:
+    """MAR40.6 Table 1: the specific risk charge as a fraction of the position's market value.
+
+    category  "GOVERNMENT", "QUALIFYING" or "OTHER"; band is "A+_TO_BBB-" or a key of SSA_SPECIFIC_GOVERNMENT
+    or SSA_SPECIFIC_OTHER (ignored for QUALIFYING). The A+ to BBB- government band and the qualifying
+    category use the residual-maturity schedule 0.25%, 1.00%, 1.60%. National discretions (MAR40.7, MAR40.8,
+    MAR40.13) are not applied.
+    """
+    if category == "QUALIFYING" or (category == "GOVERNMENT" and band == "A+_TO_BBB-"):
+        for upper, weight in SSA_SPECIFIC_BY_MATURITY:
+            if residual_maturity_years <= upper:
+                return weight
+    if category == "GOVERNMENT" and band in SSA_SPECIFIC_GOVERNMENT:
+        return SSA_SPECIFIC_GOVERNMENT[band]
+    if category == "OTHER" and band in SSA_SPECIFIC_OTHER:
+        return SSA_SPECIFIC_OTHER[band]
+    raise ValueError(f"unknown specific risk category or band: {category!r}, {band!r} (MAR40.6)")
+
+
+def interest_rate_specific_risk(positions: Iterable[tuple[float, float]]) -> float:
+    """Sum of |net position per issue| x its specific risk weight; `positions` holds (market value, weight) per issue (MAR40.5)."""
+    return sum(abs(value) * weight for value, weight in positions)
+
+
+def equity_index_addon(net_index_positions: Iterable[float]) -> float:
+    """MAR40.47: 2% of the net long or short position in each diversified index contract."""
+    return SSA_EQUITY_INDEX_ADDON * sum(abs(x) for x in net_index_positions)
+
+
+# ---------------------------------------------------------------------------
+# Options (MAR40.74 to MAR40.80)
+# ---------------------------------------------------------------------------
+
+
+def option_simplified_hedged(underlying_value: float, charge: float, in_the_money: float) -> float:
+    """MAR40.76 Table 11, long cash and long put (or short cash and long call): value x charge - ITM amount, floored at 0."""
+    return max(underlying_value * charge - max(in_the_money, 0.0), 0.0)
+
+
+def option_simplified_naked(underlying_value: float, charge: float, option_value: float) -> float:
+    """MAR40.76 Table 11, long call or long put: the lesser of value x charge and the option's market value."""
+    return min(underlying_value * charge, option_value)
+
+
+def gamma_impact(gamma: float, variation_of_underlying: float) -> float:
+    """MAR40.80(1): the Taylor term 1/2 x gamma x VU^2 for one option."""
+    return 0.5 * gamma * variation_of_underlying**2
+
+
+def delta_plus_gamma_vega(options_by_underlying: Mapping[str, Sequence[tuple[float, float, float]]]) -> tuple[float, float]:
+    """MAR40.80: gamma and vega capital of the delta-plus method.
+
+    `options_by_underlying` maps an underlying (as defined in MAR40.80(2)) to its options as
+    (gamma, VU, vega x implied volatility). Gamma: sum the gamma impacts per underlying and charge the absolute
+    value of each negative net. Vega: per underlying, |sum of vega x 25% of volatility|, summed over underlyings.
+    """
+    gamma_capital = 0.0
+    vega_capital = 0.0
+    for options in options_by_underlying.values():
+        net_gamma = sum(gamma_impact(g, vu) for g, vu, _ in options)
+        gamma_capital += -net_gamma if net_gamma < 0.0 else 0.0
+        vega_capital += abs(SSA_VEGA_SHIFT * sum(v for _, _, v in options))
+    return gamma_capital, vega_capital
