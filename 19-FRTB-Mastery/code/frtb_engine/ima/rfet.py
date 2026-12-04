@@ -21,7 +21,7 @@ the periods; this module encodes the Basel text only.
 from __future__ import annotations
 
 import bisect
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from enum import Enum
@@ -94,7 +94,7 @@ class RfetResult:
     observation_days: int  # distinct observation days in the previous 12 months
     observations_per_year: float  # distinct days per year over the calibration period
     min_obs_in_90_days: int  # fewest observations in any 90-day period inside the previous 12 months
-    passes_24_rule: bool  # MAR31.13(1)
+    passes_24_rule: bool  # MAR31.13(1); with a non-default min_obs_per_year, that count replaces 24
     passes_100_rule: bool  # MAR31.13(2)
 
     @property
@@ -108,6 +108,8 @@ def rfet(
     assessment: date,
     calibration_start: date | None = None,
     calibration_end: date | None = None,
+    *,
+    min_obs_per_year: int = RFET_MIN_OBS_PER_YEAR,
 ) -> RfetResult:
     """Run the RFET on real price observation dates (MAR31.13).
 
@@ -117,7 +119,14 @@ def rfet(
     observations arrive with a lag, which is why the two periods are separate arguments.
     Without them, the count uses the 365 days ending on the assessment date.
     The 90-day condition and the 100-observation alternative always use those 365 days.
+
+    `min_obs_per_year` is 24 in the Basel text.
+    It is a parameter only so that proposed national variants can be studied, such as the count of
+    16 for risk factors with a liquidity horizon above 20 days in the PRA's CP9/26 (June 2026);
+    the four-in-90-days condition and the 100-observation alternative are unchanged by it.
     """
+    if min_obs_per_year < 1:
+        raise ValueError("min_obs_per_year must be at least 1")
     trailing_start = assessment - timedelta(days=RFET_WINDOW_DAYS - 1)
     if calibration_start is None:
         calibration_start = trailing_start
@@ -140,7 +149,7 @@ def rfet(
         min_90 = min(min_90, count)
         start += timedelta(days=1)
 
-    passes_24 = per_year >= RFET_MIN_OBS_PER_YEAR and min_90 >= RFET_MIN_OBS_PER_90_DAYS
+    passes_24 = per_year >= min_obs_per_year and min_90 >= RFET_MIN_OBS_PER_90_DAYS
     passes_100 = len(trailing) >= RFET_ALT_MIN_OBS
     return RfetResult(len(trailing), per_year, min_90, passes_24, passes_100)
 
@@ -161,6 +170,36 @@ def regulatory_bucket(row: str, value: float) -> int:
     if value < 0.0 or (row == "D" and value >= 1.0):
         raise ValueError("value outside the bucket range")
     return bisect.bisect_right(RFET_BUCKET_EDGES[row], value)
+
+
+def bucket_index(edges: Sequence[float], value: float) -> int:
+    """1-based bucket number for ascending lower edges; buckets are left-closed and the last is open-ended."""
+    if len(edges) == 0 or any(b <= a for a, b in zip(edges, edges[1:], strict=False)):
+        raise ValueError("edges must be a non-empty strictly increasing sequence")
+    if value < edges[0]:
+        raise ValueError("value below the first bucket edge")
+    return bisect.bisect_right(list(edges), value)
+
+
+def rfet_by_edges(
+    edges: Sequence[float],
+    observations: Iterable[tuple[date, float]],
+    assessment: date,
+    *,
+    min_obs_per_year: int = RFET_MIN_OBS_PER_YEAR,
+) -> Mapping[int, RfetResult]:
+    """The RFET per bucket for any set of non-overlapping buckets given by their lower edges.
+
+    This is the counting step of both bucketing approaches of MAR31.16: pass a row of
+    `RFET_BUCKET_EDGES` for the regulatory approach, or the bank's own edges for the own bucketing
+    approach, under which each bucket must hold exactly one risk factor of the RTPL (MAR31.16(1)).
+    Each observation is counted in a single bucket (MAR31.18), and buckets with no observation are
+    reported as failures.
+    """
+    by_bucket: dict[int, list[date]] = {b: [] for b in range(1, len(edges) + 1)}
+    for day, value in observations:
+        by_bucket[bucket_index(edges, value)].append(day)
+    return {bucket: rfet(days, assessment, min_obs_per_year=min_obs_per_year) for bucket, days in by_bucket.items()}
 
 
 def rfet_by_bucket(row: str, observations: Iterable[tuple[date, float]], assessment: date) -> Mapping[int, RfetResult]:
