@@ -323,8 +323,7 @@ def section_fixed_vs_scaled() -> None:
     print("triple-barrier labels: brute-force path scan agrees on the first 20,000 events")
     # Holding period in bars: the touch step (1-based) for a horizontal touch, h for a vertical touch.
     hold = np.where(label != 0, np.minimum(first_up, first_dn) + 1, h)
-    # Path dependence: share of barrier touches whose 5-day return has the opposite sign (stopped out, then recovered,
-    # or the reverse); a fixed-horizon label would give these events the opposite label.
+    # Path dependence: a terminal sign label reverses these touches, while a thresholded terminal label may be zero.
     touched = label != 0
     check(
         "triple-barrier touches whose 5-day return has the opposite sign (%)",
@@ -520,7 +519,7 @@ def section_meta() -> None:
         pop_sharpe((p_true_g > 0.5).astype(float)),
         sharpe_se(oracle),
     )
-    # Scan thresholds 0.30 .. 0.895 in steps of 0.005 for the meta model and for the oracle filter.
+    # Exploratory scan on the same test events, not an out-of-sample estimate for a selected threshold.
     grid = np.round(np.arange(0.30, 0.90, 0.005), 3)
 
     def filt_sharpe(score: np.ndarray, thr: float) -> float:

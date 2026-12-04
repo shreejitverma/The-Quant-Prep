@@ -13,7 +13,7 @@ sources: [Goodfellow Bengio and Courville - Deep Learning (MIT Press 2016) ch 6 
 ## TL;DR
 
 - Backpropagation is the chain rule applied in reverse topological order: each layer passes back $\partial L/\partial(\text{its output})$ and multiplies by its local Jacobian; for a tanh unit the local factor is $1 - h^2$.
-- On low signal-to-noise data capacity is the enemy: a 1,000-unit network fitted without regularisation had train $R^2$ 0.363 and test $R^2$ $-0.539$ on data whose best attainable $R^2$ is about 0.05; weight decay, early stopping on a later block and seed ensembles are what make a net usable.
+- On low signal-to-noise data capacity is the enemy: a 1,000-unit network fitted without regularisation had train $R^2$ of about 0.363 and test $R^2$ of about $-0.539$ in the seeded example; weight decay, early stopping on a later block and seed ensembles are what make a net usable.
 - Vanilla RNN gradients multiply $T$ Jacobians and vanish (or explode); the LSTM cell state $c_t = f_t \odot c_{t-1} + i_t \odot g_t$ gives an additive path whose gradient is the product of forget gates, so memory lasts as long as $f_t$ stays near 1.
 - Attention computes $\mathrm{softmax}(QK^\top/\sqrt{d_k})V$; the $\sqrt{d_k}$ keeps logits at unit scale (unscaled dot products have standard deviation $\sqrt{d_k}$), and a causal mask is what stops a sequence model from reading the future.
 - In finance, deep models earn their keep where data is plentiful and structured (order books, text, very large cross-sections) and lose to shrunk linear models on small, noisy panels; evaluate them with walk-forward splits, report the spread across seeds and always against a linear baseline.
@@ -55,7 +55,7 @@ Always verify a hand-written backward pass with central differences, $(L(\theta 
 
 - Initialisation: weights with variance $1/\text{fan-in}$ (LeCun), $2/(\text{fan-in} + \text{fan-out})$ (Glorot and Bengio 2010, for tanh) or $2/\text{fan-in}$ (He et al. 2015, for ReLU) keep activations and gradients at a stable scale through depth.
 - Random rather than zero initialisation is required: if every hidden unit starts with the same weights, every unit receives the same gradient and they stay identical forever (the symmetry is never broken).
-- Optimiser: Adam (Kingma and Ba 2015) keeps running means of the gradient and its square ($\beta_1 = 0.9$, $\beta_2 = 0.999$ by default) and scales each coordinate's step; it is forgiving of poor scaling, and because each step is normalised, even a tiny gradient moves a weight by up to about the learning rate (on the first step, by exactly the learning rate, since the bias-corrected ratio is $g/|g|$ up to the small constant $\epsilon$).
+- Optimiser: Adam (Kingma and Ba 2015) keeps running means of the gradient and its square ($\beta_1 = 0.9$, $\beta_2 = 0.999$ by default) and scales each coordinate's step; the magnitude of the first step is the learning rate times $|g|/(|g|+\epsilon)$, so gradients large relative to $\epsilon$ move a coordinate by about the learning rate on that step.
 - Weight decay adds $\tfrac{\lambda}{2}\lVert W\rVert^2$, the network analogue of ridge.
 - Early stopping keeps the parameters at the epoch with the lowest validation loss; with a fixed learning rate, stopping early limits how far the weights travel from their small initial values, which acts like an L2 penalty (Goodfellow et al., section 7.8).
 - Dropout, batch or layer normalisation, and ensembling over seeds are the other standard tools; on financial data ensembling is usually the cheapest reliable gain.
@@ -66,7 +66,7 @@ With daily-return $R^2$ in the low single-digit percent at best, a network with 
 The decomposition in [ML Fundamentals and Generalization](01-ML-Fundamentals-and-Generalization.md) applies with full force: variance dominates, so capacity must be paid for with regularisation, and the validation block must come after the training block in time.
 Gu, Kelly and Xiu (2020) compared methods on monthly US stock returns (1957 to 2016; 94 stock characteristics, their interactions with eight macro variables and 74 industry dummies, 920 features in all) and found trees and neural networks the best, tracing the gains to nonlinear predictor interactions that linear models miss.
 Their Table 1 reports monthly out-of-sample $R^2$ of $-3.46\%$ for unregularised OLS on all 920 features, $0.11\%$ for elastic net and $0.16\%$ for a three-characteristic OLS, against $0.33\%$ for a one-hidden-layer network peaking at $0.40\%$ with three hidden layers; four and five layers did not improve on three ("shallow learning outperforms deeper learning").
-The same pattern appears in Example 2 below: unregularised capacity destroys value out of sample, and regularised nonlinear models gain over linear ones only through the interaction they can represent.
+Example 2 illustrates the same trade-off on synthetic data with a known interaction.
 
 ### Recurrent networks and vanishing gradients
 
@@ -94,7 +94,7 @@ $$
 
 - The input gate $i_t$ decides how much new content $g_t$ to write, the forget gate $f_t$ how much old memory to keep, the output gate $o_t$ how much memory to expose.
 - Along the cell path, $\partial c_t/\partial c_{t-1} = \mathrm{diag}(f_t)$ with no squashing, so the direct gradient from $c_T$ to $c_0$ is $\prod_t f_t$: memory survives as long as the network learns to hold $f_t$ near 1.
-- Initialising the forget-gate bias to 1 (Jozefowicz, Zaremba and Sutskever 2015) starts $f_t$ at $\sigma(1) = 0.7311$, which still forgets quickly over 50 steps; the network must learn larger values for long memory.
+- Initialising the forget-gate bias to 1 (Jozefowicz, Zaremba and Sutskever 2015) starts $f_t$ near $\sigma(1) = 0.7311$ when the other gate inputs are small, which still forgets quickly over 50 steps; the network must learn larger values for long memory.
 - Parameter count: four gates, each mapping $[x_t, h_{t-1}, 1]$ to $h$ units, so $4h(d + h + 1)$; for $d = 10$ inputs and $h = 32$ that is 5,504.
   PyTorch's `nn.LSTM` keeps two bias vectors per gate block ($b_{ih}$ and $b_{hh}$), so it reports $4h(d + h + 2) = 5{,}632$ for the same layer; the second bias is redundant.
 - The GRU (Cho et al. 2014) merges the input and forget gates and drops the separate cell, with three gate blocks instead of four.
@@ -164,7 +164,8 @@ For a 5-8-1 tanh MLP with weight decay, and for an LSTM unrolled over 12 steps, 
 ### Example 2: a weak nonlinear signal
 
 Ten standard normal features, target $y = 0.2x_1x_2 + 0.1x_3 + \varepsilon$ with unit noise, so the true function has population $R^2 = 0.05/1.05 = 0.0476$ and the best linear model only $0.01/1.05 = 0.0095$.
-Train on 3,000 rows, validate on the next 1,000, test on 20,000 (seed 42); $R^2$ is measured against a zero forecast.
+The dataset uses seed 42, with 3,000 training rows, 1,000 validation rows and 20,000 test rows.
+The MLP initialisation seeds are 100 through 104, and the table gives approximate, seed-dependent $R^2$ values against a zero forecast.
 
 | Model | Train $R^2$ | Test $R^2$ |
 | :--- | ---: | ---: |
@@ -177,10 +178,13 @@ Train on 3,000 rows, validate on the next 1,000, test on 20,000 (seed 42); $R^2$
 
 The unregularised wide network fits a third of the training variance and destroys value out of sample.
 Regularised, the same features beat the linear model.
-The best linear forecast in population is the oracle $0.1x_3$ (every $x_j$ is uncorrelated with $x_1x_2$), which scores 0.0100 on this test set (population value 0.0095, standard error about 0.0013; the true function's 0.0529 against its population 0.0476 has standard error about 0.0029); the ridge random-feature net, every MLP seed and the ensemble all score above that linear ceiling, so their extra $R^2$ comes from the $x_1x_2$ interaction.
+The best linear forecast in population is the oracle $0.1x_3$ (every $x_j$ is uncorrelated with $x_1x_2$), which scores about 0.0100 on this test set (population value 0.0095, standard error about 0.0013).
+The true function's sample score of about 0.0529 also varies around its population value of 0.0476, with standard error about 0.0029.
+The ridge random-feature net, each MLP run and the ensemble beat the linear oracle on these rows.
+The ensemble's advantage persists when test noise is integrated out, with a reduction in squared error more than four standard errors above zero over the sampled features.
 The five seeds of the small MLP range from about 0.0125 to 0.0221: the seed alone moves the result by a factor of about 1.8, which is why a single run proves little.
 Averaging the five seeds' forecasts gives about 0.027, more than any single seed.
-The random-feature net's output layer is a convex least-squares fit, so its numbers do not depend on the optimiser or the starting point; the normal equations and an orthogonal least-squares solve give the same test $R^2$ to $10^{-12}$.
+The random-feature net's output layer is a convex least-squares fit, so its numbers do not depend on the optimiser or the starting point; the normal equations and an orthogonal least-squares solve agree on test $R^2$ to within $10^{-10}$.
 
 ### Example 3: vanishing gradients, RNN against LSTM
 
@@ -266,7 +270,7 @@ The 193-parameter MLP in Example 2 already spreads across seeds by a factor of a
 > Input gate writes, forget gate keeps, output gate exposes; the forget gate came from Gers, Schmidhuber and Cummins (2000), not the 1997 paper.
 
 > [!question]- ml-nn-lstm-why-works | Why does the LSTM mitigate vanishing gradients?
-> The cell update is additive, so $\partial c_t/\partial c_{t-1} = \mathrm{diag}(f_t)$ with no squashing nonlinearity.
+> The cell update is additive, so the direct partial derivative at fixed $h_{t-1}$ is $\mathrm{diag}(f_t)$ with no squashing nonlinearity.
 > The direct gradient over $T$ steps is $\prod f_t$, which stays near 1 when the forget gates are near 1.
 
 > [!question]- ml-nn-forget-bias | Why initialise the LSTM forget-gate bias to 1, and is that enough for long memory?
@@ -290,11 +294,12 @@ The 193-parameter MLP in Example 2 already spreads across seeds by a factor of a
 > Cost is $O(T^2)$ in sequence length, no built-in notion of order (positional encodings are needed) and much more capacity to overfit.
 
 > [!question]- ml-nn-low-snr | You fit a wide unregularised network to daily returns and get a train $R^2$ of 36%. What now?
-> It is memorising noise; plausible daily $R^2$ is a few percent at most, and out of sample it will lose to a zero forecast (the note's example: test $R^2$ $-0.539$).
+> It may be fitting noise.
+> The note's seeded example scored about $-0.539$ against a zero forecast on held-out data.
 > Shrink the model, add weight decay and early stopping on a later block, ensemble seeds, and compare with a ridge baseline.
 
 > [!question]- ml-nn-seed-variance | Your network's test result changes a lot with the random seed. What do you report?
-> The distribution across seeds (mean and range), and use an ensemble of seeds in production.
+> Report the distribution across seeds and evaluate an ensemble on held-out data.
 > In the note's example five seeds ranged from about 0.0125 to 0.0221 test $R^2$ and their average forecast scored about 0.027.
 
 > [!question]- ml-nn-zero-init | Why not initialise every weight of a hidden layer to zero (or to the same value)?
@@ -315,7 +320,7 @@ The 193-parameter MLP in Example 2 already spreads across seeds by a factor of a
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [ml_05_sequence_models.py](code/ml_05_sequence_models.py) prints and asserts every computed number in this note (hand backprop, MLP and LSTM gradient checks, Adam's first step against its closed form, the low signal-to-noise study and its linear ceiling against population values, RNN and LSTM gradient decay with their controls, attention scaling against an independent simulation, the causal-mask test against a loop implementation, permutation equivariance and parameter counts); the Gu, Kelly and Xiu figures are quoted from their Table 1.
+- Code: [ml_05_sequence_models.py](code/ml_05_sequence_models.py) prints and asserts every computed number in this note (hand backprop, MLP and LSTM gradient checks, Adam's first step against its closed form, the low signal-to-noise study against its linear oracle and noise-integrated MSE, RNN and LSTM gradient decay with their controls, attention scaling against an independent simulation, the causal-mask test against a loop implementation, permutation equivariance and parameter counts); the Gu, Kelly and Xiu figures are quoted from their Table 1.
 - Code: [lstm_price_prediction.ipynb](code/lstm_price_prediction.ipynb) is a PyTorch LSTM on a noiseless sine wave; it shows the mechanics, not a realistic financial result (a deterministic periodic series is perfectly predictable).
 - Related: [Tree Ensembles and Gradient Boosting](03-Tree-Ensembles-and-Gradient-Boosting.md), [Time-Series Cross-Validation: Purging and Embargo](02-Time-Series-Cross-Validation-Purging-Embargo.md).
 - The-Distinguished-Engineer: [Perceptron](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/03-Data-Structures-Algorithms/01-Topics/Machine-Learning-Basics/Perceptron/README.md), [The Transformer From Scratch](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/13-Agentic-AI/Agentic_AI_Zero_to_Godhood/Volume_01_LLM_Foundations/Chapter_02_The_Transformer_From_Scratch.md).

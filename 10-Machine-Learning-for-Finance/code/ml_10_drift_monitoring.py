@@ -17,8 +17,8 @@ Backs 10-Machine-Learning-for-Finance/10-ML-Production-and-Monitoring.md.
 Independent routes: simulated PSI means and false-alarm rates against the chi-square approximation within four
 standard errors; the calibrated-PSI power against a noncentral chi-square; the unit-bug PSIs against population PSIs of
 the Gaussian prediction and feature distributions (delta-method standard errors); the CUSUM false-alarm shares, median
-delays and run lengths against the Brook and Evans Markov chain, and the chain's ARL0 and ARL1 against Siegmund's
-approximation and a separate simulation.
+delays and run lengths against the Brook and Evans Markov chain, and its run lengths against Gaussian integral
+equation quadrature and a separate simulation. Rolling-rule false alarms are checked by conditional sampling.
 
 Run: python 10-Machine-Learning-for-Finance/code/ml_10_drift_monitoring.py
 """
@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import math
 import os
+from statistics import NormalDist
 
 for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
     os.environ.setdefault(_var, "1")
@@ -160,6 +161,10 @@ def section_psi() -> None:
         within_4se(
             f"null PSI mean, n = m = {n}, vs chi-square approximation", float(sims.mean()), 9 * scale, float(sims.std() / math.sqrt(reps))
         )
+        shape = 9 / 2
+        log_density = (shape - 1) * math.log(q95 / 2) - q95 / 2 - math.lgamma(shape) - math.log(2 * scale)
+        quantile_se = math.sqrt(0.95 * 0.05 / reps) / math.exp(log_density)
+        within_4se(f"null PSI 95% quantile, n = m = {n}, vs chi-square", float(np.quantile(sims, 0.95)), q95 * scale, quantile_se)
         p_theory = 1 - chi2_cdf(0.1 / scale, 9)
         flag = float((sims > 0.1).mean())
         within_4se(
@@ -250,7 +255,7 @@ def section_ks() -> None:
     power = 1 - sum(
         math.exp(-nc / 2 + j * math.log(nc / 2) - math.lgamma(j + 1)) * chi2_cdf(psi_crit * n / 2, 9 + 2 * j) for j in range(200)
     )
-    print(f"noncentral chi-square power of the calibrated PSI test = {power:.3f}")
+    check("noncentral chi-square power of the calibrated PSI test", power, 0.954, 5e-4, ".3f")
     within_4se("calibrated PSI power vs noncentral chi-square", psi_cal_hits / reps, power, math.sqrt(power * (1 - power) / reps))
     within_4se(
         "KS false-alarm rate vs nominal 5% (asymptotic, so conservative)", ks_null / reps_null, 0.05, math.sqrt(0.05 * 0.95 / reps_null)
@@ -324,6 +329,39 @@ def cusum_chain(mu: float, sd: float, k: float, h: float, cells: int = 400) -> t
     return q, start
 
 
+def cusum_arl_integral(increment_mean: float, sd: float, h: float) -> float:
+    """Solve the Gaussian run-length integral equation by Gauss-Legendre quadrature, with a separate atom at zero."""
+    nodes, weights = np.polynomial.legendre.leggauss(80)
+    nodes = (nodes + 1) * h / 2
+    starts = np.r_[0.0, nodes]
+    z = (nodes - starts[:, None] - increment_mean) / sd
+    density_weights = np.exp(-0.5 * z**2) * (h / 2) * weights / (sd * math.sqrt(2 * math.pi))
+    reset = norm_cdf((-starts - increment_mean) / sd)
+    kernel = np.column_stack([reset, density_weights])
+    return float(np.linalg.solve(np.eye(starts.size) - kernel, np.ones(starts.size))[0])
+
+
+def rolling_false_alarm_reference(window: int, days: int, mu: float, sd: float) -> tuple[float, float]:
+    """Estimate the probability that at least one healthy window has negative mean by conditional sampling."""
+    rng = np.random.default_rng(17)
+    draws = 4000
+    n_windows = days - window + 1
+    normal = NormalDist()
+    marginal = normal.cdf(-mu * math.sqrt(window) / sd)
+    # Force a uniformly chosen window below zero, preserving the independent Gaussian residuals around its mean.
+    selected = rng.integers(n_windows, size=draws)[:, None] + np.arange(window)
+    rows = np.arange(draws)[:, None]
+    sample = rng.normal(mu, sd, size=(draws, days))
+    forced_mean = mu + sd / math.sqrt(window) * np.array([normal.inv_cdf(p) for p in marginal * rng.random(draws)])
+    sample[rows, selected] += (forced_mean - sample[rows, selected].mean(axis=1))[:, None]
+    sums = np.cumsum(np.pad(sample, ((0, 0), (1, 0))), axis=1)
+    hits = np.count_nonzero(sums[:, window:] < sums[:, :-window], axis=1)
+    assert np.all(hits >= 1)
+    # A path with K alarms is sampled K times as often as a path with one alarm.
+    weights = n_windows * marginal / hits
+    return float(weights.mean()), float(weights.std(ddof=1)) / math.sqrt(draws)
+
+
 def section_cusum_ic() -> None:
     # Backs: Worked example 6 and TL;DR; cards ml-prod-cusum, ml-prod-ic-noise, ml-prod-arl.
     print("\n== 5. Detecting a dead signal ==")
@@ -380,8 +418,7 @@ def section_cusum_ic() -> None:
         chain_false = 1.0 - float(alive.sum())
         se = math.sqrt(chain_false * (1 - chain_false) / paths)
         check(f"CUSUM h {h}: Markov-chain P(false alarm in 500 healthy days)", chain_false, exp_chain, 5e-4, ".3f")
-        print(f"CUSUM h {h}: simulation standard error = {se:.4f}")
-        assert abs(sim_false - chain_false) < 4 * se + 1e-4, f"simulation {sim_false} vs chain {chain_false}"
+        within_4se(f"CUSUM h {h}: false-alarm share vs chain", sim_false, chain_false, se)
         arl0 = float(start @ np.linalg.solve(np.eye(q0.shape[0]) - q0, np.ones(q0.shape[0])))
         q1, _ = cusum_chain(mu1, sd_ic, k, h)
         arl1 = float(start @ np.linalg.solve(np.eye(q1.shape[0]) - q1, np.ones(q1.shape[0])))
@@ -402,16 +439,14 @@ def section_cusum_ic() -> None:
         print(f"CUSUM h {h}: simulated ARL1 = {run.mean():.1f} (standard error {se_run:.2f})")
         assert abs(run.mean() - arl1) < 4 * se_run, f"simulated ARL1 {run.mean()} vs chain {arl1}"
         arls[h] = (arl0, arl1)
-        # Siegmund's approximation (Siegmund, Sequential Analysis, 1985) for a Gaussian CUSUM with increment mean m and sd s:
-        # ARL = (exp(-2 m b / s^2) + 2 m b / s^2 - 1) / (2 m^2 / s^2), b = h + 1.166 s.
+        # Cross-check the binned chain against direct quadrature of the continuous transition density.
         for tag, m_inc, arl in (("ARL0", k - mu0, arl0), ("ARL1", k - mu1, arl1)):
-            b = h + 1.166 * sd_ic
-            sieg = (math.exp(-2 * m_inc * b / sd_ic**2) + 2 * m_inc * b / sd_ic**2 - 1) / (2 * m_inc**2 / sd_ic**2)
-            print(f"CUSUM h {h}: {tag} chain {arl:.1f}, Siegmund {sieg:.1f}")
-            assert abs(arl / sieg - 1) < 0.01, f"{tag}: chain and Siegmund disagree by more than 1%"
+            integral = cusum_arl_integral(m_inc, sd_ic, h)
+            print(f"CUSUM h {h}: {tag} chain {arl:.1f}, Gaussian integral equation {integral:.1f}")
+            assert abs(arl / integral - 1) < 0.002, f"{tag}: chain and integral equation disagree"
         # Median delay from the chain: the state distribution at the change given no alarm, then the dead-signal chain.
         state = alive / alive.sum()
-        survive, day = 1.0, 0
+        day = 0
         while True:
             state = state @ q1
             if state.sum() <= 0.5:
@@ -420,7 +455,6 @@ def section_cusum_ic() -> None:
         chain_median = day
         print(f"CUSUM h {h}: chain median delay = {chain_median} days")
         assert abs(chain_median - float(np.median(delay))) <= 1, "simulated median delay vs chain"
-        del survive
     # Card ml-prod-arl and Worked example 6: raising h by 0.25 multiplies ARL0 by about 12 and adds about 10 days to ARL1.
     for h_lo, h_hi in [(0.5, 0.75), (0.75, 1.0)]:
         check(f"ARL0 ratio, h {h_hi} over h {h_lo}", arls[h_hi][0] / arls[h_lo][0], 12.0, 0.5, ".0f")
@@ -429,7 +463,12 @@ def section_cusum_ic() -> None:
         first = first_roll[w]
         false_roll = first < change
         delay_roll = first[first >= change] - change
-        check(f"rolling {w}-day mean IC < 0: share of paths with a false alarm", float(false_roll.mean()), exp_false, 5e-4, ".3f")
+        sim_false = float(false_roll.mean())
+        check(f"rolling {w}-day mean IC < 0: share of paths with a false alarm (seed 15)", sim_false, exp_false, 5e-4, ".3f")
+        reference, ref_se = rolling_false_alarm_reference(w, change, mu0, sd_ic)
+        se = math.sqrt(reference * (1 - reference) / paths + ref_se**2)
+        print(f"rolling {w}-day mean: {np.count_nonzero(false_roll)} observed false alarms, reference probability {reference:.3g}")
+        within_4se(f"rolling {w}-day false-alarm share vs conditional sampling", sim_false, reference, se)
         check(f"rolling {w}-day mean IC < 0: median detection delay (days)", float(np.median(delay_roll)), exp_delay, 0.0, "g")
 
 

@@ -412,10 +412,16 @@ def section_importance() -> None:
     ceilings = [0.25 / 1.5, 0.25 / (1.5 * 1.04), 0.25 / 1.5, 0.0, 0.0, 0.0]
     for j in range(6):
         single = Forest(x_tr[:, [j]], y_tr, seed=1)
-        sfi = r2(y_te, single.predict(x_te[:, [j]]))
+        prediction = single.predict(x_te[:, [j]])
+        sfi = r2(y_te, prediction)
         check(f"SFI (test R^2 of a forest on {NAMES[j]} alone)", sfi, exp_sfi[j], 5e-4, ".3f")
-        # The test R^2 standard error is about 0.013 at n = 3000, so 0.05 is a four-standard-error allowance.
-        assert sfi < ceilings[j] + 0.05, f"SFI of {NAMES[j]} above its population ceiling"
+        # Delta-method influence for 1 - MSE / Var(y), retaining the covariance on the shared test rows.
+        residual2 = (y_te - prediction) ** 2
+        centred2 = (y_te - y_te.mean()) ** 2
+        influence = ((1 - sfi) * centred2 - residual2) / centred2.mean()
+        se = float(influence.std(ddof=1)) / math.sqrt(y_te.size)
+        print(f"SFI of {NAMES[j]}: population ceiling {ceilings[j]:.4f}, test standard error {se:.4f}")
+        assert sfi < ceilings[j] + 4 * se, f"SFI of {NAMES[j]} above its population ceiling"
 
     # 3. Exact interventional Shapley values for the forest.
     print("\n== 3. Exact Shapley values for the forest ==")

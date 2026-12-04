@@ -202,7 +202,7 @@ def tracking_study(q: float, r: float) -> None:
         return float(err2.mean()), err2
 
     # Kalman filter with the true q and r; its posterior variance is E[error^2 | x] for this model.
-    b, pv = 0.0, 1.0
+    b, pv = 1.0, 0.0  # The model starts at the known beta of 1 before the first innovation.
     kal, kal_var = np.empty(n), np.empty(n)
     for t in range(n):
         pv += q
@@ -212,17 +212,17 @@ def tracking_study(q: float, r: float) -> None:
         kal[t], kal_var[t] = b, pv
 
     def ew_path(xs: list[float], ys: list[float], lam: float) -> tuple[np.ndarray, np.ndarray]:
-        """Scalar EW least squares (tiny prior 1e-6) and its conditional error variance given the regressors.
+        """Scalar unregularised EW least squares and its conditional error variance given the regressors.
 
         With weights w_j = lam^j x_{t-j}^2 / D_t, the error is -sum_i u_{t-i+1} S_i + sum_j lam^j x_{t-j} eps_{t-j} / D_t,
         S_i = sum_{j>=i} w_j. Writing T_i = D_t S_i, A_t = sum_{i>=1} T_i^2 obeys A_{t+1} = lam^2 (D_t^2 + A_t) and
         B_t = sum_j lam^(2j) x_{t-j}^2 obeys B_{t+1} = lam^2 B_t + x_{t+1}^2, so E[error^2 | x] = (q A_t + r B_t) / D_t^2.
         """
-        num, den, a_sum, b_sum = 0.0, 1e-6, 0.0, 0.0
+        num, den, a_sum, b_sum = 0.0, 0.0, 0.0, 0.0
         est, var = np.empty(n), np.empty(n)
         lam2 = lam * lam
         for t in range(n):
-            a_sum = lam2 * (den * den + a_sum) if t else 0.0
+            a_sum = lam2 * (den * den + a_sum)
             num = lam * num + xs[t] * ys[t]
             den = lam * den + xs[t] * xs[t]
             b_sum = lam2 * b_sum + xs[t] * xs[t]
@@ -270,11 +270,25 @@ def tracking_study(q: float, r: float) -> None:
     est1, var1 = ew_path(xl, yl, 1.0)
     m1, _ = mse(est1)
     approx("expanding OLS: MSE x 1e3 on this path", 1e3 * m1, 421.07, 2)
-    expected1 = float(var1[burn:].mean())
-    # Independent closed form for the local-level analogue: E[error_t^2] = q sum_{i=1}^{t-1} (1 - i/t)^2 + r / t.
+    tail_var = var1[burn:]
+    expected1 = float(tail_var.mean())
+    # For s <= t, Cov(error_s, error_t | x) = Var(error_s | x) D_s / D_t, with D_t = sum_{i<=t} x_i^2.
+    # For centred Gaussian errors, Cov(error_s^2, error_t^2 | x) is twice the squared error covariance.
+    den2 = (np.cumsum(x**2)[burn:]) ** 2
+    future_inverse_den2 = np.cumsum((1 / den2)[::-1])[::-1]
+    se1 = math.sqrt(2 * float(tail_var**2 @ (2 * den2 * future_inverse_den2 - 1))) / tail_var.size
+    simulated("expanding OLS: simulated MSE x 1e3 vs E[MSE | x] x 1e3", 1e3 * m1, 1e3 * expected1, 1e3 * se1)
+    # Gaussian x gives D_j / D_t ~ Beta(j/2, (t-j)/2), so E[(D_j/D_t)^2] = j(j+2)/(t(t+2)).
+    # Sum over j = 1 .. t-1 and add r E[1/D_t] = r/(t-2).
     t_idx = np.arange(burn + 1, n + 1, dtype=float)
-    closed = float(np.mean(q * (t_idx - 1) * (2 * t_idx - 1) / (6 * t_idx) + r / t_idx))
-    agree("expanding OLS: E[MSE | x] / local-level closed form", expected1 / closed, 1.0, 0.01)
+    closed = float(np.mean(q * (t_idx - 1) * (2 * t_idx + 5) / (6 * (t_idx + 2)) + r / (t_idx - 2)))
+    # For a random design, check the per-time marginal expectation and the conditional error using explicit weights.
+    den = np.cumsum(x**2)
+    drift = np.cumsum(np.r_[0.0, den[:-1] ** 2])
+    agree(
+        "expanding OLS: conditional MSE vs direct prefix weights", expected1, float(((q * drift + r * den) / den**2)[burn:].mean()), 1e-12
+    )
+    approx("expanding OLS: Gaussian-design unconditional MSE x 1e3", 1e3 * closed, 1033, 0)
     approx("expanding OLS: E[MSE | x] x 1e3", 1e3 * expected1, 1024, 0)
     approx("expanding OLS / RLS lambda 0.99, this path", m1 / sim[0.99], 40.1, 1)
     approx("expanding OLS / RLS lambda 0.99, expected given x", expected1 / expd[0.99], 102, 0)
@@ -342,6 +356,16 @@ def lms_examples() -> None:
     approx("mean-square bound, variances 1 and 100", bound_fw, 0.00666, 5)
     approx("conservative bound 2 / (3 tr R)", 2 / (3 * eig.sum()), 0.0066, 4)
     assert radius(2 / (3 * eig.sum())) < 1 < radius(0.01)
+    scalar_eig = np.array([1.0])
+    endpoint = Fraction(2, 3)
+    multiplier = 1 - 2 * endpoint + 3 * endpoint**2
+    exact("one-feature LMS: second-moment multiplier at eta = 2/3", multiplier, 1)
+    agree(
+        "one-feature LMS: endpoint multiplier vs Gaussian quadrature",
+        float(multiplier),
+        float(ms_matrix(float(endpoint), scalar_eig)[0, 0]),
+        1e-12,
+    )
     approx("second-moment growth factor at eta 0.01", radius(0.01), 2.00, 2)
     for eta, variances, contr_q, steps_q in [(0.005, (1.0, 100.0), (0.995, 0.5), 1379), (0.25, (1.0, 1.0), (0.75, 0.75), 25)]:
         contr = 1 - eta * np.array(variances)

@@ -53,7 +53,7 @@ MDI (often called Gini importance) credits that decrease to the split feature, s
 
 ### MDA: permutation importance
 
-Fit once, then for each feature $j$ shuffle column $j$ in the test data and record the drop in the test score (Breiman 2001):
+Fit once, then for each feature $j$ shuffle column $j$ in the test data and record the drop in the test score (Breiman 2001 uses out-of-bag rows):
 
 $$
 \mathrm{MDA}_j = S(f, X_{\text{test}}) - S(f, X_{\text{test}}^{(\pi_j)}).
@@ -86,9 +86,9 @@ the average marginal contribution of $i$ over all orders in which features can b
 It is the only attribution satisfying efficiency ($\sum_i\phi_i = v(N) - v(\varnothing)$), symmetry, dummy (a feature that never changes $v$ gets 0) and additivity.
 Lundberg and Lee (2017) showed that SHAP values are the unique additive feature attribution with local accuracy, missingness and consistency, and gave KernelSHAP (a weighted regression estimator) and Linear SHAP; Lundberg et al. (2020) gave TreeSHAP, which computes them exactly for tree ensembles in polynomial time.
 
-- Interventional (marginal) SHAP sets $v(S) = E_{X_{\bar S}}[f(x_S, X_{\bar S})]$, averaging the missing features over a background sample as if independent; it explains the model, and gives zero to features the model never uses.
+- Interventional (marginal) SHAP sets $v(S) = E_{X_{\bar S}}[f(x_S, X_{\bar S})]$, averaging the missing features jointly over background rows, independently of the fixed values; it explains the model, and gives zero to features the model never uses.
 - Observational (conditional) SHAP uses $E[f(X) \mid X_S = x_S]$; it explains the data-generating relationship, and can credit a feature the model never uses because it is correlated with one it does (Janzing, Minorics and Bloebaum 2020 argue for the interventional version).
-- For $f(x) = w^\top x + b$, interventional SHAP is exactly $\phi_i = w_i(x_i - E[x_i])$, because $f$ is linear and the background average enters only through $E[x_i]$; this holds with correlated features, while conditional SHAP equals it only when the features are independent.
+- For $f(x) = w^\top x + b$, interventional SHAP is exactly $\phi_i = w_i(x_i - E[x_i])$, because $f$ is linear and the background average enters only through $E[x_i]$; this holds with correlated features, and conditional SHAP agrees when the features are independent.
 - Sign convention: $\phi_i > 0$ means feature $i$ pushed this prediction above the base value $v(\varnothing) = E[f(X)]$, $\phi_i < 0$ below it.
 - Global importance is usually summarised as mean $|\phi_i|$ over many points; SHAP's advantage over permutation is the per-prediction view: why this name, on this day, got this forecast.
 
@@ -127,7 +127,8 @@ For a linear model, enumerating all coalitions with a 40-row background whose fe
 ### Example 2: the substitution effect
 
 Simulate $y = 0.5x_1 + 0.5x_3 + \varepsilon$ with $x_1$, $x_3$ and $\varepsilon$ independent standard normal, $x_2 = x_1 + 0.2\,\text{noise}$ (correlation about 0.981), continuous noise features $x_4$ (standard normal) and $x_6$ (uniform on $[0, 1]$), and binary noise $x_5$; the true $R^2$ is $0.5/1.5 = 0.333$.
-Train on 3,000 rows and test on 3,000 (seed 42); the forest's test $R^2$ is about 0.319, against 0.335 for the true conditional mean on the same test rows (population 0.333, standard error about 0.014).
+Train on 3,000 rows and test on 3,000 (seed 42).
+The table reports approximate scores for this seeded fit, and the forest's test $R^2$ is about 0.319, against 0.335 for the true conditional mean on the same test rows (population 0.333, standard error about 0.014).
 $x_1$ (with its copy $x_2$) and $x_3$ carry equal information by construction.
 
 | Feature | MDI | MDA (test $R^2$ drop) | Drop-column | SFI (test $R^2$ alone) | Mean $\lvert\text{SHAP}\rvert$ |
@@ -140,11 +141,12 @@ $x_1$ (with its copy $x_2$) and $x_3$ carry equal information by construction.
 | $x_6$ (noise) | 0.031 | 0.000 | 0.002 | -0.017 | 0.015 |
 
 - MDI splits the credit: $x_1$ and $x_2$ get 0.277 and 0.202, each well below $x_3$'s 0.458, though together they get 0.479.
-- MDA understates both: 0.121 and 0.051 against 0.312 for $x_3$; permuting the pair together with one shared permutation gives about 0.323, in line with $x_3$, while shuffling the two columns independently (Lopez de Prado's clustered MDA) gives about 0.234.
+- Individual MDA scores are smaller for the substitutes: 0.121 and 0.051 against 0.312 for $x_3$; permuting the pair together with one shared permutation gives about 0.323, in line with $x_3$, while shuffling the two columns independently (Lopez de Prado's clustered MDA) gives about 0.234.
 - Drop-column refits say neither is needed (about 0.005 each) because the other covers; dropping the pair costs about 0.161, again in line with $x_3$'s 0.165.
 - SFI has no substitution effect: $x_1$, $x_2$ and $x_3$ each score about 0.146 to 0.150 alone.
-- SHAP splits the credit like MDI: 0.233 and 0.141, while the mean absolute sum of the pair's SHAP values is about 0.372.
-- Continuous noise ($x_4$, $x_6$) gets MDI of about 0.028 and 0.031 against 0.004 for binary noise, while every out-of-sample measure gives all three noise features about zero.
+- SHAP attributes importance to both substitutes.
+Their mean absolute SHAP values are about 0.233 and 0.141, and the mean over rows of the absolute value of their summed contributions is about 0.372.
+- Continuous noise ($x_4$, $x_6$) gets MDI of about 0.028 and 0.031 against 0.004 for binary noise, while their out-of-sample scores are small and their SFI scores are negative on this test set.
 - Control (one change: delete $x_2$, same data and forest seed): $x_1$'s MDI rises from 0.277 to about 0.438 (against 0.480 for $x_3$) and its MDA from 0.121 to about 0.293 (against 0.323 for $x_3$), so the dilution in the table is caused by the copy.
 
 The exact Shapley values come from enumerating all 64 coalitions for 100 test points with a 50-row background; their sum matches $f(x) - E[f]$ to $10^{-10}$.

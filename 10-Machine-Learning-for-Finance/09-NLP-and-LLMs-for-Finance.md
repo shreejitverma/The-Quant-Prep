@@ -15,7 +15,7 @@ sources: [Loughran and McDonald (2011) - When Is a Liability Not a Liability? Te
 - Text becomes a signal in four steps: get documents with true availability timestamps, turn them into numbers (dictionary counts, tf-idf, embeddings or LLM outputs), aggregate per asset and time with decay and novelty, and test like any other signal (IC, decay, costs, purged validation).
 - Dictionaries must be domain-specific: in 10-Ks from 1994 to 2008, Loughran and McDonald (2011) found that almost three-fourths (73.8%) of the negative word counts under the Harvard dictionary come from words that are typically not negative in financial contexts (tax, cost, capital, board, liability, foreign, vice), and built finance word lists that are now standard.
 - Bag-of-words similarity measures topic, not direction: "guidance raised on strong demand" and "guidance cut on weak demand" are closer in tf-idf space than two positive stories about different topics, so sentiment needs a model of polarity, not just overlap.
-- Embeddings and LLMs read context and negation, but they bring new leakage: a model pre-trained on text up to its cutoff knows how the story ended, so backtests over that period are contaminated; pin model versions, test on post-cutoff data and anonymise entities.
+- Embeddings and LLMs read context and negation, but they bring new leakage: a model pre-trained on text published after a backtest date may have seen the outcome; pin model versions, test on post-cutoff data and anonymise entities.
 - Timestamps are the first thing to audit in any text backtest: aligning news by date instead of by publication time puts the announcement jump inside the backtest; in the note's simulation that inflates the IC from about 0.046 to 0.457.
 
 ## Learning objectives
@@ -50,7 +50,7 @@ Tetlock (2007) showed that media pessimism in a Wall Street Journal market colum
   Variants use $1 + \log \mathrm{tf}$ instead of the raw count and base-10 logs (Jurafsky and Martin, chapter 11); the log base multiplies every idf by the same constant, so it never changes a cosine, while the tf scaling does.
 - Supervised word weights: learn which words predict returns, as in the sentiment-scoring model of Ke, Kelly and Xiu (2019), instead of trusting a list; this needs strict out-of-sample discipline because the vocabulary is huge.
 - Embeddings: dense vectors from word2vec (Mikolov et al. 2013) or transformer encoders such as BERT (Devlin et al. 2019) and finance-tuned variants such as FinBERT (Araci 2019, and a separate model of the same name by Huang, Wang and Yang 2023, which beat the Loughran-McDonald dictionary on hand-labelled analyst-report sentences); documents are pooled token vectors or a dedicated sentence embedding, and a small supervised head maps them to sentiment or returns.
-- Generative LLMs: prompt for a label, score or structured extraction (guidance numbers, risk factors, who said what); Lopez-Lira and Tang (2023) map ChatGPT's YES, UNKNOWN and NO answers on whether a headline is good for the stock to scores 1, 0 and -1 and find that the scores predict subsequent daily returns, on headlines from October 2021 to December 2022, chosen to start after the model's September 2021 training cutoff (the 2023 versions of the paper; later revisions extend the sample); BloombergGPT (Wu et al. 2023) is a large language model trained on a mix of financial and general text.
+- Generative LLMs: prompt for a label, score or structured extraction (guidance numbers, risk factors, who said what); Lopez-Lira and Tang (2023) map ChatGPT's YES, UNKNOWN and NO answers on whether a headline is good for the stock to scores 1, 0 and -1 and find that the scores predict subsequent daily returns, on headlines from October 2021 to December 2022, chosen to start after the model's September 2021 training cutoff (April 2023 version, section 2); BloombergGPT (Wu et al. 2023) is a large language model trained on a mix of financial and general text.
 
 ### Similarity: what cosine does and does not measure
 
@@ -75,7 +75,8 @@ Trained embeddings are not isotropic: Ethayarajh (2019) found contextual represe
 - Timestamps: date-only joins treat a story published at 14:00 as known at the previous close; vendor timestamps may record the last update, not first publication.
 - Revisions: articles and filings get corrected; a database that stores only the final text leaks the correction.
 - Fitting on the full sample: vocabulary, idf weights, topic models and embedding fine-tuning must be fitted on training data only, or the representation encodes test-period language.
-- Pre-training look-ahead: an LLM trained on text up to its cutoff has read about outcomes after any backtest date before the cutoff; it may "predict" by recognising the company and remembering what happened.
+- Pre-training look-ahead: an LLM may have read about outcomes after a backtest date if the date precedes its training cutoff.
+  It may "predict" by recognising the company and remembering what happened.
   Glasserman and Lin (2023) assess this by trading on GPT sentiment from original and anonymised headlines.
   In sample the anonymised headlines did better, which they attribute to a distraction effect (general knowledge of a company interfering with reading the headline's sentiment) outweighing look-ahead bias, strongest for large firms; out of sample, look-ahead bias is not a concern but distraction can remain.
 - Model drift: hosted LLMs are updated, so the same prompt can return different answers next month; a backtest is reproducible only with a pinned model version and stored outputs.
@@ -108,8 +109,8 @@ The word lists in Example 1 are toy lists for illustration, not the published di
 ### Example 1: dictionary tone and the "liability" problem
 
 Sentence (17 words): "Revenue growth exceeded guidance and margins improved, while the tax liability rose and one impairment was recorded."
-With a finance list, the positives are growth, exceeded and improved and the only negative is impairment: tone $(3 - 1)/(3 + 1) = 0.50$ and negative share $1/17 = 0.059$.
-A general-purpose list that also flags tax and liability counts three negatives: tone $(3 - 3)/6 = 0.00$ and negative share $3/17 = 0.176$.
+With a toy finance list, the positives are growth, exceeded and improved and the only negative is impairment: tone $(3 - 1)/(3 + 1) = 0.50$ and negative share $1/17 = 0.059$.
+A toy general-purpose list that also flags tax and liability counts three negatives: tone $(3 - 3)/6 = 0.00$ and negative share $3/17 = 0.176$.
 A good quarter reads as neutral because of two ordinary accounting words, the misclassification Loughran and McDonald document.
 
 ### Example 2: tf-idf and why similarity is not sentiment
@@ -146,7 +147,8 @@ The recent negative story dominates the older positive one.
 ### Example 7: timestamp leakage
 
 Simulate 20,000 news items (seed 11): sentiment $s \sim N(0, 1)$ moves the price by $1\% \times s$ at publication during the trading day and adds a drift of $0.1\% \times s$ over the next day, with 2% daily noise.
-The only difference between the two backtests is when the position is assumed to be taken.
+The two rows use different daily return windows, with separate draws of daily noise.
+A paired control uses the same noise draws for both windows and still finds lower IC and Sharpe when only the post-news drift is available.
 
 Pooling items, the IC is the correlation of $s$ with $as + \sigma\varepsilon$, which is $a/\sqrt{a^2 + \sigma^2}$ with $a$ the move per unit sentiment and $\sigma = 2\%$.
 The P&L of a position of size $s$ is $s(as + \sigma\varepsilon)$, with mean $a$ and variance $2a^2 + \sigma^2$ (since $\mathrm{Var}(s^2) = 2$); the Sharpe column scales that per-item ratio by $\sqrt{252}$, treating each item as one day's P&L.
@@ -156,9 +158,9 @@ The P&L of a position of size $s$ is $s(as + \sigma\varepsilon)$, with mean $a$ 
 | Date-level join: enter at the prior close | 0.447 | 0.457 | 6.5 | 6.6 |
 | Publication time: enter after the story | 0.050 | 0.046 | 0.8 | 0.7 |
 
-Simulated and theoretical values differ by sampling error.
+The table reports approximate simulated values for seed 11.
 The P&L $s(as + \sigma\varepsilon)$ is skewed and fat-tailed, so the standard error of the annualised Sharpe estimate comes from the delta method with the sample skewness and kurtosis: about 0.09 for the date-level row and 0.11 for the publication-time row (the normal-theory $\sqrt{252/20{,}000} = 0.11$ fits only the second).
-The standard error of an IC estimate is about $(1 - \mathrm{IC}^2)/\sqrt{20{,}000}$, 0.006 and 0.007 for the two rows; every simulated value is within two standard errors of its theory.
+The standard error of an IC estimate is about $(1 - \mathrm{IC}^2)/\sqrt{20{,}000}$, 0.006 and 0.007 for the two rows; every simulated value is within four standard errors of its theory.
 
 The date-level join earns the announcement jump that no one could trade; the honest signal keeps only the post-news drift.
 A text backtest with a Sharpe ratio like the first row is a timestamp bug until proved otherwise.
@@ -207,7 +209,7 @@ A text backtest with a Sharpe ratio like the first row is a timestamp bug until 
 > In the note's simulation moving to publication-time alignment cut the IC from about 0.457 to 0.046 and the Sharpe from 6.6 to 0.7.
 
 > [!question]- ml-nlp-pretraining-lookahead | Why is backtesting a pre-trained LLM's sentiment over 2015-2020 problematic?
-> If its training data runs past 2020, the model has read what happened after each date and may recognise companies and outcomes.
+> If its training data runs past 2020, the model may have seen later news about the same companies and outcomes.
 > Test only after the training cutoff, use anonymised prompts as a control (Glasserman and Lin 2023), or use a model with a known earlier cutoff.
 
 > [!question]- ml-nlp-vocab-leak | You fit the tf-idf vocabulary on all documents, then split into train and test by date. Problem?
@@ -261,7 +263,7 @@ A text backtest with a Sharpe ratio like the first row is a timestamp bug until 
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [ml_09_text_signals.py](code/ml_09_text_signals.py) prints and asserts every number in this note (dictionary tone against hand counts, tf-idf checked against hand-derived closed forms and for log-base invariance, filing similarity with raw and sublinear tf, Jaccard deduplication, the random-embedding null against its exact distribution, decayed aggregation and the timestamp-leakage experiment against its closed-form IC and Sharpe, within two standard errors).
+- Code: [ml_09_text_signals.py](code/ml_09_text_signals.py) prints and asserts every number in this note (dictionary tone against hand counts, tf-idf checked against hand-derived closed forms and for log-base invariance, filing similarity with raw and sublinear tf, Jaccard deduplication, the random-embedding null against its exact distribution, decayed aggregation and the timestamp-leakage experiment against its closed-form IC and Sharpe, within four standard errors).
 - Related: [Alternative Data and Feature Engineering](../09-Alpha-Research-and-Portfolio/14-Alternative-Data-and-Feature-Engineering.md), [Point-in-Time Data and Survivorship](../09-Alpha-Research-and-Portfolio/02-Point-in-Time-Data-and-Survivorship.md), [Neural Networks and Sequence Models](05-Neural-Networks-and-Sequence-Models.md).
 - The-Distinguished-Engineer: [Embeddings](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/13-Agentic-AI/Agentic_AI_Zero_to_Godhood/Volume_02_Working_With_LLMs/Chapter_05_Embeddings.md), [RAG and Knowledge Systems](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/13-Agentic-AI/Agentic-AI-Interview-Prep/03-RAG-and-Knowledge-Systems.md).
 
@@ -277,5 +279,5 @@ A text backtest with a Sharpe ratio like the first row is a timestamp bug until 
 - Allen Huang, Hui Wang and Yi Yang (2023), FinBERT: A Large Language Model for Extracting Information from Financial Text, *Contemporary Accounting Research* 40(2).
 - Kawin Ethayarajh (2019), How Contextual are Contextualized Word Representations? Comparing the Geometry of BERT, ELMo, and GPT-2 Embeddings, EMNLP-IJCNLP.
 - Wu et al. (2023), BloombergGPT: A Large Language Model for Finance, arXiv 2303.17564.
-- Alejandro Lopez-Lira and Yuehua Tang (2023), Can ChatGPT Forecast Stock Price Movements? Return Predictability and Large Language Models, SSRN working paper.
+- Alejandro Lopez-Lira and Yuehua Tang (2023), Can ChatGPT Forecast Stock Price Movements? Return Predictability and Large Language Models, [April 2023 version](https://arxiv.org/abs/2304.07619v1).
 - Paul Glasserman and Caden Lin (2023), Assessing Look-Ahead Bias in Stock Return Predictions Generated by GPT Sentiment Analysis, arXiv 2309.17322.

@@ -15,7 +15,7 @@ sources: [Kleppmann - Designing Data-Intensive Applications (O'Reilly 2017) ch 1
 - Training-serving skew is a classic production ML bug: compute every feature with one definition and one code path, join with as-of semantics on availability time, and test parity by replaying live inputs through the training pipeline.
 - Monitor in layers: data quality (schema, nulls, staleness, counts), input and prediction drift (PSI, KS), realised performance (IC, hit rate, P&L against expectation) and system health (latency, errors); performance is the only layer that proves the model works, and it arrives with a lag.
 - PSI thresholds must be calibrated to sample size: with no drift and 10 bins its mean is about $9(1/n + 1/m)$, so the usual 0.1 alarm fires 35.7% of the time at $n = m = 200$ and never notices a 0.1 sd mean shift at $n = m = 5000$, which a KS test catches 99% of the time and a PSI threshold calibrated to the sample size 95% of the time: the fixed threshold is the problem, not PSI.
-- Dead signals are slow to detect: when daily IC over 200 names falls from 0.05 to 0, a CUSUM with a 2.9% chance of a false alarm in 500 healthy days needed a median 24 days and a 60-day rolling-mean rule 59 days; tune any rule by simulating false alarms against delay, and cap capital on new or weakening models.
+- Dead signals are slow to detect: when daily IC over 200 names falls from 0.05 to 0, a CUSUM with a 2.9% chance of a false alarm in 500 healthy days had a median delay of about 24 days versus about 59 days for a 60-day rolling mean (seed 15); tune any rule by simulating false alarms against delay, and cap capital on new or weakening models.
 - Every deployment needs a way back: versioned data, code, config and model artifacts, shadow or canary runs against the champion, capital limits on new models, and an automatic fallback to the last known good model or to flat.
 
 ## Learning objectives
@@ -63,7 +63,7 @@ Then a bad day can be replayed, and a rollback is a configuration change, not a 
 | Performance | Realised IC, hit rate, P&L against forecast, by bucket | CUSUM or rolling tests | Days to weeks |
 | System | Latency, error rates, fallbacks used, queue depth | SLOs | Immediate |
 
-Covariate drift (inputs move) does not imply the model is wrong, and concept drift (the input-output relation changes) can happen with no input drift at all (Gama et al. 2014); only performance monitoring catches the second, which is why it matters despite its lag.
+Covariate drift (inputs move) does not imply the model is wrong, and concept drift (the input-output relation changes) can happen with no input drift at all (Gama et al. 2014); checking the input-output relation requires realised outcomes, so performance monitoring matters despite its lag.
 
 ### PSI
 
@@ -85,13 +85,13 @@ $$
 A common credit-scoring rule of thumb reads PSI below 0.1 as stable, 0.1 to 0.25 as a moderate shift and above 0.25 as a major shift; du Pisanie et al. (2023) cite Lewis (1994) for this interpretation of the constants, and Yurdakul (2018) notes that they are used without reference to Type I or Type II error rates.
 Those fixed thresholds ignore sample size: at small $n$ noise alone crosses 0.1, and at large $n$ a shift that matters for a trading model stays far below it.
 Set thresholds from the null distribution at your sample sizes (the 5% threshold is the $\chi^2_{B-1}$ 95% quantile times $1/n + 1/m$), or from the size of shift that would change positions.
-Empty bins make $\ln(a/e)$ infinite, so implementations floor proportions at a small value; state the floor (the script uses $10^{-4}$, and no bin in its examples is empty).
+Empty bins make $\ln(a/e)$ infinite, so implementations floor proportions at a small value; state the floor (the script uses $10^{-4}$, before evaluating the log ratio).
 
 ### The Kolmogorov-Smirnov test
 
 The two-sample statistic is $D = \sup_x|F_a(x) - F_b(x)|$ over the empirical CDFs (Smirnov 1948 tabulates its limiting distribution; Massey 1951 gives exact small-sample distributions).
 Under the null and for continuous data, $\sqrt{nm/(n + m)}\,D$ has the Kolmogorov distribution asymptotically, $P(K > \lambda) = 2\sum_{j \ge 1}(-1)^{j-1}e^{-2j^2\lambda^2}$, whose upper 5% point is $c = 1.358$, so the critical value is $c\sqrt{(n + m)/(nm)}$.
-KS is binning-free and distribution-free under the null; for a mean shift $\delta$ of a normal variable the population distance is $2\Phi(\delta/2) - 1$, attained at $x = \delta/2$.
+KS is binning-free and distribution-free under the null; for a mean shift $\delta$ of a normal variable the population distance is $2\Phi(|\delta|/2) - 1$, attained halfway between the means.
 It is most sensitive near the median and weak in the tails, so a shift confined to the tails is better caught by a tail-weighted test or by PSI with tail bins.
 With thousands of observations it flags shifts too small to matter, so pair the p-value with an effect size (the distance itself, or the shift in mean predicted position).
 
@@ -105,7 +105,7 @@ For independent observations with known pre- and post-change densities, Lorden (
 The threshold $h$ trades false alarms against delay through the average run lengths: $\mathrm{ARL}_0$, the mean time to a false alarm with no change, and $\mathrm{ARL}_1$, the mean time to detection when the change is present from the start.
 Both come from simulation, from tables, or from the Brook and Evans (1972) Markov chain that discretises $S_t$ on $[0, h]$ and solves $(I - Q)L = \mathbf{1}$ for the expected run length $L$ from each state.
 A rolling-mean rule is simpler, but its window must be long to avoid false alarms, which makes it slow.
-If the real decay is smaller than the design change, CUSUM still detects it but more slowly; if the IC's standard deviation is underestimated (cross-sectional correlation inflates it above $1/\sqrt{N}$), every run length in the design is optimistic.
+If the real decay is smaller than the design change, CUSUM still detects it but more slowly; if the IC's standard deviation is underestimated (cross-sectional dependence can raise it above $1/\sqrt{N}$), false alarms can be more frequent than planned.
 
 ### Rollback and safe deployment
 
@@ -170,8 +170,9 @@ Ten decile bins from the reference sample, both samples standard normal, 2,000 s
 | 1,000 | 0.018 | 0.018 | 0.034 | 0.033 | 0.000 |
 | 100,000 | 0.00018 | 0.00018 | 0.00034 | 0.00034 | 0.000 |
 
-With 200 observations per window the 0.1 rule raises a false alarm on about 35.7% of days (the $\chi^2_9$ approximation gives $P(\chi^2_9 > 10) = 0.350$, within one standard error); with 100,000 the noise floor is three orders of magnitude below it.
-Every simulated mean lies within four standard errors of $9(1/n + 1/m)$.
+With 200 observations per window the 0.1 rule raises a false alarm in about 35.7% of the simulated sample pairs (the $\chi^2_9$ approximation gives $P(\chi^2_9 > 10) = 0.350$, within one standard error); with 100,000 the noise floor is three orders of magnitude below it.
+The simulated means and quantiles are approximate seed-12 results.
+They lie within four standard errors of their respective chi-square approximations.
 
 ### Example 4: PSI against KS for a small shift
 
@@ -195,8 +196,13 @@ Daily IC is $N(0.05, 0.0707^2)$ for 500 days and $N(0, 0.0707^2)$ afterwards, si
 CUSUM uses $k = 0.025$; the rolling rule alarms when the trailing mean IC falls below zero.
 Delays are medians over paths with no false alarm before day 500, counted so that an alarm on the first dead day is a delay of 0.
 The Markov-chain column is an independent computation of the CUSUM false-alarm probability (Brook and Evans chain with 400 cells), and the script asserts that each simulated share lies within four standard errors of it.
-The run lengths come from the same chain; the script checks each $\mathrm{ARL}_1$ against a separate simulation of 4,000 runs with the signal dead from day 0 (seed 16), again within four standard errors, and every chain run length against Siegmund's approximation $(e^{-2mb/\sigma^2} + 2mb/\sigma^2 - 1)/(2m^2/\sigma^2)$ with increment mean $m = k - \mu$ and $b = h + 1.166\sigma$, to within 1%.
-The chain also gives the median delay from the state distribution on the change day, which matches the simulated medians to within one day.
+The run lengths come from the same chain.
+The script checks each $\mathrm{ARL}_1$ against a separate simulation of 4,000 runs with the signal dead from day 0 (seed 16), within four standard errors.
+It also checks both chain run lengths against direct Gaussian quadrature of the run-length integral equation, with a separate contribution for resets to zero.
+The CUSUM and rolling-window simulation columns give approximate, seed-dependent results (seed 15).
+The 60-day rolling window had zero observed false alarms in these paths.
+A separate conditional simulation checks the rolling false-alarm shares while accounting for overlapping windows.
+The chain also gives the CUSUM median delay from the state distribution on the change day, which matches the simulated medians to within one day.
 
 | Rule | False-alarm share in 500 healthy days, simulated | Same, Markov chain | Median detection delay (days) | $\mathrm{ARL}_0$ (days) | $\mathrm{ARL}_1$ (days) |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -208,9 +214,9 @@ The chain also gives the median delay from the state distribution on the change 
 | Rolling 60-day mean $< 0$ | 0.000 | | 59 | | |
 
 The run lengths start from $S = 0$ and count the alarm day; $\mathrm{ARL}_0$ is given to three significant figures.
-CUSUM with $h = 0.75$ has fewer false alarms than the 20-day rule (0.026 against 0.111) at a cost of a few days' delay, and the 60-day rule takes 59 days: about three months of trading a dead signal.
+CUSUM with $h = 0.75$ has fewer false alarms than the 20-day rule (about 0.026 against about 0.111 on these paths) at a cost of a few days' delay, and the 60-day rule takes about 59 days at the median: about three months of trading a dead signal.
 Raising $h$ by 0.25 adds about 10 days to $\mathrm{ARL}_1$ but multiplies $\mathrm{ARL}_0$ by about 12: false-alarm protection grows exponentially in $h$ while delay grows linearly, the standard CUSUM trade-off.
-No rule detects a dead signal in less than a few weeks at this noise level, which is why capital limits on a new or weakening model matter more than clever tests.
+The median delay for each rule is a few weeks or longer at this noise level, which is why capital limits on a new or weakening model matter more than clever tests.
 
 ## Pitfalls
 
@@ -218,7 +224,7 @@ No rule detects a dead signal in less than a few weeks at this noise level, whic
 - Joining features on event time instead of availability time; the backtest uses data the live system will not have.
 - Using fixed PSI thresholds for every feature and sample size; they are noise at small $n$ and blind at large $n$.
 - Alerting on every KS p-value below 0.05 with large samples; pair tests with effect sizes or alerts will be ignored.
-- Monitoring only inputs; concept drift leaves inputs unchanged and only shows up in performance.
+- Monitoring only inputs can miss changes in the relation between the inputs and target.
 - Retraining automatically on a schedule and promoting the new model without comparing it to the champion.
 - Having no tested rollback path; the first time you need it is the worst time to build it.
 - Logging predictions without the model and feature versions that produced them; incidents cannot be replayed.
@@ -246,11 +252,11 @@ No rule detects a dead signal in less than a few weeks at this noise level, whic
 > $\frac{nm}{n + m}\mathrm{PSI}$ is approximately $\chi^2_{B-1}$ under no drift.
 
 > [!question]- ml-prod-psi-threshold | Why is "PSI above 0.1 means drift" a bad universal rule?
-> Its null distribution scales with $1/n$: with 200 observations a window crosses 0.1 about 35.7% of the time from noise, while with 5,000 a 0.1 sd shift gives PSI of about 0.013 and is never flagged.
+> Its null distribution scales with $1/n$: with 200 observations a window crosses 0.1 about 35.7% of the time from noise, while with 5,000 a 0.1 sd shift gives PSI of about 0.013 and was never flagged in the seeded example.
 > Calibrate thresholds to sample size and to the shift that matters for positions.
 
 > [!question]- ml-prod-ks | Define the two-sample KS test and its 5% critical value.
-> $D = \sup|F_a - F_b|$; reject at 5% when $D > 1.358\sqrt{(n + m)/(nm)}$.
+> $D = \sup|F_a - F_b|$; the asymptotic 5% rule rejects when $D > 1.358\sqrt{(n + m)/(nm)}$.
 > For $n = m = 5000$ that is 0.0272, below the 0.0399 distance of a 0.1 sd mean shift.
 
 > [!question]- ml-prod-ks-vs-psi | KS or PSI for drift detection?
@@ -260,7 +266,7 @@ No rule detects a dead signal in less than a few weeks at this noise level, whic
 
 > [!question]- ml-prod-covariate-vs-concept | Covariate drift versus concept drift: which one does input monitoring miss?
 > Concept drift, a change in the relation between inputs and target with unchanged inputs.
-> Only realised-performance monitoring catches it, with a lag set by the noise in the performance metric.
+> Checking that relationship requires realised outcomes and the detection lag depends on their noise.
 
 > [!question]- ml-prod-cusum | How does Page's CUSUM detect a fall in a signal's IC?
 > Accumulate $S_t = \max(0, S_{t-1} + k - \mathrm{IC}_t)$ with $k$ halfway between the healthy and dead means; alarm when $S_t > h$.
@@ -268,7 +274,7 @@ No rule detects a dead signal in less than a few weeks at this noise level, whic
 > $h$ sets the trade-off between false alarms ($\mathrm{ARL}_0$) and delay ($\mathrm{ARL}_1$).
 
 > [!question]- ml-prod-ic-noise | Daily IC over 200 names is noisy. What is its standard error, and how long to see an IC of 0.05 vanish?
-> About $1/\sqrt{200} = 0.0707$ per day, so weeks: in the note's simulation a CUSUM with a 2.9% chance of a false alarm in 500 healthy days needed a median of 24 days and a 60-day rolling rule 59 days.
+> About $1/\sqrt{200} = 0.0707$ per day, so weeks: in the note's simulation a CUSUM with a 2.9% chance of a false alarm in 500 healthy days had a median delay of about 24 days and a 60-day rolling rule about 59 days (seed 15).
 > Hence capital limits on new or weakening models.
 
 > [!question]- ml-prod-arl | A CUSUM has ARL0 of 16,400 days and ARL1 of 29.3 days. What do these mean, and how would you raise ARL0?
@@ -302,7 +308,7 @@ No rule detects a dead signal in less than a few weeks at this noise level, whic
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [ml_10_drift_monitoring.py](code/ml_10_drift_monitoring.py) prints and asserts every number in this note (as-of joins, PSI by hand and under the null against the chi-square approximation, KS critical values and power against fixed and calibrated PSI thresholds with a noncentral chi-square check, the unit-bug example against population PSIs, and the CUSUM study with its Markov-chain run lengths and Siegmund's approximation).
+- Code: [ml_10_drift_monitoring.py](code/ml_10_drift_monitoring.py) prints and asserts every number in this note (as-of joins, PSI by hand and under the null against the chi-square approximation, KS critical values and power against fixed and calibrated PSI thresholds with a noncentral chi-square check, the unit-bug example against population PSIs, and the CUSUM study against its Markov chain and Gaussian quadrature, and the rolling false-alarm rates against conditional sampling).
 - Related: [System Design for Trading](../12-Quant-Development/06-System-Design-for-Trading.md), [Model Governance](../18-Pricing-and-Risk-Systems/15-Model-Governance.md), [Point-in-Time Data and Survivorship](../09-Alpha-Research-and-Portfolio/02-Point-in-Time-Data-and-Survivorship.md), [Online Learning and Linear Models at Scale](04-Online-Learning-and-Linear-Models-at-Scale.md).
 - The-Distinguished-Engineer: [Evals, Reliability and Observability](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/13-Agentic-AI/Agentic-AI-Interview-Prep/04-Evals-Reliability-Observability.md).
 
@@ -315,7 +321,7 @@ No rule detects a dead signal in less than a few weeks at this noise level, whic
 - E. S. Page (1954), Continuous Inspection Schemes, *Biometrika* 41(1-2), 100-115.
 - Gary Lorden (1971), Procedures for Reacting to a Change in Distribution, *Annals of Mathematical Statistics* 42(6); George V. Moustakides (1986), Optimal Stopping Times for Detecting Changes in Distributions, *Annals of Statistics* 14(4), 1379-1387.
 - D. Brook and D. A. Evans (1972), An Approach to the Probability Distribution of CUSUM Run Length, *Biometrika* 59(3).
-- David Siegmund, *Sequential Analysis: Tests and Confidence Intervals* (Springer 1985), for the run-length approximation used to check the chain.
+- David Siegmund, *[Sequential Analysis: Tests and Confidence Intervals](https://link.springer.com/book/10.1007/978-1-4757-1862-1)* (Springer 1985).
 - N. Smirnov (1948), Table for Estimating the Goodness of Fit of Empirical Distributions, *Annals of Mathematical Statistics* 19(2), 279-281; Frank J. Massey Jr. (1951), The Distribution of the Maximum Deviation Between Two Sample Cumulative Step Functions, *Annals of Mathematical Statistics* 22(1), 125-128.
 - Bilal Yurdakul (2018), Statistical Properties of Population Stability Index, PhD dissertation, Western Michigan University; Johan du Pisanie, James Allison, Christian Budde and Jaco Visagie (2023), A Critical Review of Existing and New Population Stability Testing Procedures in Credit Risk Scoring, arXiv 2303.01227.
 - Board of Governors of the Federal Reserve System, FDIC and OCC, SR 26-2: Revised Guidance on Model Risk Management (17 April 2026), which supersedes SR 11-7: Guidance on Model Risk Management (4 April 2011).
