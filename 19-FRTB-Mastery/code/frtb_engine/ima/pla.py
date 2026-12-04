@@ -11,6 +11,12 @@ Zones (MAR32.42): green if correlation > 0.80 and KS < 0.09; red if correlation 
 KS > 0.12; amber otherwise.
 Note the strict inequalities: a correlation of exactly 0.80 or a KS of exactly 0.09 is amber, and a
 correlation of exactly 0.70 or a KS of exactly 0.12 is amber, not red.
+
+With 250 observations each empirical CDF moves in steps of 0.004, so the KS metric is a whole number
+of steps: 0.09 is 22.5 steps and cannot occur, while 0.12 is exactly 30 steps and can.
+The zones in counts are therefore green up to 22 steps, amber from 23 to 30 and red from 31
+(`ks_zone_counts`), and the metric is computed on integer counts so that a desk sitting exactly on
+30 steps is not pushed over the threshold by floating-point rounding.
 """
 
 from __future__ import annotations
@@ -18,6 +24,8 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
+from fractions import Fraction
+from statistics import NormalDist
 
 import numpy as np
 
@@ -84,18 +92,80 @@ def spearman_correlation(hpl: Sequence[float] | np.ndarray, rtpl: Sequence[float
     return float(d_h @ d_r) / denom
 
 
+def ks_count_difference(hpl: Sequence[float] | np.ndarray, rtpl: Sequence[float] | np.ndarray) -> int:
+    """Largest absolute difference between the two cumulative counts, for series of equal length.
+
+    The KS metric of MAR32.41 is this integer times 1/n (0.004 for n = 250, MAR32.39 and MAR32.40).
+    Both empirical CDFs are step functions, so the supremum is attained at one of the pooled observations.
+    """
+    a = np.sort(_clean(hpl, "hpl"))
+    b = np.sort(_clean(rtpl, "rtpl"))
+    if a.size != b.size:
+        raise ValueError("hpl and rtpl must have the same length")
+    pooled = np.concatenate([a, b])
+    count_a = np.searchsorted(a, pooled, side="right")
+    count_b = np.searchsorted(b, pooled, side="right")
+    return int(np.max(np.abs(count_a - count_b)))
+
+
 def ks_statistic(hpl: Sequence[float] | np.ndarray, rtpl: Sequence[float] | np.ndarray) -> float:
     """Largest absolute difference between the two empirical CDFs at any P&L value (MAR32.41).
 
     Each ECDF at x is the share of observations less than or equal to x (MAR32.39, MAR32.40).
-    Both are step functions, so the supremum is attained at one of the pooled observations.
+    The difference is taken on integer counts and divided once, so a value such as 30/250 is
+    returned as the float 0.12 and not as 0.12000000000000001: subtracting two rounded ECDF values
+    can land one unit in the last place above the red threshold and misclassify an amber desk.
     """
     a = np.sort(_clean(hpl, "hpl"))
     b = np.sort(_clean(rtpl, "rtpl"))
     pooled = np.concatenate([a, b])
-    cdf_a = np.searchsorted(a, pooled, side="right") / a.size
-    cdf_b = np.searchsorted(b, pooled, side="right") / b.size
-    return float(np.max(np.abs(cdf_a - cdf_b)))
+    count_a = np.searchsorted(a, pooled, side="right").astype(np.int64)
+    count_b = np.searchsorted(b, pooled, side="right").astype(np.int64)
+    numerator = int(np.max(np.abs(count_a * b.size - count_b * a.size)))
+    return numerator / (a.size * b.size)
+
+
+def ks_zone_counts(n: int = PLA_WINDOW) -> tuple[int, int]:
+    """(largest count difference still green, smallest count difference that is red) for n observations.
+
+    Green needs count / n < 0.09 and red needs count / n > 0.12 (MAR32.42), evaluated exactly.
+    For n = 250 this gives (22, 31): 23 to 30 steps of 0.004 are amber on the KS metric.
+    """
+    if n < 1:
+        raise ValueError("n must be positive")
+    green_limit = Fraction(9, 100) * n
+    red_limit = Fraction(12, 100) * n
+    largest_green = math.ceil(green_limit) - 1
+    smallest_red = math.floor(red_limit) + 1
+    return largest_green, smallest_red
+
+
+def ks_exact_p_value(count: int, n: int = PLA_WINDOW) -> float:
+    """Exact P(D >= count / n) for two independent samples of size n from one continuous distribution.
+
+    Under that null every interleaving of the pooled sample is equally likely, so the probability is
+    one minus the share of lattice paths from (0, 0) to (n, n) that stay within |i - j| <= count - 1.
+    The paths are counted with exact integers.
+    For n = 250: P(D >= 23/250) = 0.2409 (the first value not below 0.09), P(D >= 30/250) = 0.0546
+    and P(D >= 31/250) = 0.0427 (the first value above 0.12); MAR32.42 prints 0.264 and 0.055.
+    """
+    if n < 1:
+        raise ValueError("n must be positive")
+    if count <= 0:
+        return 1.0
+    if count > n:
+        return 0.0
+    band = count - 1
+    # row[j] = number of admissible paths to (i, j); only |i - j| <= band is kept.
+    row = [1 if j <= band else 0 for j in range(n + 1)]
+    for i in range(1, n + 1):
+        new = [0] * (n + 1)
+        lo, hi = max(0, i - band), min(n, i + band)
+        for j in range(lo, hi + 1):
+            new[j] = row[j] + (new[j - 1] if j > lo else 0)
+        row = new
+    total = math.comb(2 * n, n)
+    return (total - row[n]) / total  # one division of exact integers, so far-tail values keep their precision
 
 
 def ks_asymptotic_p_value(statistic: float, n: int = PLA_WINDOW, m: int = PLA_WINDOW) -> float:
@@ -137,3 +207,47 @@ def pla_test(hpl: Sequence[float] | np.ndarray, rtpl: Sequence[float] | np.ndarr
     rho = spearman_correlation(h, r)
     ks = ks_statistic(h, r)
     return PlaResult(rho, ks, pla_zone(rho, ks), window)
+
+
+# ---------------------------------------------------------------------------
+# Population values of the two metrics for jointly normal P&L
+# ---------------------------------------------------------------------------
+#
+# These closed forms are not part of the Basel text.
+# They translate the MAR32.42 thresholds into statements about the risk model: how much of the
+# HPL variance the RTPL must explain, and how far the RTPL scale may be from the HPL scale.
+
+_STD_NORMAL = NormalDist()
+
+
+def spearman_from_pearson(rho: float) -> float:
+    """Population Spearman correlation of a bivariate normal pair with Pearson correlation rho: (6 / pi) asin(rho / 2)."""
+    if not -1.0 <= rho <= 1.0:
+        raise ValueError("rho must be in [-1, 1]")
+    return 6.0 / math.pi * math.asin(rho / 2.0)
+
+
+def pearson_from_spearman(spearman: float) -> float:
+    """Inverse of `spearman_from_pearson`: the Pearson correlation that gives a population Spearman value."""
+    if not -1.0 <= spearman <= 1.0:
+        raise ValueError("spearman must be in [-1, 1]")
+    return 2.0 * math.sin(math.pi * spearman / 6.0)
+
+
+def ks_normal_scale(ratio: float) -> float:
+    """Population KS distance between N(0, 1) and N(0, ratio^2): sup |Phi(x) - Phi(x / ratio)|.
+
+    The two CDFs cross at zero and the gap peaks at x* = ratio x sqrt(2 ln(ratio) / (ratio^2 - 1)),
+    where the two densities are equal.
+    """
+    if ratio <= 0.0:
+        raise ValueError("ratio must be positive")
+    if ratio == 1.0:
+        return 0.0
+    x_star = ratio * math.sqrt(2.0 * math.log(ratio) / (ratio * ratio - 1.0))
+    return abs(_STD_NORMAL.cdf(x_star) - _STD_NORMAL.cdf(x_star / ratio))
+
+
+def ks_normal_shift(shift: float) -> float:
+    """Population KS distance between N(0, 1) and N(shift, 1): 2 Phi(|shift| / 2) - 1, attained midway."""
+    return 2.0 * _STD_NORMAL.cdf(abs(shift) / 2.0) - 1.0

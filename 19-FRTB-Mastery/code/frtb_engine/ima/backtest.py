@@ -3,7 +3,7 @@
 Capital is an expected shortfall, but backtesting is on one-day value-at-risk: the one-day VaR is
 compared with the actual P&L (APL) and the hypothetical P&L (HPL) over the prior 12 months
 (MAR32.4), and the number of exceptions is the greater of the APL and HPL counts (MAR32.5(1),
-MAR32.18(2), MAR99.8).
+MAR32.18(1), MAR99.8).
 
 - Desk level (MAR32.18, MAR32.19): VaR at 97.5% and at 99%; more than 12 exceptions at 99% or more
   than 30 at 97.5% in the most recent 12 months sends the desk to the standardised approach.
@@ -14,8 +14,9 @@ MAR32.18(2), MAR99.8).
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
+from statistics import NormalDist
 
 import numpy as np
 
@@ -59,11 +60,12 @@ class BankwideBacktest:
     multiplier: float
 
 
-def count_exceptions(pnl: Sequence[float] | np.ndarray, var: Sequence[float] | np.ndarray) -> int:
-    """Days on which the loss exceeds the VaR forecast for that day.
+def exception_days(pnl: Sequence[float] | np.ndarray, var: Sequence[float] | np.ndarray) -> np.ndarray:
+    """Indices of the days that count as exceptions, in chronological order.
 
     VaR is a positive number, so an exception is -pnl > var; a loss exactly equal to VaR is not one.
     A day whose P&L or VaR is missing (NaN) counts as an exception (MAR32.5(2), MAR32.18(2)).
+    MAR32.12 requires every exception to be documented and explained, which starts from this list.
     """
     p = np.asarray(pnl, dtype=float)
     v = np.asarray(var, dtype=float)
@@ -72,12 +74,30 @@ def count_exceptions(pnl: Sequence[float] | np.ndarray, var: Sequence[float] | n
     missing = np.isnan(p) | np.isnan(v)
     with np.errstate(invalid="ignore"):
         breach = -p > v
-    return int(np.count_nonzero(missing | breach))
+    return np.flatnonzero(missing | breach)
 
 
-def backtest_exceptions(apl: Sequence[float] | np.ndarray, hpl: Sequence[float] | np.ndarray, var: Sequence[float] | np.ndarray) -> int:
+def count_exceptions(pnl: Sequence[float] | np.ndarray, var: Sequence[float] | np.ndarray, disregard: Collection[int] = ()) -> int:
+    """Days on which the loss exceeds the VaR forecast for that day (see `exception_days`).
+
+    `disregard` lists day indices that the supervisor has agreed may be set aside, for example an
+    exception caused by a non-modellable risk factor whose capital exceeds the loss (MAR32.6).
+    """
+    days = exception_days(pnl, var)
+    skip = {int(d) for d in disregard}
+    if any(not 0 <= d < len(pnl) for d in skip):
+        raise ValueError("disregard holds a day index outside the series")
+    return sum(1 for d in days if int(d) not in skip)
+
+
+def backtest_exceptions(
+    apl: Sequence[float] | np.ndarray,
+    hpl: Sequence[float] | np.ndarray,
+    var: Sequence[float] | np.ndarray,
+    disregard: Collection[int] = (),
+) -> int:
     """Overall exceptions: APL and HPL counted separately, then the greater of the two (MAR32.5(1), MAR99.8)."""
-    return max(count_exceptions(apl, var), count_exceptions(hpl, var))
+    return max(count_exceptions(apl, var, disregard), count_exceptions(hpl, var, disregard))
 
 
 def nmrf_exception_can_be_disregarded(loss: float, nmrf_capital: float) -> bool:
@@ -150,7 +170,13 @@ def binomial_pmf(k: int, n: int, p: float) -> float:
     """P(X = k) for X ~ Binomial(n, p)."""
     if not 0 <= k <= n:
         return 0.0
-    return math.comb(n, k) * p**k * (1.0 - p) ** (n - k)
+    try:
+        return math.comb(n, k) * p**k * (1.0 - p) ** (n - k)
+    except OverflowError:  # the exact binomial coefficient exceeds the float range (n above about 1,000)
+        if p <= 0.0 or p >= 1.0:
+            return float(k == (n if p >= 1.0 else 0))
+        log_pmf = math.lgamma(n + 1) - math.lgamma(k + 1) - math.lgamma(n - k + 1) + k * math.log(p) + (n - k) * math.log1p(-p)
+        return math.exp(log_pmf)
 
 
 def binomial_cdf(k: int, n: int, p: float) -> float:
@@ -178,3 +204,77 @@ def zone_boundaries(n_observations: int = BACKTEST_WINDOW, coverage: float = BAN
     if amber is None or red is None:
         raise ValueError("sample too small to define the zones")
     return amber, red
+
+
+def binomial_sf(k: int, n: int, p: float) -> float:
+    """P(X >= k) for X ~ Binomial(n, p), summed from the upper tail so that small values keep their precision."""
+    return sum(binomial_pmf(i, n, p) for i in range(max(k, 0), n + 1))
+
+
+def type_1_error(cutoff: int, n_observations: int = BACKTEST_WINDOW, coverage: float = BANKWIDE_CONFIDENCE) -> float:
+    """Probability that an accurate model shows `cutoff` or more exceptions (MAR99.11 Table 1, "type 1")."""
+    return binomial_sf(cutoff, n_observations, 1.0 - coverage)
+
+
+def type_2_error(cutoff: int, true_coverage: float, n_observations: int = BACKTEST_WINDOW) -> float:
+    """Probability that a model with `true_coverage` shows fewer than `cutoff` exceptions (MAR99.11 Table 1, "type 2")."""
+    return binomial_cdf(cutoff - 1, n_observations, 1.0 - true_coverage)
+
+
+def coverage_scaling_multiplier(
+    exceptions: int,
+    n_observations: int = BACKTEST_WINDOW,
+    base: float = MC_BASE,
+    coverage: float = BANKWIDE_CONFIDENCE,
+) -> float:
+    """The multiplier that MAR99.21 reasons towards, for a normal P&L.
+
+    k exceptions in n days imply a coverage of 1 - k / n, and scaling a normal quantile from that
+    coverage back to 99% needs the factor z(99%) / z(1 - k / n): 1.13 for five exceptions in 250.
+    Applied to the base of 1.5 this gives 1.70, 1.76, 1.83 and 1.88 for five to eight exceptions,
+    the values of MAR32.9 Table 1, and 1.94 for nine, where the table says 1.92.
+    This is a reconstruction of the stated reasoning, not a rule: the table is what binds.
+    """
+    if not 0 < exceptions < n_observations / 2:
+        raise ValueError("the scaling is defined for implied coverage strictly between 50% and 100%")
+    implied = 1.0 - exceptions / n_observations
+    std_normal = NormalDist()
+    return base * std_normal.inv_cdf(coverage) / std_normal.inv_cdf(implied)
+
+
+def expected_multiplier(n_observations: int = BACKTEST_WINDOW, true_coverage: float = BANKWIDE_CONFIDENCE) -> float:
+    """Expected MAR32.9 multiplier for a model whose exceptions are independent with the given true coverage.
+
+    The table is defined for 250 observations, so other sample sizes are rejected.
+    """
+    if n_observations != BACKTEST_WINDOW:
+        raise ValueError("MAR32.9 Table 1 is defined for a sample of 250 observations")
+    p = 1.0 - true_coverage
+    return sum(binomial_pmf(k, n_observations, p) * bankwide_zone(k).multiplier for k in range(n_observations + 1))
+
+
+def kupiec_pof(exceptions: int, n_observations: int, coverage: float) -> tuple[float, float]:
+    """Kupiec's proportion-of-failures likelihood ratio and its asymptotic p-value. Not part of the Basel text.
+
+    LR = -2 ln[ (1 - p)^(n - x) p^x / ((1 - x/n)^(n - x) (x/n)^x) ] with p = 1 - coverage, asymptotically
+    chi-squared with one degree of freedom, whose survival function is erfc(sqrt(LR / 2)).
+    MAR32.13 lets a bank run "other statistical tests not set out in this standard"; this two-sided
+    test is the usual first one, and unlike the traffic light it also flags too few exceptions.
+    """
+    if not 0 <= exceptions <= n_observations or n_observations < 1:
+        raise ValueError("need 0 <= exceptions <= n_observations")
+    p = 1.0 - coverage
+    if not 0.0 < p < 1.0:
+        raise ValueError("coverage must be strictly between 0 and 1")
+    x, n = exceptions, n_observations
+
+    def log_likelihood(q: float) -> float:
+        out = 0.0
+        if x:
+            out += x * math.log(q)
+        if n - x:
+            out += (n - x) * math.log(1.0 - q)
+        return out
+
+    lr = max(0.0, -2.0 * (log_likelihood(p) - log_likelihood(x / n)))
+    return lr, math.erfc(math.sqrt(lr / 2.0))

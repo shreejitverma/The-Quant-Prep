@@ -13,10 +13,15 @@ The chain, with the paragraph that defines each link:
     RWA       = 12.5 x ACR_total                                         (MAR33.46)
 
 C_U is the standardised capital of the desks outside the model (MAR33.40).
+
+The module also carries three things that sit around that chain: the weekly-ratio form of IMCC
+(MAR33.15 FAQ1), the quarter-to-quarter desk zone rule (MAR32.43, MAR32.44) and the output floor
+of RBC20.4, which is applied to the bank's total RWA and not inside the market risk formula.
 """
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
@@ -31,6 +36,7 @@ CAPITAL_AVERAGE_DAYS = 60  # MAR33.41: average of the previous 60 days
 AMBER_SURCHARGE_SCALE = 0.5  # MAR33.45(1): k = 0.5 x sum of amber SA_i / sum of green and amber SA_i
 MIN_IMA_SHARE = 0.10  # MAR32.2: at least 10% of aggregated market risk capital from IMA-eligible desks
 RWA_MULTIPLIER = 12.5  # MAR33.46
+OUTPUT_FLOOR = 0.725  # RBC20.4(2): 72.5% of RWA computed with only the standardised approaches of RBC20.11
 
 
 @dataclass(frozen=True)
@@ -62,6 +68,26 @@ class ImccResult:
     @property
     def total(self) -> float:
         return self.rho * self.unconstrained + (1.0 - self.rho) * self.constrained
+
+    @property
+    def undiversified_ratio(self) -> float:
+        """Sum of the risk-class charges over the bank-wide charge: the ratio MAR33.15 FAQ1 allows to be updated weekly."""
+        if self.unconstrained <= 0.0:
+            raise ValueError("the ratio needs a positive unconstrained IMCC(C)")
+        return self.constrained / self.unconstrained
+
+
+def imcc_from_weekly_ratio(unconstrained: float, undiversified_ratio: float, rho: float = IMCC_RHO) -> float:
+    """IMCC = IMCC(C) x (rho + (1 - rho) x ratio) (MAR33.15 FAQ1).
+
+    IMCC(C) is computed daily; `undiversified_ratio`, the sum of the IMCC(C_i) over IMCC(C), may be
+    refreshed weekly provided that does not systematically understate risk.
+    """
+    if not (math.isfinite(unconstrained) and math.isfinite(undiversified_ratio)) or unconstrained < 0.0 or undiversified_ratio < 0.0:
+        raise ValueError("IMCC(C) and the ratio must be finite and non-negative")
+    if not 0.0 <= rho <= 1.0:
+        raise ValueError("rho must be in [0, 1]")
+    return unconstrained * (rho + (1.0 - rho) * undiversified_ratio)
 
 
 def imcc(unconstrained: float, by_class: Mapping[BroadRiskClass, float], rho: float = IMCC_RHO) -> ImccResult:
@@ -149,6 +175,23 @@ def desk_status(desk: DeskRecord) -> DeskStatus:
     )
 
 
+def next_desk_zone(previous: Zone, pla_zone: Zone, backtest_passes: bool) -> Zone:
+    """A desk's zone for the coming quarter from its previous zone and this quarter's tests (MAR32.19, MAR32.43, MAR32.44).
+
+    Red here means "capitalised under the standardised approach", whatever the cause.
+    - A desk that fails desk-level backtesting goes to the standardised approach (MAR32.19).
+    - A desk already out of the model returns only with a green PLA outcome and a passed backtest
+      over the past 12 months (MAR32.43(2)); an amber outcome does not readmit it.
+    - Otherwise the desk takes the zone of its PLA metrics: an amber desk that produces green
+      metrics and passes backtesting is green again (MAR32.44(1)).
+    """
+    if not backtest_passes:
+        return Zone.RED
+    if previous is Zone.RED:
+        return Zone.GREEN if pla_zone is Zone.GREEN else Zone.RED
+    return pla_zone
+
+
 @dataclass(frozen=True)
 class Surcharge:
     """The PLA amber-zone capital surcharge (MAR33.45)."""
@@ -199,6 +242,21 @@ class AggregateCapital:
         """min( IMA_G,A + surcharge + C_U ; SA_all desks ) + max( 0 ; IMA_G,A - SA_G,A ) (MAR33.43)."""
         capped = min(self.ima_ga + self.surcharge + self.c_u, self.sa_all_desks)
         return capped + max(0.0, self.ima_ga - self.sa_ga)
+
+    @property
+    def uncapped(self) -> float:
+        """IMA_G,A + surcharge + C_U: the simple sum inside the min of MAR33.43."""
+        return self.ima_ga + self.surcharge + self.c_u
+
+    @property
+    def cap_binds(self) -> bool:
+        """True when the simple sum exceeds the all-desk standardised requirement, so the min returns SA_all desks."""
+        return self.uncapped > self.sa_all_desks
+
+    @property
+    def add_back(self) -> float:
+        """max(0, IMA_G,A - SA_G,A): the excess of the model over the standardised number for the same desks."""
+        return max(0.0, self.ima_ga - self.sa_ga)
 
     @property
     def rwa(self) -> float:
@@ -255,3 +313,33 @@ def ima_share(ima_eligible_capital: float, acr_total: float) -> float:
 def meets_min_ima_share(ima_eligible_capital: float, acr_total: float) -> bool:
     """True when the IMA share is at least 10% (MAR32.2)."""
     return ima_share(ima_eligible_capital, acr_total) >= MIN_IMA_SHARE
+
+
+def marginal_sa_aggregate(ima_ga: float, sa_all_desks: float, sa_ga: float) -> float:
+    """IMA_G,A + (SA_all desks - SA_G,A). Not the Basel formula: a jurisdictional variant.
+
+    The standardised requirement of the desks outside the model is replaced by the marginal
+    standardised requirement they add to the whole book, so diversification between modelled and
+    non-modelled desks inside the standardised approach is kept.
+    The US proposal of March 2026 uses this form for its non-default requirement (proposed
+    section __.204(c)), and the PRA proposed the same adjustment in CP9/26 (June 2026).
+    Basel MAR33.43 instead adds C_U, the standalone standardised requirement of those desks.
+    """
+    amounts = (ima_ga, sa_all_desks, sa_ga)
+    if not all(math.isfinite(x) for x in amounts) or min(amounts) < 0.0:
+        raise ValueError("capital amounts must be finite and non-negative")
+    return ima_ga + (sa_all_desks - sa_ga)
+
+
+def floored_rwa(nominated_rwa: float, standardised_rwa: float, floor: float = OUTPUT_FLOOR) -> float:
+    """Bank-wide RWA after the output floor: max(nominated RWA, 72.5% of all-standardised RWA) (RBC20.4).
+
+    Both arguments are totals across credit, market and operational risk.
+    For a bank that uses the IMA, the market risk element of `standardised_rwa` is the standardised
+    approach for all desks (RBC20.11(5)), that is 12.5 x SA_all desks.
+    """
+    if not (math.isfinite(nominated_rwa) and math.isfinite(standardised_rwa)) or nominated_rwa < 0.0 or standardised_rwa < 0.0:
+        raise ValueError("RWA amounts must be finite and non-negative")
+    if not 0.0 <= floor <= 1.0:
+        raise ValueError("floor must be in [0, 1]")
+    return max(nominated_rwa, floor * standardised_rwa)
