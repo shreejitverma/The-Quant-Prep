@@ -10,7 +10,7 @@ Pipeline (MAR21.4, MAR21.5, MAR21.6, MAR21.7)
 
 How a `Sensitivity` maps to a regulatory risk factor
 ====================================================
-GIRR (bucket = qualifier = ISO currency, MAR21.41)
+GIRR (bucket = qualifier = ISO currency, MAR21.41; onshore and offshore curves are two curve names in one bucket)
   delta      label1 = tenor in years (MAR21.8(1)), label2 = curve name (for example OIS, IBOR3M).
              Inflation: label1 empty, label2 = INFLATION or INFLATION:<curve>.
              Cross-currency basis: label1 empty, label2 = XCCY or XCCY:<curve>.
@@ -30,7 +30,7 @@ Commodity (bucket = number, qualifier = commodity)
   delta      label1 = tenor, label2 = delivery location (MAR21.13(1)).
   vega       label1 = option maturity (MAR21.13(2)).
   curvature  one risk factor per commodity (MAR21.13(3)).
-FX
+FX (a variant code such as CNH is aggregated in its currency's bucket, CNY: MAR21.14(4) and its FAQ2)
   delta      bucket = qualifier = the non-reporting currency (MAR21.14(1), MAR21.86).
   vega       bucket = qualifier = the currency pair, for example EURUSD; label1 = option maturity (MAR21.14(2)).
   curvature  bucket = qualifier = currency; label2 = NO_REPORTING_CCY marks an option that does not reference
@@ -44,6 +44,8 @@ Readings where the text leaves room (each is flagged where it is applied)
 - The simple-sum treatment of the CSR non-CTP "other sector" bucket (MAR21.71) is applied to vega and curvature as
   well as delta.
 - GIRR vega for inflation and cross-currency basis (FAQ4 to MAR21.8) is not implemented and is rejected explicitly.
+- An FX vega pair must be spelled one way across the portfolio (EURUSD or USDEUR, not both): the engine rejects a
+  portfolio that uses both rather than guess a market convention.
 - If the across-bucket square-root argument is still negative after the MAR21.4(5)(b) alternative specification,
   the engine floors it at zero and sets `floored` on the result so it can be escalated.
 """
@@ -75,6 +77,10 @@ FactorKey = tuple[str, str, str]  # (qualifier, label1, label2) after normalisat
 CSR_CLASSES = (RiskClass.CSR_NS, RiskClass.CSR_SEC_NONCTP, RiskClass.CSR_SEC_CTP)
 SCENARIOS = (Scenario.MEDIUM, Scenario.HIGH, Scenario.LOW)
 FX_NO_REPORTING_MARKER = "NO_REPORTING_CCY"
+# MAR21.14(4): no distinction between onshore and offshore variants of a currency for FX delta, vega and curvature;
+# FAQ2 to MAR21.14 extends this to deliverable and non-deliverable variants and names KRO/KRW, BRO/BRL and INO/INR.
+# CNH is the market code for offshore renminbi; it is not named in the text and is listed here as the commonest case.
+FX_CURRENCY_VARIANTS: tuple[tuple[str, str], ...] = (("CNH", "CNY"), ("KRO", "KRW"), ("BRO", "BRL"), ("INO", "INR"))
 
 
 class SensitivityError(ValueError):
@@ -90,6 +96,10 @@ class SbmConfig:
     fx_sqrt2                  divide the FX risk weight of specified pairs and their first-order crosses by sqrt(2) (MAR21.88).
     covered_bonds_aa          issuers in CSR bucket 8 rated AA- or higher that take the optional 1.5% (MAR21.53 footnote 17).
     fx_curvature_scalar_all   divide every FX CVR by 1.5: the alternative of MAR21.98, which needs supervisory approval.
+    fx_currency_variants      (variant code, currency) pairs treated as one FX risk factor (MAR21.14(4) and its FAQ2).
+    girr_xccy_simple_sum      net all cross-currency basis curves of a currency, onshore and offshore, into one risk
+                              factor: the simple sum of weighted sensitivities that MAR21.45 allows. Off by default,
+                              in which case two basis curves are aggregated at 0% correlation (MAR21.49).
     """
 
     reporting_currency: str = "USD"
@@ -97,6 +107,8 @@ class SbmConfig:
     fx_sqrt2: bool = True
     covered_bonds_aa: frozenset[str] = frozenset()
     fx_curvature_scalar_all: bool = False
+    fx_currency_variants: tuple[tuple[str, str], ...] = FX_CURRENCY_VARIANTS
+    girr_xccy_simple_sum: bool = False
 
 
 DEFAULT_CONFIG = SbmConfig()
@@ -155,6 +167,21 @@ def _is_currency(code: str) -> bool:
     return len(code) == 3 and code.isalpha() and code.isupper()
 
 
+def fx_currency(code: str, config: SbmConfig = DEFAULT_CONFIG) -> str:
+    """The currency an FX code stands for: an onshore, offshore or non-deliverable variant maps to its currency (MAR21.14(4))."""
+    return dict(config.fx_currency_variants).get(code, code)
+
+
+def canonical_bucket(s: Sensitivity, config: SbmConfig = DEFAULT_CONFIG) -> str:
+    """Bucket a sensitivity is aggregated in: as given, except that FX currency variants share their currency's bucket."""
+    bucket = s.bucket.strip()
+    if s.risk_class is not RiskClass.FX:
+        return bucket
+    if s.measure is RiskMeasure.VEGA and len(bucket) == 6:
+        return fx_currency(bucket[:3], config) + fx_currency(bucket[3:], config)
+    return fx_currency(bucket, config)
+
+
 _BUCKET_TABLES: dict[RiskClass, dict[int, object]] = {
     RiskClass.CSR_NS: P.CSR_NS_RW,
     RiskClass.CSR_SEC_CTP: P.CSR_CTP_RW,
@@ -176,6 +203,11 @@ def factor_key(s: Sensitivity, config: SbmConfig = DEFAULT_CONFIG) -> FactorKey:
     if rc is RiskClass.GIRR:
         if not _is_currency(s.bucket) or q != s.bucket:
             raise SensitivityError(f"GIRR bucket and qualifier must be the same ISO currency code, got {s.bucket!r} and {q!r}")
+        if fx_currency(q, config) != q:
+            raise SensitivityError(
+                f"GIRR bucket {q} is a variant of {fx_currency(q, config)}: onshore and offshore curves are two curves of one "
+                f"currency (MAR21.8(1)(c)), so use bucket {fx_currency(q, config)} with a distinct curve name"
+            )
         if m is RiskMeasure.DELTA:
             kind = girr_kind(s.label2)
             if kind == "RATE":
@@ -184,6 +216,8 @@ def factor_key(s: Sensitivity, config: SbmConfig = DEFAULT_CONFIG) -> FactorKey:
                 return (q, tenor_label(_grid_tenor(s.label1, P.GIRR_TENORS, "GIRR tenor")), s.label2.strip().upper())
             if s.label1.strip():
                 raise SensitivityError(f"GIRR {kind} has no term structure (MAR21.8): label1 must be empty")
+            if kind == "XCCY" and config.girr_xccy_simple_sum:
+                return (q, "", "XCCY")  # MAR21.45: onshore and offshore basis curves added into one risk factor
             return (q, "", s.label2.strip().upper())
         if m is RiskMeasure.VEGA:
             if girr_kind(s.label2) != "RATE":
@@ -196,14 +230,17 @@ def factor_key(s: Sensitivity, config: SbmConfig = DEFAULT_CONFIG) -> FactorKey:
         if m is RiskMeasure.VEGA:
             if len(q) != 6 or not _is_currency(q[:3]) or not _is_currency(q[3:]) or q[:3] == q[3:] or s.bucket != q:
                 raise SensitivityError(f"FX vega bucket and qualifier must be the same currency pair such as EURUSD, got {s.bucket!r}")
-            return (q, tenor_label(_grid_tenor(s.label1, P.VEGA_OPTION_MATURITIES, "option maturity")), "")
+            pair = canonical_bucket(s, config)
+            if pair[:3] == pair[3:]:
+                raise SensitivityError(f"FX vega pair {q} joins two variants of one currency: there is no FX risk factor (MAR21.14(4))")
+            return (pair, tenor_label(_grid_tenor(s.label1, P.VEGA_OPTION_MATURITIES, "option maturity")), "")
         if not _is_currency(s.bucket) or q != s.bucket:
             raise SensitivityError(f"FX bucket and qualifier must be the same ISO currency code, got {s.bucket!r} and {q!r}")
-        if q == config.reporting_currency:
+        if fx_currency(q, config) == fx_currency(config.reporting_currency, config):
             raise SensitivityError(f"FX risk factor {q} is the reporting currency: there is no exchange rate to shock (MAR21.14)")
         if m is RiskMeasure.CURVATURE and s.label2.strip().upper() not in ("", FX_NO_REPORTING_MARKER):
             raise SensitivityError(f"FX curvature label2 must be empty or {FX_NO_REPORTING_MARKER}")
-        return (q, "", "")
+        return (fx_currency(q, config), "", "")
     # bucketed classes: CSR (three kinds), equity, commodity
     number = _bucket_number(s, _BUCKET_TABLES[rc])
     if m is RiskMeasure.CURVATURE:
@@ -239,7 +276,7 @@ def girr_sqrt2_applies(currency: str, config: SbmConfig) -> bool:
 
 
 def fx_sqrt2_applies(currency: str, config: SbmConfig) -> bool:
-    return config.fx_sqrt2 and P.fx_pair_is_specified(currency, config.reporting_currency)
+    return config.fx_sqrt2 and P.fx_pair_is_specified(fx_currency(currency, config), fx_currency(config.reporting_currency, config))
 
 
 def delta_risk_weight(risk_class: RiskClass, bucket: str, key: FactorKey, config: SbmConfig = DEFAULT_CONFIG) -> float:
@@ -426,6 +463,14 @@ def gamma_matrix(risk_class: RiskClass, measure: RiskMeasure, buckets: Sequence[
 GroupKey = tuple[RiskClass, RiskMeasure]
 
 
+def effective_cvr(s: Sensitivity, config: SbmConfig = DEFAULT_CONFIG) -> tuple[float, float]:
+    """CVR+ and CVR- of one record as they enter the aggregation: FX records under the 1.5 scalar are divided (MAR21.98)."""
+    fx_curvature = s.risk_class is RiskClass.FX and s.measure is RiskMeasure.CURVATURE
+    if fx_curvature and (config.fx_curvature_scalar_all or s.label2.strip().upper() == FX_NO_REPORTING_MARKER):
+        return s.cvr_up / P.FX_CURVATURE_SCALAR, s.cvr_down / P.FX_CURVATURE_SCALAR
+    return s.cvr_up, s.cvr_down
+
+
 def net_sensitivities(
     sensitivities: Iterable[Sensitivity], config: SbmConfig = DEFAULT_CONFIG
 ) -> dict[GroupKey, dict[str, dict[FactorKey, tuple[float, float, float]]]]:
@@ -436,15 +481,25 @@ def net_sensitivities(
     out: dict[GroupKey, dict[str, dict[FactorKey, list[float]]]] = defaultdict(lambda: defaultdict(dict))
     for s in sensitivities:
         key = factor_key(s, config)
-        up, down = s.cvr_up, s.cvr_down
-        fx_curvature = s.risk_class is RiskClass.FX and s.measure is RiskMeasure.CURVATURE
-        if fx_curvature and (config.fx_curvature_scalar_all or s.label2.strip().upper() == FX_NO_REPORTING_MARKER):
-            up, down = up / P.FX_CURVATURE_SCALAR, down / P.FX_CURVATURE_SCALAR  # MAR21.98
-        cell = out[(s.risk_class, s.measure)][s.bucket.strip()].setdefault(key, [0.0, 0.0, 0.0])
+        up, down = effective_cvr(s, config)
+        cell = out[(s.risk_class, s.measure)][canonical_bucket(s, config)].setdefault(key, [0.0, 0.0, 0.0])
         cell[0] += s.amount
         cell[1] += up
         cell[2] += down
+    _reject_reversed_fx_vega_pairs(out.get((RiskClass.FX, RiskMeasure.VEGA), {}))
     return {g: {b: {k: (v[0], v[1], v[2]) for k, v in f.items()} for b, f in buckets.items()} for g, buckets in out.items()}
+
+
+def _reject_reversed_fx_vega_pairs(buckets: Iterable[str]) -> None:
+    """The implied volatility of EURUSD and of USDEUR is one risk factor (MAR21.14(2)), so it needs one spelling.
+
+    Two spellings would become two buckets joined by gamma = 60% (MAR21.89) and offsetting vega would not net.
+    """
+    pairs = set(buckets)
+    for pair in sorted(pairs):
+        reverse = pair[3:] + pair[:3]
+        if pair < reverse and reverse in pairs:
+            raise SensitivityError(f"FX vega pair is spelled both {pair} and {reverse}: use one spelling so the sensitivities net")
 
 
 def _bucket_sort_key(bucket: str) -> tuple[int, int, str]:

@@ -1,0 +1,633 @@
+"""Note 10: SbM aggregation, correlation scenarios and capital allocation (MAR21.4 to MAR21.7, MAR11.8).
+
+Every number the note quotes is printed here and asserted against a second route: exact fractions for the
+scenario transforms, closed forms for two-factor cases, plain loops over tables typed from the bis.org text,
+numpy eigenvalues against explicit negative quadratic forms, finite differences of the engine's capital for the
+Euler contributions, and with-and-without recomputation for the incremental ones.
+
+All portfolios are hypothetical. Reporting currency: USD.
+
+Run: python 19-FRTB-Mastery/code/frtb_10_aggregation_allocation.py
+"""
+
+from __future__ import annotations
+
+import math
+import sys
+from dataclasses import replace
+from fractions import Fraction
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from frtb_engine.core import RWA_MULTIPLIER, RiskClass, RiskMeasure, Scenario, Sensitivity  # noqa: E402
+from frtb_engine.sa import params as P  # noqa: E402
+from frtb_engine.sa.allocation import (  # noqa: E402
+    by_trade,
+    euler_allocation,
+    incremental_allocation,
+    pro_rata_allocation,
+    standalone_allocation,
+    trade_impact,
+)
+from frtb_engine.sa.sbm import SbmConfig, correlation_matrix, gamma_matrix, sbm_capital, sbm_capital_by_desk  # noqa: E402
+
+D, V, C = RiskMeasure.DELTA, RiskMeasure.VEGA, RiskMeasure.CURVATURE
+CONFIG = SbmConfig(reporting_currency="USD")
+NO_SQRT2 = SbmConfig(reporting_currency="USD", girr_sqrt2=False, fx_sqrt2=False)
+SCENARIOS = (Scenario.MEDIUM, Scenario.HIGH, Scenario.LOW)
+
+
+def close(a: float, b: float, rel: float = 1e-9, abs_tol: float = 1e-6) -> bool:
+    return math.isclose(a, b, rel_tol=rel, abs_tol=abs_tol)
+
+
+def money(x: float) -> str:
+    return f"{x:,.0f}"
+
+
+def high(rho: float) -> float:
+    return min(1.25 * rho, 1.0)
+
+
+def low(rho: float) -> float:
+    return max(2.0 * rho - 1.0, 0.75 * rho)
+
+
+ADJUST = {Scenario.MEDIUM: lambda r: r, Scenario.HIGH: high, Scenario.LOW: low}
+
+
+def sens(desk, trade, rc, m, bucket, qualifier, l1="", l2="", amount=0.0, up=0.0, down=0.0) -> Sensitivity:
+    return Sensitivity(desk, trade, rc, m, bucket, qualifier, l1, l2, amount, up, down)
+
+
+# ---------------------------------------------------------------------------
+# 1. The three scenarios (MAR21.6)
+# ---------------------------------------------------------------------------
+
+
+def scenario_transforms() -> dict[str, float]:
+    print("1. Correlation scenarios: high = min(1.25 rho, 1), low = max(2 rho - 1, 0.75 rho)")
+    out: dict[str, float] = {}
+    for pct in (99.9, 80.0, 65.0, 50.0, 35.0, 25.0, 15.0, 0.0):
+        rho = Fraction(str(pct)) / 100
+        hi = min(Fraction(5, 4) * rho, Fraction(1))
+        lo = max(2 * rho - 1, Fraction(3, 4) * rho)
+        assert close(float(hi), P.scenario_correlation(float(rho), Scenario.HIGH), rel=1e-12, abs_tol=1e-15)
+        assert close(float(lo), P.scenario_correlation(float(rho), Scenario.LOW), rel=1e-12, abs_tol=1e-15)
+        out[f"high_{pct:g}"], out[f"low_{pct:g}"] = float(hi), float(lo)
+        print(f"   rho {pct:5.1f}%  high {float(hi) * 100:7.3f}%  low {float(lo) * 100:7.3f}%")
+    # 2 rho - 1 = 0.75 rho at rho = 0.8, which is also where 1.25 rho reaches 1.
+    crossover = Fraction(1) / (2 - Fraction(3, 4))
+    assert crossover == Fraction(4, 5) and Fraction(5, 4) * crossover == 1
+    out["crossover"] = float(crossover)
+    # Curvature: the scenario is applied to the squared correlation (MAR21.100, MAR21.101).
+    girr_gamma_sq = Fraction(1, 2) ** 2
+    out["curv_high"], out["curv_low"] = float(Fraction(5, 4) * girr_gamma_sq), float(Fraction(3, 4) * girr_gamma_sq)
+    print(f"   the two branches of the low formula meet at rho = {float(crossover):.0%}, where the high scenario reaches 100%")
+    print(f"   GIRR curvature gamma 25%: high {out['curv_high'] * 100:.2f}%, low {out['curv_low'] * 100:.3f}%")
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 2. Why the maximum, and where it is taken (MAR21.7)
+# ---------------------------------------------------------------------------
+
+
+def why_max() -> dict[str, float]:
+    print("\n2. Which scenario binds: two names in equity bucket 5 (RW 30%, rho 25%)")
+    rw, rho = 0.30, 0.25
+    out: dict[str, float] = {}
+    for label, b_amount in (("directional", 10.0e6), ("hedged", -10.0e6)):
+        book = [
+            sens("EQ", "A", RiskClass.EQUITY, D, "5", "A", "", "SPOT", 10.0e6),
+            sens("EQ", "B", RiskClass.EQUITY, D, "5", "B", "", "SPOT", b_amount),
+        ]
+        result = sbm_capital(book, CONFIG)
+        row = []
+        for scenario in SCENARIOS:
+            r = ADJUST[scenario](rho)
+            hand = rw * math.sqrt(10.0e6**2 + b_amount**2 + 2.0 * r * 10.0e6 * b_amount)
+            assert close(result.scenario(scenario).total, hand, rel=1e-12)
+            out[f"{label}_{scenario.value}"] = hand
+            row.append(f"{scenario.value} {money(hand)}")
+        out[f"{label}_binding"] = SCENARIOS.index(result.binding)
+        print(f"   {label:11s}: " + ", ".join(row) + f" -> binding {result.binding.value}")
+    assert out["directional_binding"] == 1 and out["hedged_binding"] == 2
+
+    print("   Portfolio-level maximum: the hedged equity pair plus a directional precious-metals pair")
+    book = [
+        sens("EQ", "A", RiskClass.EQUITY, D, "5", "A", "", "SPOT", 10.0e6),
+        sens("EQ", "B", RiskClass.EQUITY, D, "5", "B", "", "SPOT", -10.0e6),
+        sens("CM", "G", RiskClass.COMMODITY, D, "7", "GOLD", "1", "LDN", 8.0e6),
+        sens("CM", "S", RiskClass.COMMODITY, D, "7", "SILVER", "1", "LDN", 8.0e6),
+    ]
+    result = sbm_capital(book, CONFIG)
+    rw_c, rho_c = 0.20, 0.55  # MAR21.82 bucket 7; MAR21.83: two commodities 55%, same tenor and same delivery location
+    per_class_max = 0.0
+    for rc, fn in (
+        (RiskClass.EQUITY, lambda r: rw * 10.0e6 * math.sqrt(2.0 - 2.0 * r)),
+        (RiskClass.COMMODITY, lambda r: rw_c * 8.0e6 * math.sqrt(2.0 + 2.0 * r)),
+    ):
+        base = rho if rc is RiskClass.EQUITY else rho_c
+        values = {s: fn(ADJUST[s](base)) for s in SCENARIOS}
+        for s in SCENARIOS:
+            assert close(result.scenario(s).capital(rc), values[s], rel=1e-12)
+            out[f"{rc.value}_{s.value}"] = values[s]
+        per_class_max += max(values.values())
+    totals = {s: result.scenario(s).total for s in SCENARIOS}
+    out["portfolio"], out["per_class_max"] = result.capital, per_class_max
+    assert close(result.capital, max(totals.values()), rel=1e-12) and per_class_max > result.capital
+    for s in SCENARIOS:
+        out[f"total_{s.value}"] = totals[s]
+        print(
+            f"   {s.value:6s}: equity {money(out[f'EQUITY_{s.value}'])}  commodity {money(out[f'COMMODITY_{s.value}'])}"
+            f"  total {money(totals[s])}"
+        )
+    print(f"   SbM = largest total {money(result.capital)} ({result.binding.value}); sum of each class's own worst {money(per_class_max)}")
+    out["gap"] = per_class_max - result.capital
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 3. S_b, the alternative specification and its cliff (MAR21.4(5))
+# ---------------------------------------------------------------------------
+
+
+def alternative() -> dict[str, float]:
+    print("\n3. Five long IG financials (bucket 5) against five short HY financials (bucket 13): rho 35%, gamma 50%")
+    n, rho, gamma = 5, 0.35, 0.50
+
+    def capital(x: float) -> tuple[float, float, bool]:
+        """Weighted sensitivity +1 per IG name and -x per HY name. Returns (first-pass argument, capital, alternative used)."""
+        kb2_ig = n * (1.0 + (n - 1) * rho)
+        kb2_hy = kb2_ig * x * x
+        s_ig, s_hy = float(n), -n * x
+        first = kb2_ig + kb2_hy + 2.0 * gamma * s_ig * s_hy
+        if first >= 0.0:
+            return first, math.sqrt(first), False
+        s_ig = max(min(s_ig, math.sqrt(kb2_ig)), -math.sqrt(kb2_ig))
+        s_hy = max(min(s_hy, math.sqrt(kb2_hy)), -math.sqrt(kb2_hy))
+        return first, math.sqrt(kb2_ig + kb2_hy + 2.0 * gamma * s_ig * s_hy), True
+
+    def engine(x: float):
+        book = [sens("CR", f"IG{i}", RiskClass.CSR_NS, D, "5", f"IG{i}", "5", "CDS", 1.0 / P.CSR_NS_RW[5]) for i in range(n)]
+        book += [sens("CR", f"HY{i}", RiskClass.CSR_NS, D, "13", f"HY{i}", "5", "CDS", -x / P.CSR_NS_RW[13]) for i in range(n)]
+        return sbm_capital(book, CONFIG).scenario(Scenario.MEDIUM).get(RiskClass.CSR_NS, D)
+
+    out: dict[str, float] = {}
+    for x in (1.0, 0.9, 0.8, 0.76, 0.74, 0.7, 0.5):
+        first, cap, alt = capital(x)
+        m = engine(x)
+        assert close(m.capital, cap, rel=1e-10) and m.alternative_sb == alt and not m.floored
+        out[f"first_{x:g}"], out[f"cap_{x:g}"] = first, cap
+        print(f"   HY weight {x:4.2f}: first-pass argument {first:7.3f}  capital {cap:6.4f}  {'alternative S_b' if alt else 'standard'}")
+    # The first pass changes sign where 12 + 12 x^2 - 25 x = 0, at x = 3/4 (and 4/3).
+    roots = sorted(np.roots([12.0, -25.0, 12.0]).real)
+    assert close(roots[0], 0.75, rel=1e-12) and close(roots[1], 4.0 / 3.0, rel=1e-12)
+    below, above = capital(0.75 - 1e-9)[1], capital(0.75 + 1e-9)[1]
+    out["cliff_below"], out["cliff_above"] = below, above
+    assert below < 1e-3 and close(above, math.sqrt(12.0 + 6.75 - 9.0), rel=1e-6)
+    out["k_ig"] = math.sqrt(12.0)
+    print(f"   K_b of the IG bucket {out['k_ig']:.4f}; S_b before clipping 5")
+    print(f"   at HY weight 0.75 the capital jumps from {below:.4f} to {above:.4f}")
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 4. The published matrices are not positive semidefinite
+# ---------------------------------------------------------------------------
+
+# MAR21.57 Table 5 as served by bis.org on 2026-12-04 (upper triangle, percent); sector groups 1/9 ... 7/15, 8, 16, 17, 18.
+TABLE5 = (
+    (75, 10, 20, 25, 20, 15, 10, 0, 45, 45),
+    (5, 15, 20, 15, 10, 10, 0, 45, 45),
+    (5, 15, 20, 5, 20, 0, 45, 45),
+    (20, 25, 5, 5, 0, 45, 45),
+    (25, 5, 15, 0, 45, 45),
+    (5, 20, 0, 45, 45),
+    (5, 0, 45, 45),
+    (0, 45, 45),
+    (0, 0),
+    (75,),
+)
+
+
+def csr_gamma(b: int, c: int) -> float:
+    """Medium gamma between two different CSR non-securitisation buckets, from the typed table (MAR21.57)."""
+
+    def group(x: int) -> int:
+        if x <= 7:
+            return x - 1
+        if 9 <= x <= 15:
+            return x - 9
+        return {8: 7, 16: 8, 17: 9, 18: 10}[x]
+
+    gb, gc = sorted((group(b), group(c)))
+    sector = 1.0 if gb == gc else TABLE5[gb][gc - gb - 1] / 100.0
+    rating = 0.5 if b <= 15 and c <= 15 and (b <= 8) != (c <= 8) else 1.0
+    return rating * sector
+
+
+def min_eig(matrix: np.ndarray) -> float:
+    return float(np.linalg.eigvalsh(matrix)[0])
+
+
+def matrices() -> dict[str, float]:
+    print("\n4. Smallest eigenvalue of the prescribed matrices (unit diagonal), by scenario")
+    out: dict[str, float] = {}
+    girr_keys = [("USD", f"{t:g}", "OIS") for t in P.GIRR_TENORS]
+    vega_keys = [("EURUSD", f"{t:g}", "") for t in P.VEGA_OPTION_MATURITIES]
+    girr_vega_keys = [("USD", f"{o:g}", f"{u:g}") for o in P.VEGA_OPTION_MATURITIES for u in P.GIRR_VEGA_UNDERLYING_MATURITIES]
+    csr = [str(b) for b in range(1, 19)]
+    eq = [str(b) for b in range(1, 14)]
+    cty = [str(b) for b in range(1, 12)]
+    rows = (
+        ("GIRR delta rho, 10 tenors", lambda s: correlation_matrix(RiskClass.GIRR, D, "USD", girr_keys, s)),
+        ("vega option-maturity rho, 5 vertices", lambda s: correlation_matrix(RiskClass.FX, V, "EURUSD", vega_keys, s)),
+        ("GIRR vega rho, 25 vertices", lambda s: correlation_matrix(RiskClass.GIRR, V, "USD", girr_vega_keys, s)),
+        ("CSR non-sec gamma, 18 buckets", lambda s: gamma_matrix(RiskClass.CSR_NS, D, csr, s) + np.eye(18)),
+        ("CSR non-sec curvature gamma", lambda s: gamma_matrix(RiskClass.CSR_NS, C, csr, s) + np.eye(18)),
+        ("equity gamma, 13 buckets", lambda s: gamma_matrix(RiskClass.EQUITY, D, eq, s) + np.eye(13)),
+        ("equity curvature gamma", lambda s: gamma_matrix(RiskClass.EQUITY, C, eq, s) + np.eye(13)),
+        ("commodity gamma, 11 buckets", lambda s: gamma_matrix(RiskClass.COMMODITY, D, cty, s) + np.eye(11)),
+    )
+    for name, fn in rows:
+        values = [min_eig(fn(s)) for s in SCENARIOS]
+        for s, v in zip(SCENARIOS, values, strict=True):
+            out[f"{name}|{s.value}"] = v
+        print(f"   {name:38s} medium {values[0]:+.4f}  high {values[1]:+.4f}  low {values[2]:+.4f}")
+    # Independent confirmation of each negative entry used in the note: an explicit vector with a negative quadratic form,
+    # evaluated with loops over formulas and tables typed in this file.
+    tenors = P.GIRR_TENORS
+
+    def girr_rho(a: float, b: float) -> float:
+        return 1.0 if a == b else max(math.exp(-0.03 * abs(a - b) / min(a, b)), 0.40)
+
+    v_girr = (-1.0, 0.0, 1.0, 1.0, 0.0, -1.0, -1.0, -1.0, 1.0, 1.0)
+    form_girr = sum(v_girr[i] * v_girr[j] * girr_rho(tenors[i], tenors[j]) for i in range(10) for j in range(10))
+    assert form_girr < 0.0 and out["GIRR delta rho, 10 tenors|medium"] < 0.0
+    grid = P.VEGA_OPTION_MATURITIES
+    v_vega = (-2.0, 1.0, 2.0, 1.0, -2.0)
+    form_vega = sum(
+        v_vega[i] * v_vega[j] * (1.0 if i == j else math.exp(-0.01 * abs(grid[i] - grid[j]) / min(grid[i], grid[j])))
+        for i in range(5)
+        for j in range(5)
+    )
+    assert form_vega < 0.0 and out["vega option-maturity rho, 5 vertices|medium"] < 0.0
+    out["form_girr"], out["form_vega"] = form_girr, form_vega
+    # A matrix with a negative eigenvalue lambda admits a unit vector with quadratic form lambda: Rayleigh quotient bound.
+    assert form_girr / sum(x * x for x in v_girr) >= out["GIRR delta rho, 10 tenors|medium"] - 1e-12
+    assert form_vega / sum(x * x for x in v_vega) >= out["vega option-maturity rho, 5 vertices|medium"] - 1e-12
+    assert out["commodity gamma, 11 buckets|high"] > 0.0 and out["CSR non-sec gamma, 18 buckets|low"] > 0.0
+    print(f"   witnesses: GIRR tenor form {form_girr:.4f}, vega maturity form {form_vega:.4f}")
+    return out
+
+
+def index_hedge_witness() -> dict[str, float]:
+    print("\n5. Single names hedged with indices: +1 weighted sensitivity in each CSR bucket 1 to 15, -4 in buckets 17 and 18")
+    ws = {b: 1.0 for b in range(1, 16)} | {17: -4.0, 18: -4.0}
+    buckets = sorted(ws)
+
+    def argument(adjust, weights: dict[int, float]) -> float:
+        total = sum(w * w for w in weights.values())
+        for b in weights:
+            for c in weights:
+                if b != c:
+                    total += adjust(csr_gamma(b, c)) * weights[b] * weights[c]
+        return total
+
+    def book(weights: dict[int, float]) -> list[Sensitivity]:
+        return [sens("CR", f"N{b}", RiskClass.CSR_NS, D, str(b), f"N{b}", "5", "CDS", w / P.CSR_NS_RW[b]) for b, w in weights.items()]
+
+    result = sbm_capital(book(ws), CONFIG)
+    out: dict[str, float] = {}
+    for scenario in SCENARIOS:
+        arg = argument(ADJUST[scenario], ws)
+        m = result.scenario(scenario).get(RiskClass.CSR_NS, D)
+        assert close(m.capital, math.sqrt(max(arg, 0.0)), rel=1e-10)
+        assert m.floored == (arg < 0.0) and m.alternative_sb == (arg < 0.0)
+        out[f"arg_{scenario.value}"], out[f"cap_{scenario.value}"] = arg, m.capital
+        note = "negative: alternative S_b changes nothing (one name per bucket), floored at zero" if arg < 0 else ""
+        print(f"   {scenario.value:6s}: argument {arg:9.4f}  capital {m.capital:7.4f}  {note}")
+    singles = {b: w for b, w in ws.items() if b <= 15}
+    indices = {b: w for b, w in ws.items() if b > 15}
+    out["singles"], out["indices"] = sbm_capital(book(singles), CONFIG).capital, sbm_capital(book(indices), CONFIG).capital
+    assert close(out["singles"], math.sqrt(argument(high, singles)), rel=1e-10)  # a long-only book binds under high correlations
+    assert close(out["indices"], math.sqrt(argument(high, indices)), rel=1e-10)
+    out["capital"], out["gross"] = result.capital, sum(abs(w) for w in ws.values())
+    assert result.binding is Scenario.LOW and len(buckets) == 17
+    print(
+        f"   SbM {result.capital:.4f} (low); the 15 single names alone {out['singles']:.4f};"
+        f" the two index shorts alone {out['indices']:.4f}"
+    )
+    return out
+
+
+def superadditive_witness() -> dict[str, float]:
+    print("\n6. A desk split that lowers capital inside one GIRR bucket (no sqrt 2 election, weighted sensitivities)")
+    tenors = P.GIRR_TENORS
+    v = (0.0, -1.0, 1.0, -1.0, 1.0, 0.0, 1.0, -1.0, -1.0, 1.0)  # desk A: negative quadratic form in all three scenarios
+    u = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0)  # the whole bank: one unit at 15y
+    w = tuple(a - b for a, b in zip(u, v, strict=True))  # desk B
+
+    def rho(a: float, b: float) -> float:
+        return 1.0 if a == b else max(math.exp(-0.03 * abs(a - b) / min(a, b)), 0.40)
+
+    def k(x: tuple[float, ...], adjust) -> float:
+        form = sum(x[i] * x[j] * (1.0 if i == j else adjust(rho(tenors[i], tenors[j]))) for i in range(10) for j in range(10))
+        return math.sqrt(max(form, 0.0))
+
+    book = []
+    for t, a, b in zip(tenors, v, w, strict=True):
+        if a:
+            book.append(sens("A", f"A-{t:g}", RiskClass.GIRR, D, "USD", "USD", f"{t:g}", "OIS", a / P.GIRR_RW[t]))
+        if b:
+            book.append(sens("B", f"B-{t:g}", RiskClass.GIRR, D, "USD", "USD", f"{t:g}", "OIS", b / P.GIRR_RW[t]))
+    desks = sbm_capital_by_desk(book, NO_SQRT2)
+    whole = sbm_capital(book, NO_SQRT2)
+    out: dict[str, float] = {}
+    for scenario in SCENARIOS:
+        ka, kb, ku = k(v, ADJUST[scenario]), k(w, ADJUST[scenario]), k(u, ADJUST[scenario])
+        assert close(desks["A"].scenario(scenario).total, ka, rel=1e-9)
+        assert close(desks["B"].scenario(scenario).total, kb, rel=1e-9)
+        assert close(whole.scenario(scenario).total, ku, rel=1e-9)
+        out[f"A_{scenario.value}"], out[f"B_{scenario.value}"], out[f"whole_{scenario.value}"] = ka, kb, ku
+        print(f"   {scenario.value:6s}: desk A {ka:.4f}  desk B {kb:.4f}  whole {ku:.4f}")
+    out["A"], out["B"], out["whole"] = desks["A"].capital, desks["B"].capital, whole.capital
+    assert out["A"] == 0.0 and out["whole"] > out["A"] + out["B"] + 0.3
+    # A second book: open positions at six tenors with no GIRR delta capital in any scenario.
+    z = (0.0, -1.0, 1.0, 0.0, 1.0, -1.0, 0.0, -1.0, 0.0, 1.0)
+    zero_book = [
+        sens("Z", f"Z-{t:g}", RiskClass.GIRR, D, "USD", "USD", f"{t:g}", "OIS", a / P.GIRR_RW[t])
+        for t, a in zip(tenors, z, strict=True)
+        if a
+    ]
+    zero = sbm_capital(zero_book, NO_SQRT2)
+    for scenario in SCENARIOS:
+        form = sum(z[i] * z[j] * (1.0 if i == j else ADJUST[scenario](rho(tenors[i], tenors[j]))) for i in range(10) for j in range(10))
+        assert form < 0.0 and zero.scenario(scenario).total == 0.0
+        out[f"zero_form_{scenario.value}"] = form
+    out["zero_capital"], out["zero_gross"] = zero.capital, sum(abs(a) for a in z)
+    print(
+        "   (0, -1, +1, 0, +1, -1, 0, -1, 0, +1) on the ten tenors: quadratic forms "
+        + ", ".join(f"{s.value} {out[f'zero_form_{s.value}']:.4f}" for s in SCENARIOS)
+        + f" -> GIRR delta capital {zero.capital:.1f} on gross {out['zero_gross']:.0f}"
+    )
+    print(f"   capital requirements: desk A {out['A']:.4f} + desk B {out['B']:.4f} = {out['A'] + out['B']:.4f} < whole {out['whole']:.4f}")
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 7. Allocation on a four-desk portfolio
+# ---------------------------------------------------------------------------
+
+
+def portfolio() -> list[Sensitivity]:
+    """Hypothetical four-desk trading book. Amounts are regulatory sensitivities in USD."""
+    b = [
+        # RATES: receiver in USD, steepener in EUR, long swaption vega, short gamma
+        sens("RATES", "USD-SWAP-10Y", RiskClass.GIRR, D, "USD", "USD", "10", "OIS", 900.0e6),
+        sens("RATES", "USD-SWAP-2Y", RiskClass.GIRR, D, "USD", "USD", "2", "OIS", -400.0e6),
+        sens("RATES", "USD-BASIS-5Y", RiskClass.GIRR, D, "USD", "USD", "5", "TERM3M", 150.0e6),
+        sens("RATES", "EUR-SWAP-5Y", RiskClass.GIRR, D, "EUR", "EUR", "5", "OIS", -500.0e6),
+        sens("RATES", "EUR-SWAP-30Y", RiskClass.GIRR, D, "EUR", "EUR", "30", "OIS", 350.0e6),
+        sens("RATES", "USD-SWPN-5Y10Y", RiskClass.GIRR, V, "USD", "USD", "5", "10", 4.0e6),
+        sens("RATES", "USD-SWPN-1Y5Y", RiskClass.GIRR, V, "USD", "USD", "1", "5", -2.5e6),
+        sens("RATES", "USD-SWPN-1Y5Y", RiskClass.GIRR, C, "USD", "USD", up=0.9e6, down=1.6e6),
+        # EQD: long single names, long volatility in one, short gamma in another
+        sens("EQD", "ALPHA-STOCK", RiskClass.EQUITY, D, "8", "ALPHA", "", "SPOT", 12.0e6),
+        sens("EQD", "BETA-STOCK", RiskClass.EQUITY, D, "8", "BETA", "", "SPOT", 9.0e6),
+        sens("EQD", "DELTA-STOCK", RiskClass.EQUITY, D, "6", "DELTA", "", "SPOT", -7.0e6),
+        sens("EQD", "ALPHA-OPT", RiskClass.EQUITY, V, "8", "ALPHA", "1", "", 1.8e6),
+        sens("EQD", "BETA-OPT", RiskClass.EQUITY, V, "8", "BETA", "3", "", -1.2e6),
+        sens("EQD", "BETA-OPT", RiskClass.EQUITY, C, "8", "BETA", up=0.7e6, down=1.1e6),
+        sens("EQD", "ALPHA-OPT", RiskClass.EQUITY, C, "8", "ALPHA", up=-0.5e6, down=-0.8e6),
+        # MACRO: FX and commodities
+        sens("MACRO", "EURUSD-FWD", RiskClass.FX, D, "EUR", "EUR", amount=40.0e6),
+        sens("MACRO", "USDJPY-FWD", RiskClass.FX, D, "JPY", "JPY", amount=-25.0e6),
+        sens("MACRO", "USDBRL-NDF", RiskClass.FX, D, "BRL", "BRL", amount=10.0e6),
+        sens("MACRO", "WTI-FUT", RiskClass.COMMODITY, D, "2", "WTI", "0.25", "CUSHING", 6.0e6),
+        sens("MACRO", "BRENT-FUT", RiskClass.COMMODITY, D, "2", "BRENT", "0.25", "SULLOM", -5.0e6),
+        sens("MACRO", "EURUSD-OPT", RiskClass.FX, V, "EURUSD", "EURUSD", "1", "", 1.5e6),
+        # HEDGE: a macro hedging book that offsets part of RATES and EQD
+        sens("HEDGE", "USD-FUT-10Y", RiskClass.GIRR, D, "USD", "USD", "10", "OIS", -350.0e6),
+        sens("HEDGE", "INDEX-FUT", RiskClass.EQUITY, D, "12", "SPX", "", "SPOT", -15.0e6),
+    ]
+    return b
+
+
+def scale(s: Sensitivity, t: float) -> Sensitivity:
+    return replace(s, amount=s.amount * t, cvr_up=s.cvr_up * t, cvr_down=s.cvr_down * t)
+
+
+def scenario_total(book: list[Sensitivity], scenario: Scenario) -> float:
+    return sbm_capital(book, CONFIG).scenario(scenario).total
+
+
+def finite_difference(book: list[Sensitivity], pick, scenario: Scenario, h: float = 1e-6) -> float:
+    up = scenario_total([scale(s, 1.0 + h) if pick(s) else s for s in book], scenario)
+    down = scenario_total([scale(s, 1.0 - h) if pick(s) else s for s in book], scenario)
+    return (up - down) / (2.0 * h)
+
+
+def allocation() -> dict[str, float]:
+    print("\n7. Allocation of SbM capital on a four-desk book (hypothetical)")
+    book = portfolio()
+    result = sbm_capital(book, CONFIG)
+    desks = sbm_capital_by_desk(book, CONFIG)
+    out: dict[str, float] = {"total": result.capital}
+    for s in SCENARIOS:
+        out[f"total_{s.value}"] = result.scenario(s).total
+    print(
+        "   scenario totals: "
+        + ", ".join(f"{s.value} {money(out[f'total_{s.value}'])}" for s in SCENARIOS)
+        + f" -> binding {result.binding.value}"
+    )
+    alone, pro = standalone_allocation(book, config=CONFIG), pro_rata_allocation(book, config=CONFIG)
+    inc, euler = incremental_allocation(book, config=CONFIG), euler_allocation(book, config=CONFIG)
+    assert euler.scenario is result.binding
+    print(f"   {'desk':6s} {'standalone':>12s} {'binding':>8s} {'pro rata':>12s} {'incremental':>12s} {'Euler':>12s} {'Euler RWA':>14s}")
+    for desk in ("RATES", "EQD", "MACRO", "HEDGE"):
+        members = [s for s in book if s.desk == desk]
+        rest = [s for s in book if s.desk != desk]
+        # Independent routes: recomputation for standalone and incremental, a finite difference for Euler.
+        assert close(alone[desk], sbm_capital(members, CONFIG).capital, rel=1e-12)
+        assert close(inc[desk], result.capital - sbm_capital(rest, CONFIG).capital, rel=1e-12)
+        fd = finite_difference(book, lambda s, desk=desk: s.desk == desk, result.binding)
+        assert close(euler[desk], fd, rel=1e-6, abs_tol=1.0)
+        out[f"alone_{desk}"], out[f"pro_{desk}"], out[f"inc_{desk}"], out[f"euler_{desk}"] = alone[desk], pro[desk], inc[desk], euler[desk]
+        print(
+            f"   {desk:6s} {money(alone[desk]):>12s} {desks[desk].binding.value:>8s} {money(pro[desk]):>12s} {money(inc[desk]):>12s}"
+            f" {money(euler[desk]):>12s} {money(RWA_MULTIPLIER * euler[desk]):>14s}"
+        )
+    out["sum_alone"], out["sum_pro"], out["sum_inc"], out["sum_euler"] = alone.allocated, pro.allocated, inc.allocated, euler.allocated
+    assert close(euler.allocated, result.capital, rel=1e-10) and close(pro.allocated, result.capital, rel=1e-10)
+    assert alone.allocated > result.capital > inc.allocated
+    assert euler["HEDGE"] < 0.0 < alone["HEDGE"] and inc["HEDGE"] < 0.0
+    print(
+        f"   {'sum':6s} {money(alone.allocated):>12s} {'':>8s} {money(pro.allocated):>12s} {money(inc.allocated):>12s}"
+        f" {money(euler.allocated):>12s} {money(RWA_MULTIPLIER * euler.allocated):>14s}"
+    )
+    out["diversification"] = 1.0 - result.capital / alone.allocated
+    print(f"   diversification benefit against the standalone sum: {out['diversification']:.1%}")
+
+    print("   Euler contributions under each scenario")
+    for s in SCENARIOS:
+        e = euler_allocation(book, scenario=s, config=CONFIG)
+        assert close(e.allocated, result.scenario(s).total, rel=1e-10)
+        for desk, value in e.contributions:
+            out[f"euler_{s.value}_{desk}"] = value
+        print(f"   {s.value:6s}: " + ", ".join(f"{d} {money(v)}" for d, v in e.contributions))
+
+    print("   Trade level (binding scenario): largest and most negative contributions")
+    trades = euler_allocation(book, key=by_trade, config=CONFIG)
+    assert close(trades.allocated, result.capital, rel=1e-10)
+    ranked = sorted(trades.contributions, key=lambda kv: kv[1])
+    for name, value in ranked[:3] + ranked[-3:]:
+        fd = finite_difference(book, lambda s, name=name: s.trade_id == name, result.binding)
+        assert close(value, fd, rel=1e-5, abs_tol=1.0)
+        out[f"trade_{name}"] = value
+        print(f"      {name:16s} {money(value):>12s}")
+    return out
+
+
+def scenario_flip() -> dict[str, float]:
+    print("\n8. The kink: desk LONG holds 10m of A and of B (equity bucket 5); desk SHORT holds -15m x t of C (bucket 6)")
+    # Weighted sensitivities in USD millions: A and B 3.0 each (RW 30%), C -5.25 t (RW 35%); rho 25%, gamma 15%.
+
+    def book(t: float) -> list[Sensitivity]:
+        return [
+            sens("LONG", "A", RiskClass.EQUITY, D, "5", "A", "", "SPOT", 10.0e6),
+            sens("LONG", "B", RiskClass.EQUITY, D, "5", "B", "", "SPOT", 10.0e6),
+            sens("SHORT", "C", RiskClass.EQUITY, D, "6", "C", "", "SPOT", -15.0e6 * t),
+        ]
+
+    def by_hand(t: float, scenario: Scenario) -> tuple[float, float, float]:
+        """(capital, Euler of LONG, Euler of SHORT) in USD from the two-bucket closed form."""
+        rho, gamma = ADJUST[scenario](0.25), ADJUST[scenario](0.15)
+        k_long_sq, s_long, s_short = 9.0 * (2.0 + 2.0 * rho), 6.0, -5.25 * t
+        capital = math.sqrt(k_long_sq + s_short**2 + 2.0 * gamma * s_long * s_short)
+        return (
+            capital * 1e6,
+            (k_long_sq + gamma * s_long * s_short) / capital * 1e6,
+            (s_short**2 + gamma * s_long * s_short) / capital * 1e6,
+        )
+
+    # High and low totals are equal where 18 x 0.125 = 2 x 0.075 x 6 x 5.25 t, at t = 10/21.
+    t_star = float(Fraction(10, 21))
+    assert close(by_hand(t_star, Scenario.HIGH)[0], by_hand(t_star, Scenario.LOW)[0], rel=1e-12)
+    assert close(by_hand(t_star, Scenario.HIGH)[0], math.sqrt(24.25) * 1e6, rel=1e-12)
+    out: dict[str, float] = {"t_star": t_star, "total": by_hand(t_star, Scenario.HIGH)[0]}
+    for label, t in (("before", t_star - 1e-7), ("after", t_star + 1e-7)):
+        euler = euler_allocation(book(t), config=CONFIG)
+        capital, e_long, e_short = by_hand(t, euler.scenario)
+        assert (
+            close(euler.total, capital, rel=1e-10) and close(euler["LONG"], e_long, rel=1e-9) and close(euler["SHORT"], e_short, rel=1e-9)
+        )
+        assert euler.scenario is (Scenario.HIGH if label == "before" else Scenario.LOW)
+        out[f"{label}_LONG"], out[f"{label}_SHORT"] = euler["LONG"], euler["SHORT"]
+        print(
+            f"   t just {label} 10/21: binding {euler.scenario.value:4s}  capital {money(capital)}"
+            f"  Euler: LONG {money(e_long)}  SHORT {money(e_short)}"
+        )
+    out["jump"] = out["before_LONG"] - out["after_LONG"]
+    assert close(out["jump"], 1.125 / math.sqrt(24.25) * 1e6, rel=1e-5)
+    assert close(out["before_LONG"] + out["before_SHORT"], out["after_LONG"] + out["after_SHORT"], rel=1e-6)  # the total is continuous
+    out["jump_pct"] = out["jump"] / out["total"]
+    print(f"   the allocation moves {money(out['jump'])} from LONG to SHORT at the tie: {out['jump_pct']:.2%} of capital")
+    return out
+
+
+def pre_trade() -> dict[str, float]:
+    print("\n9. Pre-trade check: marginal estimate against exact incremental capital")
+    book = portfolio()
+    out: dict[str, float] = {}
+    candidates = {
+        "small USD 10y payer": [sens("RATES", "NEW", RiskClass.GIRR, D, "USD", "USD", "10", "OIS", -20.0e6)],
+        "large USD 10y payer": [sens("RATES", "NEW", RiskClass.GIRR, D, "USD", "USD", "10", "OIS", -600.0e6)],
+        "new name in bucket 8": [sens("EQD", "NEW", RiskClass.EQUITY, D, "8", "OMEGA", "", "SPOT", 5.0e6)],
+    }
+    base = sbm_capital(book, CONFIG).capital
+    for name, trade in candidates.items():
+        impact = trade_impact(book, trade, CONFIG)
+        assert close(impact.incremental, sbm_capital(book + trade, CONFIG).capital - base, rel=1e-12)
+        fd = (
+            scenario_total(book + [scale(s, 1e-6) for s in trade], impact.scenario_before)
+            - scenario_total(book + [scale(s, -1e-6) for s in trade], impact.scenario_before)
+        ) / 2e-6
+        assert close(impact.marginal, fd, rel=1e-5, abs_tol=1.0)
+        out[f"{name}|marginal"], out[f"{name}|incremental"] = impact.marginal, impact.incremental
+        flip = "" if impact.scenario_after is impact.scenario_before else f" (binding moves to {impact.scenario_after.value})"
+        print(f"   {name:22s} marginal {money(impact.marginal):>11s}  incremental {money(impact.incremental):>11s}{flip}")
+    assert out["large USD 10y payer|incremental"] > out["large USD 10y payer|marginal"]  # convexity: a hedge runs out
+    return out
+
+
+QUOTED: dict[str, dict[str, float]] = {
+    "scenarios": {"high_99.9": 1.0, "low_99.9": 0.998, "high_80": 1.0, "low_80": 0.6, "high_50": 0.625, "low_50": 0.375,
+                  "high_15": 0.1875, "low_15": 0.1125, "crossover": 0.8, "curv_high": 0.3125, "curv_low": 0.1875},
+    "max": {"directional_medium": 4_743_416, "directional_high": 4_860_556, "directional_low": 4_623_311, "hedged_medium": 3_674_235,
+            "hedged_high": 3_517_812, "hedged_low": 3_824_265, "COMMODITY_medium": 2_817_091, "COMMODITY_high": 2_939_388,
+            "COMMODITY_low": 2_689_238, "total_medium": 6_491_325, "total_high": 6_457_200, "total_low": 6_513_502,
+            "portfolio": 6_513_502, "per_class_max": 6_763_652, "gap": 250_150},
+    "alt": {"first_1": -1.0, "cap_1": 3.4641, "cap_0.9": 3.3045, "first_0.8": -0.32, "cap_0.8": 3.1749, "first_0.76": -0.0688,
+            "cap_0.76": 3.1323, "first_0.74": 0.0712, "cap_0.74": 0.2668, "cap_0.7": 0.6164, "cap_0.5": 1.5811, "cliff_above": 3.1225},
+    "eig": {"GIRR delta rho, 10 tenors|medium": -0.165, "GIRR delta rho, 10 tenors|high": -0.3611, "GIRR delta rho, 10 tenors|low": -0.0376,
+            "vega option-maturity rho, 5 vertices|medium": -0.0182, "vega option-maturity rho, 5 vertices|low": -0.0398,
+            "GIRR vega rho, 25 vertices|medium": -0.0876, "GIRR vega rho, 25 vertices|high": -0.1817,
+              "GIRR vega rho, 25 vertices|low": -0.1714,
+            "CSR non-sec gamma, 18 buckets|medium": -0.2203, "CSR non-sec gamma, 18 buckets|high": -0.5254,
+            "CSR non-sec gamma, 18 buckets|low": 0.0848, "CSR non-sec curvature gamma|high": 0.1592,
+            "equity gamma, 13 buckets|medium": 0.0153, "equity gamma, 13 buckets|high": -0.2309, "equity gamma, 13 buckets|low": 0.2615,
+            "equity curvature gamma|high": 0.2969, "commodity gamma, 11 buckets|high": 0.75, "form_girr": -1.0433, "form_vega": -0.2257},
+    "index": {"arg_medium": -5.85, "arg_high": -19.0625, "arg_low": 7.3625, "capital": 2.7134, "singles": 7.3442,
+      "indices": 7.874, "gross": 23.0},
+    "super": {"B_medium": 0.5341, "B_high": 0.3347, "B_low": 0.6771, "A": 0.0, "B": 0.6771, "whole": 1.0,
+              "zero_form_medium": -0.4504, "zero_form_high": -0.731, "zero_form_low": -0.1698, "zero_capital": 0.0},
+    "alloc": {"total": 24_590_762, "total_medium": 22_499_805, "total_high": 19_588_760,
+              "alone_RATES": 9_558_006, "pro_RATES": 7_356_601, "inc_RATES": 4_941_631, "euler_RATES": 9_081_725,
+              "alone_EQD": 10_796_189, "pro_EQD": 8_309_606, "inc_EQD": 8_053_975, "euler_EQD": 10_440_243,
+              "alone_MACRO": 6_622_795, "pro_MACRO": 5_097_430, "inc_MACRO": 6_622_795, "euler_MACRO": 6_622_795,
+              "alone_HEDGE": 4_972_361, "pro_HEDGE": 3_827_125, "inc_HEDGE": -2_345_423, "euler_HEDGE": -1_554_002,
+              "sum_alone": 31_949_351, "sum_inc": 17_272_978, "diversification": 0.2303,
+              "euler_medium_RATES": 7_816_759, "euler_high_RATES": 6_528_148, "euler_high_HEDGE": -2_743_256,
+                "euler_medium_HEDGE": -1_828_620,
+              "trade_USD-FUT-10Y": -1_417_733, "trade_BRENT-FUT": -254_967, "trade_USD-SWAP-2Y": -236_155,
+              "trade_EURUSD-FWD": 3_571_623, "trade_USD-SWAP-10Y": 3_645_600, "trade_ALPHA-STOCK": 4_521_119},
+    "flip": {"t_star": 0.4762, "total": 4_924_429, "before_LONG": 4_226_379, "before_SHORT": 698_050, "after_LONG": 3_997_925,
+             "after_SHORT": 926_504, "jump": 228_453, "jump_pct": 0.0464},
+    "trade": {"small USD 10y payer|marginal": -81_013, "small USD 10y payer|incremental": -78_772,
+              "large USD 10y payer|marginal": -2_430_400, "large USD 10y payer|incremental": 273_048,
+              "new name in bucket 8|marginal": 302_819, "new name in bucket 8|incremental": 678_352},
+}  # fmt: skip
+
+
+def assert_quoted(results: dict[str, dict[str, float]]) -> None:
+    for section, expected in QUOTED.items():
+        for key, value in expected.items():
+            got = results[section][key]
+            assert (round(got) if isinstance(value, int) else round(got, 4)) == value, (section, key, got)
+
+
+def main() -> dict[str, dict[str, float]]:
+    results = {
+        "scenarios": scenario_transforms(),
+        "max": why_max(),
+        "alt": alternative(),
+        "eig": matrices(),
+        "index": index_hedge_witness(),
+        "super": superadditive_witness(),
+        "alloc": allocation(),
+        "flip": scenario_flip(),
+        "trade": pre_trade(),
+    }
+    assert_quoted(results)
+    print("\nAll note 10 numbers verified.")
+    return results
+
+
+if __name__ == "__main__":
+    main()
