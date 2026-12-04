@@ -563,6 +563,21 @@ class Curvature(unittest.TestCase):
         self.assertAlmostEqual(marked.capital, 2.0e6, places=6)  # MAR21.98: divided by 1.5
         every = sbm_capital([sens(RiskClass.FX, C, "EUR", "EUR", up=3.0e6, down=1.0e6)], SbmConfig(fx_curvature_scalar_all=True))
         self.assertAlmostEqual(every.capital, 2.0e6, places=6)
+        # MAR21.98 alternative: shocking the reporting currency against all others is allowed as its own bucket.
+        with_reporting = sbm_capital(
+            [
+                sens(RiskClass.FX, C, "EUR", "EUR", up=3.0e6, down=1.0e6),
+                sens(RiskClass.FX, C, "USD", "USD", up=3.0e6, down=1.0e6),
+            ],
+            SbmConfig(reporting_currency="USD", fx_curvature_scalar_all=True),
+        )
+        self.assertAlmostEqual(
+            with_reporting.scenario(Scenario.MEDIUM).total,
+            2.0e6 * math.sqrt(2.0 + 2.0 * 0.36),
+            places=6,
+        )
+        with self.assertRaises(SensitivityError):
+            sbm_capital([sens(RiskClass.FX, C, "USD", "USD", up=3.0e6, down=1.0e6)], SbmConfig(reporting_currency="USD"))
 
     def test_curvature_shock_sizes(self) -> None:
         self.assertEqual(sbm.curvature_risk_weight(RiskClass.GIRR, "NOK"), 0.017)

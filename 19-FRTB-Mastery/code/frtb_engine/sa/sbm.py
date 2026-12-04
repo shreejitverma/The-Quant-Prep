@@ -236,7 +236,9 @@ def factor_key(s: Sensitivity, config: SbmConfig = DEFAULT_CONFIG) -> FactorKey:
             return (pair, tenor_label(_grid_tenor(s.label1, P.VEGA_OPTION_MATURITIES, "option maturity")), "")
         if not _is_currency(s.bucket) or q != s.bucket:
             raise SensitivityError(f"FX bucket and qualifier must be the same ISO currency code, got {s.bucket!r} and {q!r}")
-        if fx_currency(q, config) == fx_currency(config.reporting_currency, config):
+        if fx_currency(q, config) == fx_currency(config.reporting_currency, config) and not (
+            m is RiskMeasure.CURVATURE and config.fx_curvature_scalar_all
+        ):
             raise SensitivityError(f"FX risk factor {q} is the reporting currency: there is no exchange rate to shock (MAR21.14)")
         if m is RiskMeasure.CURVATURE and s.label2.strip().upper() not in ("", FX_NO_REPORTING_MARKER):
             raise SensitivityError(f"FX curvature label2 must be empty or {FX_NO_REPORTING_MARKER}")

@@ -98,7 +98,7 @@ def definition() -> dict[str, float]:
     simpson = sum(w * n * bs_vega(spot, strike, t, vol + 0.01 * i / m, r, q) for i, w in enumerate(weights)) / (3 * m)
     assert close(bump, simpson, rel=1e-9)
     ws = P.vega_risk_weight(RiskClass.EQUITY, "8") * s_analytic
-    print(f"   vega per 1.00 of volatility  {money(vega)}")
+    print(f"   vega per 1.00 of volatility  {money(vega)}  ({money(vega / 100.0)} per volatility point)")
     print(f"   s_k = vega x sigma           {money(s_analytic)}   (analytic)")
     print(f"   s_k from a 1 point bump      {money(s_bump)}   ({gap * 100:+.4f}% against analytic)")
     print(f"   weighted at 77.78% (bucket 8) {money(ws)}")
@@ -106,6 +106,7 @@ def definition() -> dict[str, float]:
     print(f"   implied shock in volatility points {P.vega_risk_weight(RiskClass.EQUITY, '8') * vol * 100:.2f}")
     return {
         "vega": vega,
+        "vega_per_pt": vega / 100.0,
         "s": s_analytic,
         "s_bump": s_bump,
         "gap_pct": gap * 100,
@@ -164,7 +165,8 @@ def normal_vs_lognormal() -> dict[str, float]:
     closed = 2.0 * d * norm_pdf(d) / (2.0 * norm_cdf(d) - 1.0)
     assert close(out["atm_ratio"], closed, rel=1e-6)
     assert close(out["atm_vol_n_bp"], f * (2.0 * norm_cdf(d) - 1.0) * math.sqrt(2.0 * math.pi / t) * 1e4, rel=1e-8)
-    # To leading order the ratio is the elasticity of normal to log-normal volatility, 1 - sigma^2 T / 12, at any strike.
+    # To leading order at the money the ratio is the elasticity of normal to log-normal volatility, 1 - sigma^2 T / 12,
+    # with only a weak O(ln(F/K)^2 / 120) strike correction to that term.
     leading = 1.0 - vol * vol * t / 12.0
     out["leading"] = leading
     assert abs(out["atm_ratio"] - leading) < 2e-3 and abs(out["otm_ratio"] - leading) < 2e-3
@@ -203,7 +205,6 @@ def risk_weights() -> dict[str, float]:
         assert round(rw, 4) == table
         out[name] = uncapped
         print(f"   {name:30s} LH {lh:3d}  uncapped {uncapped * 100:7.2f}%  applied {rw * 100:6.2f}%")
-    assert uncapped_sq is not None
     assert Fraction(55, 100) ** 2 * Fraction(20, 10) == Fraction(121, 200)  # 0.605: the only row below the cap
     # Liquidity horizon at which the cap starts to bind: 0.55^2 x LH / 10 = 1.
     lh_cap = float(10 / Fraction(55, 100) ** 2)
@@ -237,6 +238,10 @@ def correlations() -> dict[str, float]:
     # (smallest) x (largest), not (smallest) squared.
     assert eig_5 < 0.0 and close(eig_25, eig_5 * float(eigenvalues[-1]), rel=1e-8, abs_tol=1e-12)
     out = {"lowest": lowest, "girr_lowest": lowest * lowest, "eig_5": eig_5, "eig_25": eig_25}
+    for i, a in enumerate(GRID):
+        for j, b in enumerate(GRID):
+            if i < j:
+                out[f"m_{a:g}_{b:g}"] = float(m[i, j])
     print(f"   lowest entry {lowest * 100:.2f}% (0.5y against 10y); lowest GIRR product {lowest * lowest * 100:.2f}%")
     print(f"   smallest eigenvalue: 5 x 5 {eig_5:.6f}, GIRR 25 x 25 {eig_25:.6f}: neither matrix is positive semidefinite")
     # A witness in small integers: short the 0.5y and 10y wings, long the middle of one name's vega term structure.
@@ -438,6 +443,8 @@ def swaption_cube() -> dict[str, object]:
         )
     out["s_usd"] = sum(net["USD"].values())
     out["gross_usd"] = sum(abs(x) for x in net["USD"].values())
+    for (o, u), val in net["USD"].items():
+        out[f"usd_{o:g}x{u:g}"] = val
     out["binding"] = result.binding.value
     assert result.binding is max(SCENARIOS, key=lambda s: out[s.value])
     print(f"   S(USD) {money(out['s_usd'])}, gross {money(out['gross_usd'])}; binding scenario: {result.binding.value}")
@@ -490,6 +497,9 @@ def equity_book() -> dict[str, float]:
         out[scenario.value] = hand
         out[f"{scenario.value}_k8"] = kb["8"]
         print(f"   {scenario.value:6s}: K(8) {money(kb['8']):>9s}  K(9) {money(kb['9']):>9s}  equity vega {money(hand):>9s}")
+    out["ws_alpha_1y"] = weighted["8"][("ALPHA", 1.0)]
+    out["ws_alpha_3y"] = weighted["8"][("ALPHA", 3.0)]
+    out["ws_beta_1y"] = weighted["8"][("BETA", 1.0)]
     out["rho_alpha_1y_3y"] = rho_maturity(1.0, 3.0)
     out["rho_alpha3_beta1"] = 0.25 * rho_maturity(1.0, 3.0)
     assert result.binding is Scenario.LOW
@@ -557,18 +567,27 @@ def forward_start() -> dict[str, float]:
 # ---------------------------------------------------------------------------
 
 QUOTED = {
-    "definition": {"vega": 3_867_600, "s": 966_900, "s_bump": 966_713, "gap_pct": -0.0194, "ws": 752_072, "shock_pts": 19.45},
+    "definition": {"vega": 3_867_600, "vega_per_pt": 38_676, "s": 966_900, "s_bump": 966_713, "gap_pct": -0.0194,
+                   "ws": 752_072, "shock_pts": 19.45},
     "normal": {"atm_vol_n_bp": 117.79, "otm_vol_n_bp": 145.25, "atm_ratio": 0.96306, "otm_ratio": 0.96311,
                "leading": 0.9625, "one_year": 0.9925},
     "rw_uncapped": {"GIRR": 134.72, "CSR (all three)": 190.53, "Equity large cap and indices": 77.78, "Commodity": 190.53, "FX": 110.00},
     "lh_cap": 33.06,
-    "corr_pct": {"lowest": 82.70, "girr_lowest": 68.39, "high_girr_min": 85.48, "low_single_min": 65.39, "low_girr_min": 51.29},
+    "corr_pct": {
+        "lowest": 82.70, "girr_lowest": 68.39, "high_girr_min": 85.48, "low_single_min": 65.39, "low_girr_min": 51.29,
+        "m_0.5_1": 99.00, "m_0.5_3": 95.12, "m_0.5_5": 91.39, "m_0.5_10": 82.70, "m_1_3": 98.02,
+        "m_1_5": 96.08, "m_1_10": 91.39, "m_3_5": 99.34, "m_3_10": 97.69, "m_5_10": 99.00,
+    },
     "corr_eig": {"eig_5": -0.018243, "eig_25": -0.087575, "high_girr_eig": -0.181662, "low_girr_eig": -0.171435},
-    "witness": {"witness_form": -0.2257, "witness_form_low": -0.4514, "witness_gross": 8_000_000, "witness_medium": 0, "witness_low": 0},
+    "witness": {"witness_form": -0.2257, "witness_form_high": 0.0, "witness_form_low": -0.4514, "witness_gross": 8_000_000,
+                "witness_medium": 0, "witness_high": 0, "witness_low": 0},
     "smile": {"n_put": 90_897, "s_call": 845_804, "gross": 1_315_763, "parallel": -1_573, "steepen": -137_260},
     "cube": {"medium": 1_888_405, "high": 1_811_077, "low": 1_962_689, "medium_kb_usd": 1_079_849, "high_kb_usd": 800_000,
-             "low_kb_usd": 1_300_827, "s_usd": 800_000, "gross_usd": 5_800_000},
-    "equity": {"medium": 592_279, "high": 564_368, "low": 618_933, "medium_k8": 447_358},
+             "low_kb_usd": 1_300_827, "s_usd": 800_000, "gross_usd": 5_800_000, "usd_1x5": 240_000, "usd_1x10": 2_160_000,
+             "usd_3x0.5": 500_000, "usd_3x5": 240_000, "usd_3x10": 160_000, "usd_5x5": -1_500_000, "usd_10x10": -1_000_000},
+    "equity": {"medium": 592_279, "high": 564_368, "low": 618_933, "medium_k8": 447_358,
+               "ws_alpha_1y": 777_817, "ws_alpha_3y": -466_690, "ws_beta_1y": -388_909},
+    "equity_corr_pct": {"rho_alpha_1y_3y": 98.02, "rho_alpha3_beta1": 24.50},
     "fwd": {"s1": -560_221, "s2": 1_972_444, "sum": 1_412_223, "medium": 1_110_438, "high": 1_098_452, "low": 1_122_296},
     "fwd_vol_pct": 26.944,
 }  # fmt: skip
@@ -576,7 +595,7 @@ QUOTED = {
 
 def assert_quoted(d, n, rw, c, sm, cube, eq, fwd) -> None:
     q = QUOTED
-    for k in ("vega", "s", "s_bump", "ws"):
+    for k in ("vega", "vega_per_pt", "s", "s_bump", "ws"):
         assert round(d[k]) == q["definition"][k], (k, d[k])
     assert round(d["gap_pct"], 4) == q["definition"]["gap_pct"] and round(d["shock_pts"], 2) == q["definition"]["shock_pts"]
     for k, v in q["normal"].items():
@@ -593,6 +612,8 @@ def assert_quoted(d, n, rw, c, sm, cube, eq, fwd) -> None:
     for name, got in (("smile", sm), ("cube", cube), ("equity", eq), ("fwd", fwd)):
         for k, v in q[name].items():
             assert round(got[k]) == v, (name, k, got[k])
+    for k, v in q["equity_corr_pct"].items():
+        assert round(eq[k] * 100, 2) == v, (k, eq[k])
     assert round(fwd["vf"] * 100, 3) == q["fwd_vol_pct"]
 
 

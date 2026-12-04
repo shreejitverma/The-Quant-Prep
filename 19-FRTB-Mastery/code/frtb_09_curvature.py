@@ -127,16 +127,16 @@ def single_options() -> dict[str, dict[str, float]]:
         # Taylor: V(x(1 + RW)) - V = Delta x RW + Gamma x^2 RW^2 / 2 + ..., and the bumped delta is s = Delta x + Gamma x^2 / 200 + ...
         proxy = -0.5 * gamma * EQ["spot"] ** 2 * RW8 * (RW8 - PCT)
         proxy_down = -0.5 * gamma * EQ["spot"] ** 2 * RW8 * (RW8 + PCT)
-        # Independent prices for the three revaluations of the single-option cases.
+        # Independent prices for the three revaluations of the single-option cases, and the loss identity against them.
         if call is not None:
-            for shock in (0.0, RW8, -RW8):
-                spot = EQ["spot"] * (1.0 + shock)
-                direct = sign * n * bs_by_integration(spot, strike, EQ["t"], EQ["vol"], EQ["r"], EQ["q"], call)
-                assert close(direct, value(spot), rel=2e-5, abs_tol=5.0)
-        # Loss identity: the full revaluation loss of each shock is the linear (delta) loss plus the CVR.
-        base = value(EQ["spot"])
-        assert close(-(value(EQ["spot"] * (1 + RW8)) - base), -RW8 * s + up, rel=1e-12)
-        assert close(-(value(EQ["spot"] * (1 - RW8)) - base), RW8 * s + down, rel=1e-12)
+            direct = {
+                shock: sign * n * bs_by_integration(EQ["spot"] * (1.0 + shock), strike, EQ["t"], EQ["vol"], EQ["r"], EQ["q"], call)
+                for shock in (0.0, RW8, -RW8)
+            }
+            for shock, price in direct.items():
+                assert close(price, value(EQ["spot"] * (1.0 + shock)), rel=2e-5, abs_tol=5.0)
+            assert close(-(direct[RW8] - direct[0.0]), -RW8 * s + up, rel=2e-5, abs_tol=10.0)
+            assert close(-(direct[-RW8] - direct[0.0]), RW8 * s + down, rel=2e-5, abs_tol=10.0)
         book = [Sensitivity("EQD", name, RiskClass.EQUITY, C, "8", "XYZ", cvr_up=up, cvr_down=down)]
         capital = sbm_capital(book, CONFIG).capital
         assert close(capital, max(up, down, 0.0), rel=1e-12)
@@ -602,10 +602,12 @@ def failures() -> dict[str, float]:
     assert close(delta_cap, hand_delta, rel=1e-10) and close(curv_cap, max(k_up, k_down), rel=1e-10)
     loss_joint = -(exchange(s1 * (1 + RW8), s2 * (1 + RW8)) - base)
     loss_split = -(exchange(s1 * (1 + RW8), s2 * (1 - RW8)) - base)
+    assert close(up_a, up_b, rel=1e-10) and close(down_a, down_b, rel=1e-10)  # put-call parity makes both single-factor CVRs equal
     assert close(loss_joint, -RW8 * base, rel=1e-12)
     out.update({
         "xch_sa": sa, "xch_sb": sb, "xch_up_a": up_a, "xch_down_a": down_a, "xch_up_b": up_b, "xch_down_b": down_b,
-        "xch_delta": delta_cap, "xch_curv": curv_cap, "xch_joint": loss_joint, "xch_split": loss_split, "xch_value": base,
+        "xch_delta": delta_cap, "xch_curv": curv_cap, "xch_total": delta_cap + curv_cap,
+        "xch_joint": loss_joint, "xch_split": loss_split, "xch_value": base,
     })  # fmt: skip
     print(f"   value {money(base)}; s(ALPHA) {money(sa)}, s(BETA) {money(sb)}")
     print(f"   ALPHA CVR+ {money(up_a)} CVR- {money(down_a)}; BETA CVR+ {money(up_b)} CVR- {money(down_b)}")
@@ -622,8 +624,11 @@ QUOTED: dict[str, dict[str, float]] = {
     "singles": {
         "short ATM call|s": -5_831_183, "short ATM call|up": 1_208_779, "short ATM call|down": 1_841_222,
         "short ATM call|proxy": 1_895_124, "short ATM call|proxy_down": 1_972_476,
-        "short 70 put|s": 488_251, "short 70 put|up": 185_886, "short 70 put|down": 1_610_462, "short 70 put|proxy_down": 532_102,
-        "short ATM straddle|up": 2_417_558, "short ATM straddle|down": 3_682_444, "long ATM call|capital": 0,
+        "long ATM call|s": 5_831_183, "long ATM call|up": -1_208_779, "long ATM call|down": -1_841_222, "long ATM call|capital": 0,
+        "short 70 put|s": 488_251, "short 70 put|up": 185_886, "short 70 put|down": 1_610_462,
+        "short 70 put|proxy": 511_235, "short 70 put|proxy_down": 532_102,
+        "short ATM straddle|s": -1_761_869, "short ATM straddle|up": 2_417_558, "short ATM straddle|down": 3_682_444,
+        "short ATM straddle|proxy": 3_790_248, "short ATM straddle|proxy_down": 3_944_952,
         "ratios|call_up": 0.6378, "ratios|call_down": 0.9335, "ratios|put_up": 0.3636, "ratios|put_down": 3.0266,
     },
     "psi": {"(100, 60)": 119.7915, "(100, -60)": 96.1769, "(-100, -60)": 0.0, "(20, -200)": 0.0, "without_psi": 27.3861, "across": 98.6408},
@@ -636,24 +641,33 @@ QUOTED: dict[str, dict[str, float]] = {
         "short ATM call charge": 4_756_814, "long overstatement": 1_841_222, "short overstatement": 632_443, "hedged worst": 1_841_222,
     },
     "book": {
-        "BETA_up": 856_864, "BETA_down": 1_336_907, "GAMMA_up": -1_284_821, "GAMMA_down": -1_915_652, "INDEX_up": 124_057,
-        "INDEX_down": 261_403, "medium": 2_219_476, "high": 2_201_399, "low": 2_237_408, "medium_k8": 2_173_496, "sum_positive": 3_439_532,
+        "ALPHA_up": 1_208_779, "ALPHA_down": 1_841_222, "BETA_up": 856_864, "BETA_down": 1_336_907, "GAMMA_up": -1_284_821,
+        "GAMMA_down": -1_915_652, "INDEX_up": 124_057, "INDEX_down": 261_403, "medium": 2_219_476, "high": 2_201_399, "low": 2_237_408,
+        "medium_k8": 2_173_496, "high_k8": 2_147_267, "low_k8": 2_199_413, "medium_k12": 261_403, "sum_positive": 3_439_532,
     },
     "girr": {"r4_s": -38_165_314, "r4_up": 547_320, "r4_down": 921_671, "r4_proxy_up": 708_074, "r4_proxy_down": 719_953},
     "fail": {
         "fly_s": -806_596, "fly_up": -258_953, "fly_down": -54_221, "fly_capital": 0, "fly_worst": 249_066,
         "xch_sa": -5_568_157, "xch_sb": 4_332_342, "xch_up_a": 1_178_566, "xch_down_a": 1_692_059, "xch_delta": 3_070_504,
-        "xch_curv": 2_466_579, "xch_joint": 548_009, "xch_split": 8_804_503, "xch_value": -1_096_017,
+        "xch_curv": 2_466_579, "xch_total": 5_537_083, "xch_joint": 548_009, "xch_split": 8_804_503, "xch_value": -1_096_017,
     },
 }  # fmt: skip
+QUOTED_SELECTION = {
+    "medium": (78.486, 84.214, "down", 90),
+    "high": (72.111, 86.833, "down", 90),
+    "low": (84.380, 81.511, "up", 70),
+}
 QUOTED_PERCENT = {"r4_forward": 4.081, "r4_forward_down": 2.837, "r1_forward": 1.005, "r1_forward_down": -0.202, "rw": 1.2021}
 
 
-def assert_quoted(results: dict[str, dict[str, float]]) -> None:
+def assert_quoted(results: dict[str, dict[str, float]], sel: dict[str, object]) -> None:
     for section, expected in QUOTED.items():
         for key, value in expected.items():
             got = results[section][key]
             assert (round(got) if isinstance(value, int) else round(got, 4)) == value, (section, key, got)
+    for scen, (exp_up, exp_down, exp_side, exp_sb) in QUOTED_SELECTION.items():
+        got_up, got_down, got_side, got_sb = sel[scen]
+        assert (round(got_up, 3), round(got_down, 3), got_side, round(got_sb)) == (exp_up, exp_down, exp_side, exp_sb), (scen, sel[scen])
     for key, value in QUOTED_PERCENT.items():
         assert round(results["girr"][key] * 100, 4 if key == "rw" else 3) == value, (key, results["girr"][key])
     assert round(results["fail"]["fly_worst_at"] * 100, 2) == -7.35
@@ -665,13 +679,13 @@ def main() -> dict[str, dict[str, float]]:
         "singles": {f"{k}|{kk}": vv for k, v in singles.items() for kk, vv in v.items()},
         "psi": psi_cases(),
     }
-    selection()
+    sel = selection()
     results["fx"] = fx_scalar()
     results["overlap"] = overlap(singles)
     results["book"] = short_gamma_book()
     results["girr"] = girr_swaption()
     results["fail"] = failures()
-    assert_quoted(results)
+    assert_quoted(results, sel)
     print("\nAll note 09 numbers verified.")
     return results
 

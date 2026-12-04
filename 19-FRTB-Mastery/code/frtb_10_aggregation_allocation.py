@@ -146,8 +146,11 @@ def why_max() -> dict[str, float]:
             f"   {s.value:6s}: equity {money(out[f'EQUITY_{s.value}'])}  commodity {money(out[f'COMMODITY_{s.value}'])}"
             f"  total {money(totals[s])}"
         )
-    print(f"   SbM = largest total {money(result.capital)} ({result.binding.value}); sum of each class's own worst {money(per_class_max)}")
     out["gap"] = per_class_max - result.capital
+    print(
+        f"   SbM = largest total {money(result.capital)} ({result.binding.value});"
+        f" sum of each class's own worst {money(per_class_max)} (excess {money(out['gap'])})"
+    )
     return out
 
 
@@ -259,6 +262,14 @@ def matrices() -> dict[str, float]:
         for s, v in zip(SCENARIOS, values, strict=True):
             out[f"{name}|{s.value}"] = v
         print(f"   {name:38s} medium {values[0]:+.4f}  high {values[1]:+.4f}  low {values[2]:+.4f}")
+    # Also check the published 0.1%-rounded MAR21.46 Table 2 directly.
+    t2 = np.array(P.GIRR_TABLE2_PUBLISHED) / 100.0
+    t2_vals = [
+        min_eig(np.array([[1.0 if i == j else ADJUST[s](float(t2[i, j])) for j in range(10)] for i in range(10)])) for s in SCENARIOS
+    ]
+    for s, v in zip(SCENARIOS, t2_vals, strict=True):
+        out[f"GIRR Table 2 published|{s.value}"] = v
+    print(f"   {'GIRR Table 2 published (0.1% rounded)':38s} medium {t2_vals[0]:+.4f}  high {t2_vals[1]:+.4f}  low {t2_vals[2]:+.4f}")
     # Independent confirmation of each negative entry used in the note: an explicit vector with a negative quadratic form,
     # evaluated with loops over formulas and tables typed in this file.
     tenors = P.GIRR_TENORS
@@ -459,11 +470,13 @@ def allocation() -> dict[str, float]:
         fd = finite_difference(book, lambda s, desk=desk: s.desk == desk, result.binding)
         assert close(euler[desk], fd, rel=1e-6, abs_tol=1.0)
         out[f"alone_{desk}"], out[f"pro_{desk}"], out[f"inc_{desk}"], out[f"euler_{desk}"] = alone[desk], pro[desk], inc[desk], euler[desk]
+        out[f"rwa_{desk}"] = RWA_MULTIPLIER * euler[desk]
         print(
             f"   {desk:6s} {money(alone[desk]):>12s} {desks[desk].binding.value:>8s} {money(pro[desk]):>12s} {money(inc[desk]):>12s}"
             f" {money(euler[desk]):>12s} {money(RWA_MULTIPLIER * euler[desk]):>14s}"
         )
     out["sum_alone"], out["sum_pro"], out["sum_inc"], out["sum_euler"] = alone.allocated, pro.allocated, inc.allocated, euler.allocated
+    out["sum_rwa"] = RWA_MULTIPLIER * euler.allocated
     assert close(euler.allocated, result.capital, rel=1e-10) and close(pro.allocated, result.capital, rel=1e-10)
     assert alone.allocated > result.capital > inc.allocated
     assert euler["HEDGE"] < 0.0 < alone["HEDGE"] and inc["HEDGE"] < 0.0
@@ -619,25 +632,33 @@ QUOTED: dict[str, dict[str, float]] = {
             "COMMODITY_low": 2_689_238, "total_medium": 6_491_325, "total_high": 6_457_200, "total_low": 6_513_502,
             "portfolio": 6_513_502, "per_class_max": 6_763_652, "gap": 250_150},
     "alt": {"first_1": -1.0, "cap_1": 3.4641, "cap_0.9": 3.3045, "first_0.8": -0.32, "cap_0.8": 3.1749, "first_0.76": -0.0688,
-            "cap_0.76": 3.1323, "first_0.74": 0.0712, "cap_0.74": 0.2668, "cap_0.7": 0.6164, "cap_0.5": 1.5811, "cliff_above": 3.1225},
+            "cap_0.76": 3.1323, "first_0.74": 0.0712, "cap_0.74": 0.2668, "first_0.7": 0.38, "cap_0.7": 0.6164,
+            "first_0.5": 2.5, "cap_0.5": 1.5811, "k_ig": 3.4641, "cliff_above": 3.1225},
     "eig": {"GIRR delta rho, 10 tenors|medium": -0.165, "GIRR delta rho, 10 tenors|high": -0.3611, "GIRR delta rho, 10 tenors|low": -0.0376,
-            "vega option-maturity rho, 5 vertices|medium": -0.0182, "vega option-maturity rho, 5 vertices|low": -0.0398,
+            "GIRR Table 2 published|medium": -0.1651, "GIRR Table 2 published|high": -0.3609, "GIRR Table 2 published|low": -0.0369,
+            "vega option-maturity rho, 5 vertices|medium": -0.0182, "vega option-maturity rho, 5 vertices|high": 0.0,
+            "vega option-maturity rho, 5 vertices|low": -0.0398,
             "GIRR vega rho, 25 vertices|medium": -0.0876, "GIRR vega rho, 25 vertices|high": -0.1817,
-              "GIRR vega rho, 25 vertices|low": -0.1714,
+            "GIRR vega rho, 25 vertices|low": -0.1714,
             "CSR non-sec gamma, 18 buckets|medium": -0.2203, "CSR non-sec gamma, 18 buckets|high": -0.5254,
-            "CSR non-sec gamma, 18 buckets|low": 0.0848, "CSR non-sec curvature gamma|high": 0.1592,
+            "CSR non-sec gamma, 18 buckets|low": 0.0848,
+            "CSR non-sec curvature gamma|medium": 0.3274, "CSR non-sec curvature gamma|high": 0.1592,
+            "CSR non-sec curvature gamma|low": 0.4955,
             "equity gamma, 13 buckets|medium": 0.0153, "equity gamma, 13 buckets|high": -0.2309, "equity gamma, 13 buckets|low": 0.2615,
-            "equity curvature gamma|high": 0.2969, "commodity gamma, 11 buckets|high": 0.75, "form_girr": -1.0433, "form_vega": -0.2257},
+            "equity curvature gamma|medium": 0.4375, "equity curvature gamma|high": 0.2969, "equity curvature gamma|low": 0.5781,
+            "commodity gamma, 11 buckets|medium": 0.8, "commodity gamma, 11 buckets|high": 0.75, "commodity gamma, 11 buckets|low": 0.85,
+            "form_girr": -1.0433, "form_vega": -0.2257},
     "index": {"arg_medium": -5.85, "arg_high": -19.0625, "arg_low": 7.3625, "capital": 2.7134, "singles": 7.3442,
       "indices": 7.874, "gross": 23.0},
     "super": {"B_medium": 0.5341, "B_high": 0.3347, "B_low": 0.6771, "A": 0.0, "B": 0.6771, "whole": 1.0,
               "zero_form_medium": -0.4504, "zero_form_high": -0.731, "zero_form_low": -0.1698, "zero_capital": 0.0},
     "alloc": {"total": 24_590_762, "total_medium": 22_499_805, "total_high": 19_588_760,
-              "alone_RATES": 9_558_006, "pro_RATES": 7_356_601, "inc_RATES": 4_941_631, "euler_RATES": 9_081_725,
-              "alone_EQD": 10_796_189, "pro_EQD": 8_309_606, "inc_EQD": 8_053_975, "euler_EQD": 10_440_243,
-              "alone_MACRO": 6_622_795, "pro_MACRO": 5_097_430, "inc_MACRO": 6_622_795, "euler_MACRO": 6_622_795,
-              "alone_HEDGE": 4_972_361, "pro_HEDGE": 3_827_125, "inc_HEDGE": -2_345_423, "euler_HEDGE": -1_554_002,
-              "sum_alone": 31_949_351, "sum_inc": 17_272_978, "diversification": 0.2303,
+              "alone_RATES": 9_558_006, "pro_RATES": 7_356_601, "inc_RATES": 4_941_631, "euler_RATES": 9_081_725, "rwa_RATES": 113_521_566,
+              "alone_EQD": 10_796_189, "pro_EQD": 8_309_606, "inc_EQD": 8_053_975, "euler_EQD": 10_440_243, "rwa_EQD": 130_503_038,
+              "alone_MACRO": 6_622_795, "pro_MACRO": 5_097_430, "inc_MACRO": 6_622_795, "euler_MACRO": 6_622_795, "rwa_MACRO": 82_784_936,
+              "alone_HEDGE": 4_972_361, "pro_HEDGE": 3_827_125, "inc_HEDGE": -2_345_423,
+              "euler_HEDGE": -1_554_002, "rwa_HEDGE": -19_425_019,
+              "sum_alone": 31_949_351, "sum_inc": 17_272_978, "sum_rwa": 307_384_521, "diversification": 0.2303,
               "euler_medium_RATES": 7_816_759, "euler_high_RATES": 6_528_148, "euler_high_HEDGE": -2_743_256,
                 "euler_medium_HEDGE": -1_828_620,
               "trade_USD-FUT-10Y": -1_417_733, "trade_BRENT-FUT": -254_967, "trade_USD-SWAP-2Y": -236_155,
