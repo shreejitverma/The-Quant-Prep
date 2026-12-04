@@ -145,7 +145,7 @@ Design principles that interviews probe:
 | 8 | ExecutionReport | from venue |
 | 9 | OrderCancelReject | from venue |
 
-Key tags: ClOrdID (11) is the client's id for each request (every cancel and replace gets a new one), OrigClOrdID (41) names the last accepted ClOrdID of the order being cancelled or replaced, OrderID (37) is the venue's id, ExecID (17) is unique per execution report, OrderQty (38), Price (44), Side (54), Symbol (55), LastQty (32) and LastPx (31) describe the latest fill, CumQty (14) and LeavesQty (151) the totals, and AvgPx (6) the average fill price.
+Key tags: ClOrdID (11) is the client's id for each request (every cancel and replace gets a new one), OrigClOrdID (41) names the previous ClOrdID of the order being cancelled or replaced (the last one the venue has not rejected and not the first of the day), OrderID (37) is the venue's id, ExecID (17) is unique per execution report, OrderQty (38), Price (44), Side (54), Symbol (55), LastQty (32) and LastPx (31) describe the latest fill, CumQty (14) and LeavesQty (151) the totals, and AvgPx (6) the average fill price.
 
 ExecType (150) says what this report is about; OrdStatus (39) says what state the order is in afterwards.
 FIX 4.4 values of ExecType: 0 New, 3 Done for day, 4 Canceled, 5 Replaced, 6 Pending Cancel, 7 Stopped, 8 Rejected, 9 Suspended, A Pending New, B Calculated, C Expired, D Restated, E Pending Replace, F Trade (partial fill or fill), G Trade Correct, H Trade Cancel, I Order Status; the older values 1 and 2 (partial fill, fill) were replaced by F.
@@ -212,7 +212,9 @@ The transitions that bite in production:
   A reject for a request the venue accepted, a reject naming the order's own ClOrdID, and a Pending Cancel, Canceled or Replaced report naming a request that is not in flight are reconciliation failures.
 - **Replace in flight.** Until 150=5 arrives, either the old or the new terms can execute, so exposure is max(old leaves, new leaves) at the worse price.
   A replace cannot leave an order below CumQty: if fills crossing the request reach or pass the new quantity, the venue amends the order quantity to CumQty and reports 150=5 with OrdStatus Filled (C.3.b, C.3.c).
-- **Cancel over a pending replace.** A cancel may be sent while a replace is still in flight, with OrigClOrdID set to the last accepted ClOrdID; the order is then Pending Cancel, either set of terms can still execute, and the venue answers the replace and the cancel separately.
+- **Cancel over a pending replace.** A cancel may be sent while a replace is still in flight; the order is then Pending Cancel, either set of terms can still execute, and the venue answers the replace and the cancel separately.
+  Its OrigClOrdID is the last ClOrdID the venue has not rejected, which is the replace's own ClOrdID while that replace is in flight: Appendix D chains a second request this way "on an optimistic basis" (D.2.a), and a venue may instead refuse the second request because the order is pending replace (D.2.d).
+  With no request in flight that is simply the last accepted ClOrdID.
   Refusing that cancel would leave the order live under the kill switch until the replace resolves.
 - **Unsolicited cancels and expiries.** IOC remainders, end of day, venue-side risk or cancel-on-disconnect produce 150=4 or 150=C with no request from you, on the order's current ClOrdID.
   The order ends even when your cancel or replace is in flight; that request becomes moot, and the venue's later reject for it is the too-late answer above.
@@ -300,7 +302,7 @@ The confirmation (150=5, ClOrdID R3, OrigClOrdID O3b) applies the new terms: qua
 
 A report arrives saying the already Filled O1 was Canceled.
 The state machine rejects the transition as illegal and latches the kill switch with the reason "execution report does not reconcile with the order book".
-The gateway returns cancels for the 2 live orders, O10b and O3b, each under its current ClOrdID, which for O3b is R3 after the replace (a cancel with OrigClOrdID O3b would be rejected by the venue).
+The gateway returns cancels for the 2 live orders, O10b and O3b, each under its last accepted ClOrdID, which for O3b is R3 after the replace (the venue no longer knows the order as O3b).
 It rejects the new order O11 with "kill switch" and still accepts the cancel request for R3.
 Re-arming is a separate, deliberate human action.
 
@@ -347,7 +349,7 @@ Re-arming is a separate, deliberate human action.
 > After the content checks, so only orders that would actually go out consume rate; a burst of rejected orders should not block valid ones. Cancels must never be throttled or blocked, because they reduce risk; replaces count because they can add risk.
 
 > [!question]- qd-oms-kill-switch | Describe a kill switch that fails safe.
-> Latched on manual action or automatically on reconciliation failures, limit breaches or loss of drop copy; when on it rejects all new orders and replaces, sends cancels for every live order under its current ClOrdID (or relies on venue mass cancel and cancel-on-disconnect), still allows cancels, keeps the first reason, and is re-armed only by a human after review.
+> Latched on manual action or automatically on reconciliation failures, limit breaches or loss of drop copy; when on it rejects all new orders and replaces, sends cancels for every live order under its last non-rejected ClOrdID (or relies on venue mass cancel and cancel-on-disconnect), still allows cancels, keeps the first reason, and is re-armed only by a human after review.
 
 > [!question]- qd-oms-cum-leaves | State the quantity invariant of an execution report and what to do if it fails.
 > For a live order CumQty (14) + LeavesQty (151) = OrderQty (38), and CumQty increases by LastQty (32) on each fill. If a report breaks it, or LastQty exceeds LeavesQty (overfill), your book and the venue's disagree: stop sending new risk, cancel, and reconcile by hand.
@@ -368,7 +370,7 @@ Re-arming is a separate, deliberate human action.
 > On the worst case while it is in flight: either set of terms can execute, so count max(old leaves, new leaves) = 300 shares at the worse price 105.00. The repo's gateway then reports a worst-case long of 900 and gross exposure of USD 101,550 for the example book.
 
 > [!question]- qd-oms-clordid-chain | Why does every cancel and replace need its own ClOrdID, and how do you key the order?
-> FIX requires each request to carry a unique ClOrdID (11) with OrigClOrdID (41) naming the order's last accepted ClOrdID, so replies can be matched to the request. Key the order internally by its first ClOrdID and keep an alias map from every id in the chain, or use the venue's OrderID (37).
+> FIX requires each request to carry a unique ClOrdID (11) with OrigClOrdID (41) naming the order's last non-rejected ClOrdID (the last accepted one, or a replace still in flight), so replies can be matched to the request. Key the order internally by its first ClOrdID and keep an alias map from every id in the chain, or use the venue's OrderID (37).
 
 > [!question]- qd-oms-avgpx | O1 fills 200 at 100.00 and 300 at 99.98. What is AvgPx (6)?
 > 99.988: $(200 \times 100.00 + 300 \times 99.98)/500$.

@@ -733,9 +733,24 @@ bool runSession(std::uint64_t seed, int steps, bool fault, ModelStats& st) {
         return gw.grossExposureCents() == expectedGross;
     };
 
+    // Safety at every instant, not only at rest: whatever the venue could still execute on an
+    // order, the gateway already counts at least that much, including the quantity a replace in
+    // flight adds to a filled order. The venue's book is ahead of ours only by messages in transit.
+    auto exposureCovers = [&]() -> bool {
+        for (const auto& [key, v] : venue.orders) {
+            const Order* o = gw.order(key);
+            if (o == nullptr || o->worstCaseLeaves() < v.leaves()) return false;
+        }
+        return true;
+    };
+
     for (int step = 0; step < steps; ++step) {
         ++st.steps;
         now += 1'000;
+        if (!exposureCovers()) {
+            std::cerr << "  model: venue can execute more than the gateway counts, seed " << seed << " step " << step << std::endl;
+            return false;
+        }
         if (step == faultAt) {
             // Pick an order and send something no legal venue can send; the kill switch must trip.
             std::vector<const Order*> live, ended, accepted, cancelling, twoOrders;
@@ -931,6 +946,7 @@ void test_kill_switch_uses_current_clordid() {
     EXPECT(gw.onExecutionReport({"e2", "R", "O", ExecType::Replaced, OrdStatus::New, 0, 0, 200, 0}) == ApplyResult::Applied);
     const auto cancels = gw.engageKillSwitch("manual");
     EXPECT(cancels.size() == 1 && cancels[0] == "R");
+    EXPECT(gw.requestCancel("O", "C") == RejectReason::None && gw.order("O")->ledger.at("C").origClOrdId == "R");
 }
 
 void test_duplicate_ids_are_burned_even_when_rejected() {
@@ -1099,10 +1115,12 @@ void test_kill_switch_cancels_order_with_pending_replace() {
     EXPECT(gw.submit({"X", "ABC", Side::Buy, 100, 5'000}, 0) == RejectReason::None);
     ack(gw, "X", "e1", 100);
     EXPECT(gw.requestReplace("X", "R", 300, 4'900, 20 * kMs) == RejectReason::None);
+    // FIX 4.4 Appendix D, D.2.a: a request chained behind one still in flight names the last
+    // non-rejected ClOrdID, here the replace R, not the last accepted one, X.
     const auto cancels = gw.engageKillSwitch("manual");
-    EXPECT(cancels.size() == 1 && cancels[0] == "X");
-    EXPECT(gw.requestCancel("X", "C") == RejectReason::None);
-    EXPECT(gw.order("X")->status == OrdStatus::PendingCancel);
+    EXPECT(cancels.size() == 1 && cancels[0] == "R");
+    EXPECT(gw.requestCancel(cancels[0], "C") == RejectReason::None);
+    EXPECT(gw.order("X")->status == OrdStatus::PendingCancel && gw.order("X")->ledger.at("C").origClOrdId == "R");
     EXPECT(gw.engageKillSwitch("again").empty());
     EXPECT(gw.openQty("ABC", Side::Buy) == 300);  // either set of replace terms can still trade
     EXPECT(gw.grossExposureCents() == 1'500'000);  // 300 x $50.00, the worse price
@@ -1258,8 +1276,8 @@ void test_fix44_c1c_replace_reopens_a_filled_order() {
     EXPECT(tight.requestReplace("x", "fits", 120 + 1'880, 5'000, 40 * kMs) == RejectReason::None);
     // While it is in flight the kill switch lists the order and a cancel for it is accepted.
     const auto toCancel = tight.engageKillSwitch("test");
-    EXPECT(toCancel.size() == 1 && toCancel[0] == "x");
-    EXPECT(tight.requestCancel("x", "cx") == RejectReason::None);
+    EXPECT(toCancel.size() == 1 && toCancel[0] == "fits");  // the replace in flight: the last non-rejected ClOrdID
+    EXPECT(tight.requestCancel(toCancel[0], "cx") == RejectReason::None);
     EXPECT(tight.order("x")->status == OrdStatus::PendingCancel);
     EXPECT(tight.engageKillSwitch("again").empty() && tight.killReason() == "test");
 }
@@ -1278,6 +1296,8 @@ void test_refused_report_changes_nothing() {
     const Order* o = gw.order("o");
     EXPECT(o->orderQty == 100 && o->priceCents == 5'000 && o->leavesQty == 100 && o->currentClOrdId == "o" && o->status == OrdStatus::PendingReplace);
     EXPECT(o->ledger.at("r").state == RequestState::InFlight && gw.grossExposureCents() == grossBefore);
+    // Not even its ExecID is kept: resent, it is refused again, not passed over as a duplicate.
+    EXPECT(gw.onExecutionReport({"e2", "r", "o", ExecType::Replaced, OrdStatus::New, 0, 0, 150, 0}) == ApplyResult::Inconsistent);
     // A cancel confirmation with the wrong CumQty must not zero the leaves (that would hide exposure).
     EXPECT(gw.requestCancel("o", "c") == RejectReason::None);
     EXPECT(gw.onExecutionReport({"e3", "c", "o", ExecType::Canceled, OrdStatus::Canceled, 0, 0, 0, 7}) == ApplyResult::Inconsistent);
