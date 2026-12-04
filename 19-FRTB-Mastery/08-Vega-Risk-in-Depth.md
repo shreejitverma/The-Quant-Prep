@@ -56,7 +56,7 @@ Rules around the definition:
 
 Footnote 9 to MAR21.28 says the sensitivity is the same under either distribution because vega is multiplied by its own volatility.
 That is a first-order statement.
-The ratio of the two sensitivities is the elasticity of normal volatility to log-normal volatility, which to leading order is $1 - \sigma^2 T / 12$ at any strike.
+The ratio of the two sensitivities is the elasticity of normal volatility to log-normal volatility, which to leading order at the money is $1 - \sigma^2 T / 12$ and depends only weakly on strike.
 For a 5-year option at 30% log-normal volatility on a 4% forward the script gets 0.96306 at the money and 0.96311 at a 6% strike against a leading-order value of 0.96250; for a 1-year option the leading order is 0.99250.
 The at-the-money number has a closed form, $2 d \varphi(d) / (2 \Phi(d) - 1)$ with $d = \sigma \sqrt{T} / 2$, because the Bachelier price is linear in normal volatility.
 A bank that switches a currency from log-normal to normal vega changes long-dated vega capital by a few percent without changing a single position.
@@ -205,7 +205,7 @@ A desk is long 100,000 one-year at-the-money calls on a bucket 8 stock at 100, w
 1. Black-Scholes vega is 3,867,600 per 1.00 of volatility, that is 38,676 per volatility point.
 2. $s_k = 3{,}867{,}600 \times 0.25 = 966{,}900$.
 3. The one-point bump of the PRA formula gives 966,713, which is 0.0194% lower.
-4. Bucket 8 is large cap, so $RW = 77.78\%$ and $WS_k = 752{,}072$.
+4. Bucket 8 is large cap, so $RW = 55\% \times \sqrt 2 \approx 77.78\%$ and $WS_k = 752{,}072$.
 
 The bump is checked two ways: a central difference reproduces the analytic vega, and the forward difference equals the average of the analytic vega over the bump interval.
 

@@ -124,6 +124,7 @@ The rule prescribes correlations pair by pair and nothing enforces validity.
 | Commodity $\gamma$, 11 buckets | +0.8000 | +0.7500 | +0.8500 |
 
 The table shows the smallest eigenvalue.
+The GIRR delta row uses the unrounded footnote 13 formula; using the 0.1%-rounded published Table 2 gives -0.1651 in the medium scenario, -0.3609 in the high one and -0.0369 in the low one.
 The squared matrices used for curvature are valid; the delta and vega ones often are not, and the high scenario makes them worse because the 100% cap breaks the structure further.
 
 Consequences, each demonstrated in the worked examples:
@@ -243,7 +244,7 @@ Add a directional precious-metals pair, 8 million each of gold and silver in com
 | Low | 3,824,265 | 2,689,238 | 6,513,502 |
 
 The requirement is 6,513,502, the low total.
-Taking each class at its own worst scenario would give $3{,}824{,}265 + 2{,}939{,}388 = 6{,}763{,}652$, which is 250,150 too much.
+Taking each class at its own worst scenario gives 6,763,652 (from unrounded 3,824,264.64 and 2,939,387.69), which is 250,150 too much.
 
 ### Example 2: the alternative specification and its cliff
 
@@ -314,7 +315,7 @@ Scenario totals are 22,499,805 medium, 19,588,760 high and 24,590,762 low, so th
 
 Reading the table:
 
-- The standalone sum exceeds the requirement by 23.0%: that is the diversification benefit, and two desks bind in a scenario other than the bank's.
+- The requirement is 23.0% below the standalone sum: that is the diversification benefit, and two desks bind in a scenario other than the bank's.
 - MACRO gets the same number by standalone, incremental and Euler: no other desk has FX or commodity risk, risk classes add, and its own binding scenario is the bank's.
 - HEDGE costs 4,972,361 on its own and reduces the bank's capital: removing it would raise the requirement by 2,345,423, and its Euler contribution is -1,554,002.
 - Pro rata charges HEDGE 3,827,125 for positions that lower the bank's capital, which is the wrong incentive.
