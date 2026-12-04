@@ -66,7 +66,7 @@ Use the following codes to navigate those drafts and verify the final taxonomy a
 | C 93.00 | ASA residual risk add-on detail. |
 | C 94.01 to C 94.03 | ASA default risk charge for non-securitisation, non-correlation securitisation and correlation trading portfolios. |
 | C 95.00 | Alternative internal model approach (AIMA) summary. |
-| C 96.01.1 to C 96.03 and C 96.04.1 to C 96.05.2 | AIMA ES and stress-period detail, partial ES, backtesting and attribution detail, and stress-scenario risk measures for NMRFs. |
+| C 96.01.1 to C 96.03 and C 96.04.1 to C 96.05.2 | AIMA RFET and stress-period detail, ES and partial ES, backtesting and attribution detail, and stress-scenario risk measures for NMRFs. |
 | C 97.00 | AIMA trading desk information. |
 | C 98.01.1 and C 98.01.2 and C 98.02.1 and C 98.02.2 | AIMA default risk and default model correlations. |
 | C 99.00 | Economic profits and losses for the covered market risk business. |
