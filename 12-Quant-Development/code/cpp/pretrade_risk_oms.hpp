@@ -16,9 +16,11 @@
 //     the underlying OrdStatus (New or Partially filled), and one sent after carries Pending Cancel
 //     or Pending Replace, which takes precedence even over Filled; both are accepted. An order that
 //     fills completely while a cancel is pending stays pending until the venue's cancel reject.
-//     A cancel may follow a replace that is still in flight (its OrigClOrdID is the last accepted
-//     ClOrdID); the order is then Pending Cancel, either set of replace terms can still execute, and
-//     the venue answers the two requests separately.
+//     A cancel may follow a replace that is still in flight. Its OrigClOrdID is the last ClOrdID
+//     the venue has not rejected, which is the replace's own ClOrdID while it is in flight (D.2.a:
+//     "last non rejected ClOrdID ... on an optimistic basis"). The order is then Pending Cancel,
+//     either set of replace terms can still execute, and the venue answers the two requests
+//     separately.
 //   * Every order keeps a ledger of the ClOrdIDs sent for it (the new order, each cancel, each
 //     replace) with the state of each request: in flight, implied (a new order filled or ended by
 //     the venue before its ack), accepted, rejected, or moot (the order ended while the request was
@@ -36,7 +38,8 @@
 //     the order back to Partially filled. Canceled, Rejected and Expired are final.
 //   * A message that does not reconcile changes nothing: it is applied to a copy of the order and
 //     committed only if the result agrees with the report, so the book the kill switch then
-//     cancels from is the last consistent one.
+//     cancels from is the last consistent one. Its ExecID is not recorded either, so a resend of
+//     it is refused again rather than passed over as a duplicate.
 //   * Exposure arithmetic saturates instead of overflowing, so an exposure too large to represent
 //     fails the credit check closed.
 //
@@ -236,6 +239,14 @@ struct Order {
         return nullptr;
     }
     bool replacePending() const { return inFlight(RequestKind::Replace) != nullptr; }
+    // OrigClOrdID (tag 41) for the next request on this order: the last ClOrdID the venue has not
+    // rejected. That is the replace in flight when there is one (FIX 4.4 Appendix D, D.2.a, "on an
+    // optimistic basis"), otherwise the last accepted ClOrdID.
+    const std::string& lastNonRejectedClOrdId() const {
+        for (const auto& [clOrdId, r] : ledger)
+            if (r.kind == RequestKind::Replace && r.state == RequestState::InFlight) return clOrdId;
+        return currentClOrdId;
+    }
     bool cancelPending() const { return inFlight(RequestKind::Cancel) != nullptr; }
 
     double avgPx() const { return cumQty == 0 ? 0.0 : static_cast<double>(fillNotionalCents) / static_cast<double>(cumQty) / 100.0; }
@@ -431,7 +442,7 @@ public:
         if (!o->canStillExecute() || o->cancelPending()) return RejectReason::NotModifiable;
         if (!seenClOrdIds_.insert(cancelClOrdId).second) return RejectReason::DuplicateClOrdId;
         alias_[cancelClOrdId] = o->key;
-        o->ledger.emplace(cancelClOrdId, Request{RequestKind::Cancel, RequestState::InFlight, o->currentClOrdId, 0, 0});
+        o->ledger.emplace(cancelClOrdId, Request{RequestKind::Cancel, RequestState::InFlight, o->lastNonRejectedClOrdId(), 0, 0});
         refresh(*o);
         return RejectReason::None;
     }
@@ -473,6 +484,7 @@ public:
         Order* o = find(er.clOrdId);
         if (o == nullptr && !er.origClOrdId.empty()) o = find(er.origClOrdId);
         if (o == nullptr) {
+            seenExecIds_.erase(er.execId);
             engageKillSwitch("execution report for an unknown order");
             return ApplyResult::UnknownOrder;
         }
@@ -481,6 +493,7 @@ public:
         const auto ev = eventOf(er.execType);
         const ApplyResult r = ev && sameChain ? apply(*o, *ev, er.clOrdId, &er) : ApplyResult::IllegalTransition;
         if (r == ApplyResult::IllegalTransition || r == ApplyResult::Inconsistent) {
+            seenExecIds_.erase(er.execId);  // a refused report leaves no trace: resent, it is refused again
             engageKillSwitch("execution report does not reconcile with the order book");
         }
         return r;
@@ -500,17 +513,18 @@ public:
 
     // ---- kill switch: block new risk, return the cancels to send --------------------------------
     // The list names every order that could still execute and has no cancel in flight, each by
-    // its current ClOrdID. Call it again after later messages (it keeps the first reason): an
-    // order whose earlier cancel the venue rejected is listed again.
+    // the OrigClOrdID its cancel must carry: the last ClOrdID the venue has not rejected (the
+    // replace in flight if there is one, otherwise the last accepted ClOrdID, never simply the
+    // first). Call it again after later messages (it keeps the first reason): an order whose
+    // earlier cancel the venue rejected is listed again.
     std::vector<std::string> engageKillSwitch(const std::string& reason) {
         if (!killed_) {
             killed_ = true;
             killReason_ = reason;
         }
-        // OrigClOrdID of each cancel is the order's last accepted ClOrdID, not its first.
         std::vector<std::string> toCancel;
         for (const auto& [key, ord] : orders_) {
-            if (ord.canStillExecute() && !ord.cancelPending()) toCancel.push_back(ord.currentClOrdId);
+            if (ord.canStillExecute() && !ord.cancelPending()) toCancel.push_back(ord.lastNonRejectedClOrdId());
         }
         return toCancel;
     }
