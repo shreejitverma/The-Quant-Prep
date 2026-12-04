@@ -226,10 +226,11 @@ def section_low_snr() -> None:
     # Independent check of the population variance of the signal by Monte Carlo (seed 11, 2 million draws).
     xm = np.random.default_rng(11).standard_normal((2_000_000, 3))
     signal_mc = 0.2 * xm[:, 0] * xm[:, 1] + 0.1 * xm[:, 2]
-    check("Monte Carlo variance of 0.2 x1 x2 + 0.1 x3 (theory 0.05)", float(signal_mc.var()), 0.050, 5e-4, ".3f")
-    # The best linear predictor is 0.1 x3 (x1 x2 is uncorrelated with every x_j); its test-sample R^2 is the linear ceiling.
+    signal_var_se = float((signal_mc**2).std(ddof=1)) / math.sqrt(signal_mc.size)
+    within_4se("Monte Carlo variance of 0.2 x1 x2 + 0.1 x3 vs theory", float(signal_mc.var()), 0.05, signal_var_se)
+    # The best linear predictor in population is 0.1 x3 (x1 x2 is uncorrelated with every x_j).
     lin_ceiling = r2(y_te, 0.1 * x_te[:, 2])
-    check("test R^2 of the oracle linear forecast 0.1 x3 (linear ceiling)", lin_ceiling, 0.0100, 5e-5)
+    check("test R^2 of the oracle linear forecast 0.1 x3", lin_ceiling, 0.0100, 5e-5)
     within_4se("oracle linear test R^2 vs population 0.01/1.05", lin_ceiling, 0.01 / 1.05, r2_se(y_te, 0.1 * x_te[:, 2]))
 
     xa = np.hstack([x_tr, np.ones((x_tr.shape[0], 1))])
@@ -248,7 +249,7 @@ def section_low_snr() -> None:
     out_qr = np.linalg.lstsq(h_tr, y_tr, rcond=None)[0]
     gap = abs(r2(y_te, h_te @ out_ls) - r2(y_te, h_te @ out_qr))
     print(f"random-feature net: |test R^2 normal equations - test R^2 lstsq| = {gap:.2e}")
-    assert gap < 5e-5, "the least-squares fit must not depend on the solver"
+    assert gap < 1e-10, "the least-squares fit must agree across solvers"
     check("random-feature net (1000 units, least squares) train R^2", r2(y_tr, h_tr @ out_ls), 0.363, 5e-4, ".3f")
     check("random-feature net (1000 units, least squares) test R^2", r2(y_te, h_te @ out_ls), -0.539, 5e-4, ".3f")
     out_ridge = np.linalg.solve(h_tr.T @ h_tr + 1000.0 * np.eye(width), h_tr.T @ y_tr)
@@ -275,13 +276,24 @@ def section_low_snr() -> None:
     check("small MLP (16 hidden, wd 1e-3, early stopping) mean test R^2 over 5 seeds", float(np.mean(test_r2)), 0.016, 5e-4, ".3f")
     check("small MLP min test R^2 over 5 seeds", float(np.min(test_r2)), 0.0125, 5e-5)
     check("small MLP max test R^2 over 5 seeds", float(np.max(test_r2)), 0.0221, 5e-5)
-    ens = r2(y_te, np.mean(preds, axis=0))
+    ensemble_pred = np.mean(preds, axis=0)
+    ens = r2(y_te, ensemble_pred)
     check("5-seed ensemble test R^2", ens, 0.027, 5e-4, ".3f")
     check("ratio of best to worst seed test R^2", float(np.max(test_r2) / np.min(test_r2)), 1.8, 0.05, ".1f")
-    # Beating the linear ceiling can only come from the nonlinear (x1 x2) part of the signal.
     rf_ridge_te = r2(y_te, h_te @ out_ridge)
-    assert ens > lin_ceiling and rf_ridge_te > lin_ceiling and min(test_r2) > lin_ceiling, "nonlinear models must beat the linear ceiling"
-    print("ensemble, ridge random-feature net and every MLP seed beat the linear ceiling: True")
+    assert ens > lin_ceiling and rf_ridge_te > lin_ceiling and min(test_r2) > lin_ceiling, "nonlinear models beat the oracle on these rows"
+    print("ensemble, ridge random-feature net and every MLP seed beat the linear oracle on the sampled rows")
+    for tag, pred in [(f"MLP seed {seed}", pred) for seed, pred in enumerate(preds, 100)] + [("MLP ensemble", ensemble_pred)]:
+        # Given the test features, (y - pred)^2 is a noncentral chi-square with 1 df and noncentrality (f - pred)^2.
+        bias2 = float(np.mean((f_te - pred) ** 2))
+        within_4se(
+            f"{tag}: test MSE vs conditional MSE", float(np.mean((y_te - pred) ** 2)), 1 + bias2, math.sqrt((2 + 4 * bias2) / y_te.size)
+        )
+    # Strip out the test noise and compare paired squared errors over the test features.
+    gain = (f_te - 0.1 * x_te[:, 2]) ** 2 - (f_te - ensemble_pred) ** 2
+    gain_se = float(gain.std(ddof=1)) / math.sqrt(gain.size)
+    assert gain.mean() > 4 * gain_se, "ensemble gain over the best population linear predictor"
+    print(f"ensemble MSE gain over the linear oracle after integrating out test noise = {gain.mean():.4f} (SE {gain_se:.4f})")
 
 
 # ---------------------------------------------------------------------------
@@ -473,7 +485,9 @@ def section_attention() -> None:
     check("sd of q.k for d_k 64, unit-variance entries (theory sqrt(64))", float(dots.std()), 8.0, 0.05, ".1f")
     # Average largest softmax weight over 16 keys, raw versus scaled logits.
     logits = (q[:16_000] * k[:16_000]).sum(axis=1).reshape(1000, 16)
-    within_4se("sd of q.k vs sqrt(64)", float(dots.std()), 8.0, 8.0 / math.sqrt(2 * dots.size) * math.sqrt(1.5))
+    # Each product of two standard normals has variance 1 and fourth moment 9.
+    # The fourth moment of a sum of d_k independent products is 3*d_k**2 + 6*d_k.
+    within_4se("sd of q.k vs sqrt(64)", float(dots.std()), 8.0, math.sqrt((dk + 3) / (2 * dots.size)))
     big = np.random.default_rng(80)
     for scale, exp in [(1.0, 0.853), (8.0, 0.245)]:
         mx = softmax_rows(logits / scale).max(axis=1)
@@ -486,10 +500,9 @@ def section_attention() -> None:
             kk = big.standard_normal((10_000 * 16, dk))
             ref[lo : lo + 10_000] = softmax_rows((qq * kk).sum(axis=1).reshape(10_000, 16) / scale).max(axis=1)
         check(f"mean max attention weight, {tag}, 200,000-row reference", float(ref.mean()), {1.0: 0.847, 8.0: 0.249}[scale], 5e-4, ".3f")
-        assert abs(mx.mean() - ref.mean()) < 2 * mx.std() / math.sqrt(mx.size), "the note says within two standard errors"
-        within_4se(
-            f"mean max weight, {tag}, vs 200,000-row reference", float(mx.mean()), float(ref.mean()), float(mx.std() / math.sqrt(mx.size))
-        )
+        difference_se = math.sqrt(mx.var(ddof=1) / mx.size + ref.var(ddof=1) / ref.size)
+        assert abs(mx.mean() - ref.mean()) < 2 * difference_se, "the note says within two standard errors"
+        within_4se(f"mean max weight, {tag}, vs 200,000-row reference", float(mx.mean()), float(ref.mean()), difference_se)
 
     t, dm = 10, 8
     x = rng.standard_normal((t, dm))

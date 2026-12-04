@@ -204,14 +204,11 @@ def section_q_learning() -> None:
             x -= n
         print(f"{tag} greedy schedule = {path}")
         check(f"{tag}: greedy schedule matches DP (1 = yes)", float(path == greedy_path(pol, total)), 1.0, 0, ".0f")
-        # Exact Q* at the start state from backward induction: Q*(0, 10, n) = -(cost of n) - V_1(10 - n).
-        q_star = [-(step_cost(n, total - n) + v[1, total - n]) for n in range(total + 1)]
-        top = [int(np.argmax(q_star))]
-        worst = max(abs(q[0][total][n] - q_star[n]) for n in top)
-        print(f"{tag}: max |learned Q - exact Q*| at the optimal start action = {worst:.3f}")
-        assert worst < 0.5, "learned start-state values must be close to the exact Q*"
+        # Check the learned policy's value separately from the learned table entry.
+        realised_value = -schedule_cost(path, total)
+        check_below(f"{tag}: |greedy policy value - DP value|", abs(realised_value + v[0, total]), 1e-12)
         v_hat = max(q[0][total])
-        check(f"{tag}: learned value of the start state minus true value (-V*)", v_hat - (-v[0, total]), exp_bias, 5e-3, ".2f")
+        check(f"{tag}: seed-5 start-state value error vs exact greedy policy value", v_hat - realised_value, exp_bias, 5e-3, ".2f")
 
 
 # ---------------------------------------------------------------------------
@@ -240,18 +237,19 @@ def section_max_bias() -> None:
     # Sutton and Barto (2nd ed.) Example 6.7: from A, "right" ends with reward 0; "left" goes to B with reward 0, where
     # each of 10 actions ends with reward N(-0.1, 1). Going left is a mistake, but max over noisy B-values looks positive.
     runs, episodes, eps, alpha = 2000, 300, 0.1, 0.1
+    rates = []
     for double, tag, exp in [(False, "Q-learning", 0.378), (True, "double Q-learning", 0.117)]:
         r = np.random.default_rng(7)
         qa = np.zeros((2, runs, 2))  # [table, run, action at A]: 0 = left, 1 = right
         qb = np.zeros((2, runs, 10))
-        left_count = np.zeros(episodes)
+        left_count = np.zeros(runs)
         idx = np.arange(runs)
-        for e in range(episodes):
+        for _ in range(episodes):
             tot_a = qa[0] + qa[1] if double else qa[0]
             greedy = np.where(tot_a[:, 0] == tot_a[:, 1], r.integers(0, 2, runs), np.argmax(tot_a, axis=1))
             act = np.where(r.random(runs) < eps, r.integers(0, 2, runs), greedy)
             left = act == 0
-            left_count[e] = left.mean()
+            left_count += left
             tot_b = qb[0] + qb[1] if double else qb[0]
             noise_tb = tot_b + 1e-9 * r.random((runs, 10))  # random tie-break
             b_greedy = np.argmax(noise_tb, axis=1)
@@ -269,7 +267,13 @@ def section_max_bias() -> None:
             # Update at B for runs that went left (terminal next state).
             sel = idx[left]
             qb[which[sel], sel, b_act[sel]] += alpha * (reward_b[sel] - qb[which[sel], sel, b_act[sel]])
-        check(f"{tag}: share of left actions from A, episodes 1-300 (optimal 0.05)", float(left_count.mean()), exp, 5e-4, ".3f")
+        rate = left_count / episodes
+        rates.append(rate)
+        check(f"{tag}: share of left actions from A, episodes 1-300 (optimal 0.05)", float(rate.mean()), exp, 5e-4, ".3f")
+    improvement = rates[0] - rates[1]
+    se = float(improvement.std(ddof=1)) / math.sqrt(runs)
+    print(f"double Q-learning reduction in left actions = {improvement.mean():.3f} (paired run standard error {se:.3f})")
+    assert improvement.mean() > 4 * se
 
 
 # ---------------------------------------------------------------------------

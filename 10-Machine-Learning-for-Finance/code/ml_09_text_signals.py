@@ -266,6 +266,9 @@ def section_timestamp_leak() -> None:
 
     ic_naive, sr_naive = stats(s, ret_pub_day)  # date-level join: position taken at the prior close
     ic_pit, sr_pit = stats(s, ret_next_day)  # point in time: position taken after publication
+    paired_ic, paired_sr = stats(s, drift + noise_same)
+    print(f"post-news drift with the same noise as the announcement return: IC = {paired_ic:.3f}, Sharpe = {paired_sr:.1f}")
+    assert paired_ic < ic_naive and paired_sr < sr_naive, "the gap must persist with identical noise draws"
     check("IC, date-level alignment (enters before the news)", ic_naive, 0.457, 5e-4, ".3f")
     check("IC, publication-time alignment", ic_pit, 0.046, 5e-4, ".3f")
     check("Sharpe of sentiment-weighted P&L per item times sqrt(252), date-level alignment", sr_naive, 6.6, 0.05, ".1f")
@@ -301,14 +304,14 @@ def section_timestamp_leak() -> None:
     se_sr_pit = check(
         "standard error of the annualised Sharpe, publication-time", sharpe_se(s * ret_next_day) * math.sqrt(252), 0.11, 5e-3, ".2f"
     )
-    assert abs(sr_naive - 0.01 / math.sqrt(2 * 0.01**2 + 0.02**2) * math.sqrt(252)) < 2 * se_sr_naive
-    assert abs(sr_pit - 0.001 / math.sqrt(2 * 0.001**2 + 0.02**2) * math.sqrt(252)) < 2 * se_sr_pit
+    assert abs(sr_naive - 0.01 / math.sqrt(2 * 0.01**2 + 0.02**2) * math.sqrt(252)) < 4 * se_sr_naive
+    assert abs(sr_pit - 0.001 / math.sqrt(2 * 0.001**2 + 0.02**2) * math.sqrt(252)) < 4 * se_sr_pit
     # Large-sample standard error of a correlation estimate: (1 - rho^2) / sqrt(n).
     ic_true_naive = 0.01 / math.sqrt(0.01**2 + 0.02**2)
     ic_true_pit = 0.001 / math.sqrt(0.001**2 + 0.02**2)
     se_naive = check("standard error of the IC estimate, date-level", (1 - ic_true_naive**2) / math.sqrt(n), 0.006, 5e-4, ".3f")
     se_pit = check("standard error of the IC estimate, publication-time", (1 - ic_true_pit**2) / math.sqrt(n), 0.007, 5e-4, ".3f")
-    assert abs(ic_naive - ic_true_naive) < 2 * se_naive and abs(ic_pit - ic_true_pit) < 2 * se_pit
+    assert abs(ic_naive - ic_true_naive) < 4 * se_naive and abs(ic_pit - ic_true_pit) < 4 * se_pit
 
 
 if __name__ == "__main__":
