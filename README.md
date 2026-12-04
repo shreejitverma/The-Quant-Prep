@@ -80,6 +80,7 @@ Tracks: T = trader, R = researcher, D = developer, Q = risk and strats.
 | [Trading and Investing Library](16-Trading-and-Investing/README.md) | 69 | 69 | 223.5 | 2277 | TRDQ |
 | [Regulatory Capital, Basel, and FRTB](17-Regulatory-Capital-Basel-and-FRTB/README.md) | 21 | 21 | 99 | 360 | TDQ |
 | [Pricing and Risk Systems](18-Pricing-and-Risk-Systems/README.md) | 18 | 18 | 73 | 308 | DQ |
+| [FRTB Mastery](19-FRTB-Mastery/README.md) | 1 | 1 | 7 | 21 | DQ |
 
 <!-- qp:catalog:end -->
 
