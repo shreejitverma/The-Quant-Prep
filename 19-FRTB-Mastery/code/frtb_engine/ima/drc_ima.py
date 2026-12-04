@@ -204,3 +204,135 @@ def vasicek_loss_quantile(pd: float, rho: float, alpha: float = DRC_CONFIDENCE) 
     if not 0.0 < pd < 1.0 or not 0.0 <= rho < 1.0 or not 0.0 < alpha < 1.0:
         raise ValueError("need 0 < pd < 1, 0 <= rho < 1 and 0 < alpha < 1")
     return _STD_NORMAL.cdf((_STD_NORMAL.inv_cdf(pd) + math.sqrt(rho) * _STD_NORMAL.inv_cdf(alpha)) / math.sqrt(1.0 - rho))
+
+
+# ---------------------------------------------------------------------------
+# Calibration helpers and analytic benchmarks (not Basel text; used in validation and in the notes)
+# ---------------------------------------------------------------------------
+
+_HERMITE_NODES, _HERMITE_WEIGHTS = np.polynomial.hermite_e.hermegauss(120)  # for integrals against the normal density
+
+
+def scale_pd(pd_one_year: float, horizon_years: float) -> float:
+    """Geometric scaling of a one-year PD to another horizon: 1 - (1 - PD)^h.
+
+    MAR33.37(3) names geometric scaling as a theoretical basis a bank may use if it shows it to be
+    in line with historical default experience; MAR33.20 FAQ1 allows a 60-day PD for a separately
+    calculated equity sub-portfolio.
+    It assumes a constant hazard rate, which overstates the short-horizon PD of high-quality
+    names (whose default risk is back-loaded) and understates it for distressed ones.
+    """
+    if not 0.0 <= pd_one_year <= 1.0 or horizon_years <= 0.0:
+        raise ValueError("need a probability and a positive horizon")
+    return 1.0 - (1.0 - pd_one_year) ** horizon_years
+
+
+def joint_default_probability(pd_a: float, pd_b: float, asset_correlation: float) -> float:
+    """P(both default) for two obligors whose asset returns are bivariate normal with the given correlation.
+
+    Computed as the integral of the product of the two conditional PDs over a common factor, which
+    needs a non-negative correlation: J = E_z[ p_a(z) x p_b(z) ].
+    """
+    if not 0.0 <= asset_correlation < 1.0:
+        raise ValueError("asset correlation must be in [0, 1)")
+    if asset_correlation == 0.0:
+        return pd_a * pd_b
+    weights = _HERMITE_WEIGHTS / math.sqrt(2.0 * math.pi)
+    total = 0.0
+    for z, w in zip(_HERMITE_NODES, weights, strict=True):
+        total += w * conditional_pd(pd_a, asset_correlation, float(z)) * conditional_pd(pd_b, asset_correlation, float(z))
+    return float(total)
+
+
+def default_correlation(pd_a: float, pd_b: float, asset_correlation: float) -> float:
+    """Correlation of the two default indicators implied by an asset correlation.
+
+    (J - PD_a PD_b) / sqrt( PD_a (1 - PD_a) PD_b (1 - PD_b) ).
+    It is far below the asset correlation for low PDs, which is why MAR33.20(2) words the
+    requirement in terms of what the correlations are based on (spreads or equity prices) and not
+    in terms of observed joint defaults.
+    """
+    joint = joint_default_probability(pd_a, pd_b, asset_correlation)
+    return (joint - pd_a * pd_b) / math.sqrt(pd_a * (1.0 - pd_a) * pd_b * (1.0 - pd_b))
+
+
+@dataclass(frozen=True)
+class FactorLoadings:
+    """Standardised loadings of one obligor on a region factor and an industry factor.
+
+    `beta_region` and `beta_industry` are the coefficients of the regression of the standardised
+    obligor return on the two standardised factor returns; `factor_correlation` is the sample
+    correlation of the two factors; `r_squared` is the explained share of variance,
+    b_R^2 + b_I^2 + 2 b_R b_I x factor_correlation.
+    """
+
+    beta_region: float
+    beta_industry: float
+    factor_correlation: float
+    r_squared: float
+
+
+def calibrate_factor_loadings(
+    obligor_returns: Sequence[float] | np.ndarray,
+    region_returns: Sequence[float] | np.ndarray,
+    industry_returns: Sequence[float] | np.ndarray,
+) -> FactorLoadings:
+    """Least-squares loadings of an obligor's returns on a region and an industry factor.
+
+    This is the usual way to obtain the loadings of MAR33.20 FAQ3 from listed equity prices or
+    credit spreads (MAR33.20(2)): pass returns measured over the horizon the correlations must
+    reflect (one year, MAR33.27(4)) from a window of at least 10 years that includes a stress
+    period (MAR33.20(2), MAR33.27(5)).
+    With c_R and c_I the obligor's correlations with the factors and r the factor correlation, the
+    normal equations give b_R = (c_R - r c_I) / (1 - r^2) and b_I = (c_I - r c_R) / (1 - r^2).
+    `Obligor` assumes independent factors, so orthogonalise the factor series first (for example
+    regress the industry return on the region return and keep the residual) if r is not near zero.
+    """
+    x = np.asarray(obligor_returns, dtype=float)
+    f_r = np.asarray(region_returns, dtype=float)
+    f_i = np.asarray(industry_returns, dtype=float)
+    if not (x.ndim == f_r.ndim == f_i.ndim == 1) or not (x.size == f_r.size == f_i.size):
+        raise ValueError("the three return series must be one-dimensional and equally long")
+    if x.size < 3:
+        raise ValueError("need at least 3 observations")
+    if min(float(x.std()), float(f_r.std()), float(f_i.std())) == 0.0:
+        raise ValueError("a return series is constant")
+    c_r = float(np.corrcoef(x, f_r)[0, 1])
+    c_i = float(np.corrcoef(x, f_i)[0, 1])
+    r = float(np.corrcoef(f_r, f_i)[0, 1])
+    if abs(r) >= 1.0 - 1e-12:
+        raise ValueError("the two factor series are collinear")
+    b_r = (c_r - r * c_i) / (1.0 - r * r)
+    b_i = (c_i - r * c_r) / (1.0 - r * r)
+    return FactorLoadings(b_r, b_i, r, b_r * b_r + b_i * b_i + 2.0 * b_r * b_i * r)
+
+
+def homogeneous_pool_loss_quantile(n_obligors: int, pd: float, rho: float, alpha: float = DRC_CONFIDENCE) -> int:
+    """Exact alpha-quantile of the number of defaults in a pool of n identical obligors.
+
+    One-factor Gaussian model: given z the defaults are independent with probability p(z), so
+    P(K <= k) = E_z[ BinomialCDF(k; n, p(z)) ].
+    Returns the smallest k with P(K <= k) >= alpha.
+    It is the finite-granularity benchmark between a simulation and the Vasicek limit: the
+    quantile default rate k / n exceeds `vasicek_loss_quantile` and converges to it as n grows.
+    """
+    if n_obligors < 1:
+        raise ValueError("need at least one obligor")
+    if not 0.0 < alpha < 1.0:
+        raise ValueError("alpha must be strictly between 0 and 1")
+    # Simpson's rule on a dense grid: for a large pool the integrand is a sharp step in z, which
+    # Gauss-Hermite nodes resolve poorly.
+    z = np.linspace(-8.5, 8.5, 3401)
+    weights = np.full(z.size, 2.0)
+    weights[1::2] = 4.0
+    weights[0] = weights[-1] = 1.0
+    weights *= (z[1] - z[0]) / 3.0 * np.exp(-0.5 * z * z) / math.sqrt(2.0 * math.pi)
+    p = np.clip(np.array([conditional_pd(pd, rho, float(v)) for v in z]), 1e-300, 1.0 - 1e-16)
+    log_p, log_q = np.log(p), np.log1p(-p)
+    cdf = 0.0
+    for k in range(n_obligors + 1):
+        log_pmf = math.lgamma(n_obligors + 1) - math.lgamma(k + 1) - math.lgamma(n_obligors - k + 1) + k * log_p + (n_obligors - k) * log_q
+        cdf += float(weights @ np.exp(log_pmf))
+        if cdf >= alpha:
+            return k
+    return n_obligors
