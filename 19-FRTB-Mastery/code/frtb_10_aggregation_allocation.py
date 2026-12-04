@@ -157,7 +157,7 @@ def why_max() -> dict[str, float]:
 
 
 def alternative() -> dict[str, float]:
-    print("\n3. Five long IG financials (bucket 5) against five short HY financials (bucket 13): rho 35%, gamma 50%")
+    print("\n3. Five long IG consumer names (bucket 5) against five short HY consumer names (bucket 13): rho 35%, gamma 50%")
     n, rho, gamma = 5, 0.35, 0.50
 
     def capital(x: float) -> tuple[float, float, bool]:
@@ -566,7 +566,52 @@ def pre_trade() -> dict[str, float]:
     return out
 
 
+def onshore_offshore() -> dict[str, float]:
+    print("\n10. Onshore and offshore: one FX risk factor (MAR21.14(4)), two GIRR curves (MAR21.8(1)(c)), optional basis sum (MAR21.45)")
+    out: dict[str, float] = {}
+    # FX delta: long 10m of offshore renminbi exposure against short 10m onshore. CNY/USD is a specified pair: RW 15% / sqrt 2.
+    rw = 0.15 / math.sqrt(2.0)
+    fx = [sens("FX", "CNH", RiskClass.FX, D, "CNH", "CNH", amount=10.0e6), sens("FX", "CNY", RiskClass.FX, D, "CNY", "CNY", amount=-10.0e6)]
+    out["fx_net"] = sbm_capital(fx, CONFIG).capital
+    separate = SbmConfig(reporting_currency="USD", fx_currency_variants=())  # the two codes as unrelated currencies
+    out["fx_separate"] = sbm_capital(fx, separate).capital
+    # Treated as an unrelated code, CNH is not a specified pair and keeps the full 15%.
+    a, b = 0.15 * 10.0e6, rw * 10.0e6
+    hand = {s: math.sqrt(a * a + b * b - 2.0 * ADJUST[s](0.60) * a * b) for s in SCENARIOS}
+    assert out["fx_net"] == 0.0 and close(out["fx_separate"], max(hand.values()), rel=1e-12)
+    out["fx_one_leg"] = sbm_capital(fx[:1], CONFIG).capital
+    assert close(out["fx_one_leg"], rw * 10.0e6, rel=1e-12)
+    print(f"   CNH +10m against CNY -10m: one risk factor -> {money(out['fx_net'])};")
+    print(f"   as two unrelated buckets at gamma 60% -> {money(out['fx_separate'])}; one leg alone {money(out['fx_one_leg'])}")
+    # GIRR: onshore and offshore yield curves are two curves of one bucket at 99.9%.
+    girr = [
+        sens("IR", "ON", RiskClass.GIRR, D, "INR", "INR", "5", "OIS-ONSHORE", 100.0e6),
+        sens("IR", "OFF", RiskClass.GIRR, D, "INR", "INR", "5", "OIS-OFFSHORE", -100.0e6),
+    ]
+    out["girr_curves"] = sbm_capital(girr, CONFIG).capital
+    assert close(out["girr_curves"], 0.011 * 100.0e6 * math.sqrt(2.0 - 2.0 * low(0.999)), rel=1e-9)  # low scenario binds: rho 99.8%
+    print(f"   INR 5y onshore +100m against offshore -100m, two curves at 99.9%: {money(out['girr_curves'])}")
+    # Cross-currency basis: 0% between two basis curves by default (MAR21.49), or one summed factor (MAR21.45).
+    summed = SbmConfig(reporting_currency="USD", girr_xccy_simple_sum=True)
+    for label, offshore in (("same", 100.0e6), ("opposite", -100.0e6)):
+        basis = [
+            sens("IR", "ON", RiskClass.GIRR, D, "INR", "INR", "", "XCCY:ONSHORE", 100.0e6),
+            sens("IR", "OFF", RiskClass.GIRR, D, "INR", "INR", "", "XCCY:OFFSHORE", offshore),
+        ]
+        out[f"xccy_default_{label}"] = sbm_capital(basis, CONFIG).capital
+        out[f"xccy_sum_{label}"] = sbm_capital(basis, summed).capital
+        assert close(out[f"xccy_default_{label}"], 0.016 * 100.0e6 * math.sqrt(2.0), rel=1e-12)
+        assert close(out[f"xccy_sum_{label}"], 0.016 * abs(100.0e6 + offshore), rel=1e-12)
+        print(
+            f"   INR basis onshore +100m, offshore {offshore / 1e6:+.0f}m: default {money(out[f'xccy_default_{label}'])},"
+            f" simple sum {money(out[f'xccy_sum_{label}'])}"
+        )
+    return out
+
+
 QUOTED: dict[str, dict[str, float]] = {
+    "offshore": {"fx_net": 0, "fx_separate": 1_393_954, "fx_one_leg": 1_060_660, "girr_curves": 69_570, "xccy_default_same": 2_262_742,
+                 "xccy_sum_same": 3_200_000, "xccy_default_opposite": 2_262_742, "xccy_sum_opposite": 0},
     "scenarios": {"high_99.9": 1.0, "low_99.9": 0.998, "high_80": 1.0, "low_80": 0.6, "high_50": 0.625, "low_50": 0.375,
                   "high_15": 0.1875, "low_15": 0.1125, "crossover": 0.8, "curv_high": 0.3125, "curv_low": 0.1875},
     "max": {"directional_medium": 4_743_416, "directional_high": 4_860_556, "directional_low": 4_623_311, "hedged_medium": 3_674_235,
@@ -623,6 +668,7 @@ def main() -> dict[str, dict[str, float]]:
         "alloc": allocation(),
         "flip": scenario_flip(),
         "trade": pre_trade(),
+        "offshore": onshore_offshore(),
     }
     assert_quoted(results)
     print("\nAll note 10 numbers verified.")

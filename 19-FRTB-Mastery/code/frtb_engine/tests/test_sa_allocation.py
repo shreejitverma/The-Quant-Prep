@@ -166,7 +166,7 @@ class EulerAgainstFiniteDifferences(unittest.TestCase):
             self.assertAlmostEqual(alloc[s.trade_id] / alloc.total, fd / alloc.total, places=6, msg=str(s))
 
     def test_alternative_specification_branch(self) -> None:
-        """Five long IG and five short HY financials: S_b is clipped to +-K_b, so dS_b follows dK_b."""
+        """Five long IG and five short HY names of one sector (buckets 5 and 13): S_b is clipped to +-K_b, so dS_b follows dK_b."""
         book = [sens(RiskClass.CSR_NS, D, "5", f"IG{i}", "5", "CDS", (1.0 + 0.1 * i) / P.CSR_NS_RW[5], desk="IG") for i in range(5)]
         book += [sens(RiskClass.CSR_NS, D, "13", f"HY{i}", "5", "CDS", -(1.0 + 0.1 * i) / P.CSR_NS_RW[13], desk="HY") for i in range(5)]
         medium = sbm_capital(book, CONFIG).scenario(Scenario.MEDIUM).get(RiskClass.CSR_NS, D)

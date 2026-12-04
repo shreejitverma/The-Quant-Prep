@@ -163,7 +163,7 @@ class Scenarios(unittest.TestCase):
 
 class AlternativeSpecification(unittest.TestCase):
     def test_five_long_ig_names_against_five_short_hy_names(self) -> None:
-        """CSR buckets 5 (IG financials) and 13 (HY financials): gamma = 50%, rho(name) = 35%, one tenor, one curve."""
+        """CSR buckets 5 (IG consumer sector) and 13 (HY, same sector): gamma = 50%, rho(name) = 35%, one tenor, one curve."""
         n, ws = 5, 1.0
         rw5, rw13 = P.CSR_NS_RW[5], P.CSR_NS_RW[13]
         book = [sens(RiskClass.CSR_NS, D, "5", f"IG{i}", "5", "CDS", ws / rw5) for i in range(n)]
