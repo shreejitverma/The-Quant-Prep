@@ -1,0 +1,138 @@
+"""Simplified standardised approach (MAR40): the recalibrated Basel 2.5 standardised approach.
+
+Capital = 1.30 x interest rate + 3.50 x equity + 1.90 x commodity + 1.20 x FX (MAR40.2).
+
+Implemented building blocks
+- equity: 8% specific risk on the gross position plus 8% general market risk on the net position of each
+  national market (MAR40.42, MAR40.43);
+- FX: the shorthand method, 8% of the larger of the summed net long and summed net short positions, plus the
+  absolute net gold position (MAR40.60, MAR40.61);
+- commodity: the simplified approach, 15% of the net plus 3% of the gross position per commodity (MAR40.72, MAR40.73);
+- interest rate general market risk: the maturity method for coupons of 3% or more (MAR40.25 to MAR40.28).
+
+Inputs rather than calculations: interest rate specific risk (MAR40.5 to MAR40.22, a table lookup by issuer
+category, rating and residual maturity that depends on national discretions) and the non-delta option charges of
+MAR40.74 to MAR40.86 are passed in as amounts.
+
+The text gives the horizontal disallowance factors (MAR40.28 Table 5) but not the order in which zones are
+offset against each other; this implementation offsets zones 1 and 2, then 2 and 3, then 1 and 3.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+
+from . import params as P
+
+
+def equity_capital(positions_by_market: Mapping[str, Sequence[float]]) -> float:
+    """MAR40.42, MAR40.43: per national market, 8% x sum |position| + 8% x |sum position|; positions are net per issue."""
+    total = 0.0
+    for positions in positions_by_market.values():
+        total += P.SSA_EQUITY_SPECIFIC * sum(abs(x) for x in positions) + P.SSA_EQUITY_GENERAL * abs(sum(positions))
+    return total
+
+
+def fx_net_open_position(net_positions: Mapping[str, float], gold: float = 0.0) -> float:
+    """MAR40.60: max(sum of net long positions, sum of net short positions) + |net gold position|."""
+    longs = sum(x for x in net_positions.values() if x > 0.0)
+    shorts = sum(-x for x in net_positions.values() if x < 0.0)
+    return max(longs, shorts) + abs(gold)
+
+
+def fx_capital(net_positions: Mapping[str, float], gold: float = 0.0) -> float:
+    """MAR40.61: 8% of the overall net open position."""
+    return P.SSA_FX * fx_net_open_position(net_positions, gold)
+
+
+def commodity_capital(long_short_by_commodity: Mapping[str, tuple[float, float]]) -> float:
+    """MAR40.72, MAR40.73: per commodity, 15% x |long - short| + 3% x (long + short); both legs are positive amounts."""
+    total = 0.0
+    for commodity, (long, short) in long_short_by_commodity.items():
+        if long < 0.0 or short < 0.0:
+            raise ValueError(f"{commodity}: long and short legs are entered as positive amounts")
+        total += P.SSA_COMMODITY_DIRECTIONAL * abs(long - short) + P.SSA_COMMODITY_BASIS * (long + short)
+    return total
+
+
+@dataclass(frozen=True)
+class MaturityLadderResult:
+    """Components of the maturity method for one currency (MAR40.23)."""
+
+    net_position: float
+    vertical: float
+    horizontal_within_zones: float
+    horizontal_between_zones: float
+
+    @property
+    def capital(self) -> float:
+        return self.net_position + self.vertical + self.horizontal_within_zones + self.horizontal_between_zones
+
+
+def _band_index(maturity_years: float) -> int:
+    for i, (upper, _, _) in enumerate(P.SSA_MATURITY_BANDS):
+        if maturity_years <= upper:
+            return i
+    raise AssertionError("unreachable: the last band is unbounded")
+
+
+def _offset(a: float, b: float) -> tuple[float, float, float]:
+    """Offset two signed amounts: return (matched, residual a, residual b)."""
+    if a * b >= 0.0:
+        return 0.0, a, b
+    matched = min(abs(a), abs(b))
+    sign_a = 1.0 if a > 0.0 else -1.0
+    return matched, a - sign_a * matched, b + sign_a * matched
+
+
+def interest_rate_general_risk(positions: Iterable[tuple[float, float]]) -> MaturityLadderResult:
+    """Maturity method for one currency (MAR40.25 to MAR40.28), coupons of 3% or more.
+
+    `positions` holds (residual maturity in years, signed market value). Steps: weight by Table 4; 10% vertical
+    disallowance on the matched amount in each band; horizontal disallowances within and between zones (Table 5);
+    plus the absolute residual net weighted position.
+    """
+    n = len(P.SSA_MATURITY_BANDS)
+    longs, shorts = [0.0] * n, [0.0] * n
+    for maturity, value in positions:
+        i = _band_index(maturity)
+        weighted = value * P.SSA_MATURITY_BANDS[i][1]
+        if weighted >= 0.0:
+            longs[i] += weighted
+        else:
+            shorts[i] += -weighted
+    vertical = P.SSA_VERTICAL_DISALLOWANCE * sum(min(lo, sh) for lo, sh in zip(longs, shorts, strict=True))
+    zone_net = {}
+    within = 0.0
+    for zone in (1, 2, 3):
+        nets = [longs[i] - shorts[i] for i in range(n) if P.SSA_MATURITY_BANDS[i][2] == zone]
+        zone_long, zone_short = sum(x for x in nets if x > 0.0), sum(-x for x in nets if x < 0.0)
+        within += P.SSA_HORIZONTAL_WITHIN_ZONE[zone] * min(zone_long, zone_short)
+        zone_net[zone] = zone_long - zone_short
+    m12, z1, z2 = _offset(zone_net[1], zone_net[2])
+    m23, z2, z3 = _offset(z2, zone_net[3])
+    m13, z1, z3 = _offset(z1, z3)
+    between = P.SSA_HORIZONTAL_ADJACENT_ZONES * (m12 + m23) + P.SSA_HORIZONTAL_ZONES_1_AND_3 * m13
+    return MaturityLadderResult(abs(z1 + z2 + z3), vertical, within, between)
+
+
+@dataclass(frozen=True)
+class SsaResult:
+    """Simplified standardised approach capital with the unscaled and scaled risk-class requirements (MAR40.2)."""
+
+    unscaled: dict[str, float]
+    scaled: dict[str, float]
+    capital: float
+    rwa: float
+
+
+def simplified_capital(interest_rate: float = 0.0, equity: float = 0.0, commodity: float = 0.0, fx: float = 0.0) -> SsaResult:
+    """MAR40.2: sum of the four risk-class requirements (each including its option add-ons) times its scaling factor."""
+    unscaled = {"interest_rate": interest_rate, "equity": equity, "commodity": commodity, "fx": fx}
+    for name, value in unscaled.items():
+        if value < 0.0:
+            raise ValueError(f"{name} capital requirement cannot be negative")
+    scaled = {name: P.SSA_SCALING[name] * value for name, value in unscaled.items()}
+    capital = sum(scaled.values())
+    return SsaResult(unscaled, scaled, capital, 12.5 * capital)  # MAR40.1
