@@ -188,7 +188,9 @@ The [problem set](15-Quant-Dev-Problem-Set.md) shows -170.67 for the sample vari
 A complexity claim is a claim about an operation count, so the script counts the operations instead of timing them.
 The monotonic deque for a sliding max over 5,000 values makes exactly 5,000 pushes and at most 5,000 pops, including the worst case where one new value clears the whole deque.
 The top-16 heap over a random permutation of 4,096 values replaces its root only when a value beats the current 16th largest, which for the $i$-th arrival happens with probability $16/i$; the expected count $16(H_{4096} - H_{16})$ is 88.2, and 200 seeded runs average about 88.2, so almost all of the $n$ arrivals cost one comparison and the $\log k$ term is rare.
-Quickselect for the median of 101 distinct values partitions 318.0 elements in expectation (exactly, from the recursion over the pivot's rank), about $3.15n$; 2,000 seeded runs average about 314.5, while always picking the largest element as pivot partitions $n(n+1)/2 - 1 = 5{,}150$, the quadratic worst case.
+Quickselect for the median of 101 distinct values partitions 318.0 elements in expectation (exactly, from the recursion over the pivot's rank), about $3.15n$; 2,000 seeded runs average about 314.5.
+Always picking the largest element as pivot, the median search partitions $101 + 100 + \dots + 51 = 3{,}876$ elements, because the recursion stops once the subarray shrinks to 51 and its largest element is the median.
+The same pivot rule searching for the smallest element (k = 0) partitions $n(n+1)/2 - 1 = 5{,}150$, the quadratic worst case.
 Kahn's algorithm on a seeded 200-node DAG visits each of its 2,016 edges exactly once.
 This count covers in-degree decrements.
 The alphabetical min-heap adds up to $O(V \log V)$ work for insertions and removals.

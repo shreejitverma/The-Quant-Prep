@@ -7,7 +7,8 @@ Independent routes used here:
   seeded random inputs;
 - complexity claims are checked by counting operations: monotonic-deque pushes and pops, top-k heap
   replacements against the record-value expectation k (H_n - H_k), quickselect partition work against its
-  exact expectation from a recursion and against the n (n + 1) / 2 - 1 worst case, and Kahn edge visits against E;
+  exact expectation from a recursion and against the always-largest-pivot sums (101 + ... + 51 for the
+  median, n (n + 1) / 2 - 1 for the smallest element), and Kahn edge visits against E;
 - the naive one-pass variance is recomputed in exact integers with pure-integer IEEE 754 binary64
   round-to-nearest-even after every operation (no float arithmetic).
 Standard library only, seeded, no timing.
@@ -772,8 +773,12 @@ def operation_counts(rng: random.Random) -> None:
             return hi
 
     w = [0]
+    assert quickselect(list(range(m_max)), m_max // 2, AlwaysLast(), w) == m_max // 2  # sorted input, median
+    print(f"    median, largest element as pivot every time: {w[0]} elements partitioned = 101 + 100 + ... + 51")
+    assert w[0] == sum(range(m_max // 2 + 1, m_max + 1)) == (51 + 101) * 51 // 2 == 3876
+    w = [0]
     assert quickselect(list(range(m_max)), 0, AlwaysLast(), w) == 0  # sorted input, smallest wanted
-    print(f"    worst case (largest element as pivot every time): {w[0]} elements partitioned = n (n + 1) / 2 - 1")
+    print(f"    k = 0, largest element as pivot every time: {w[0]} elements partitioned = n (n + 1) / 2 - 1")
     assert w[0] == m_max * (m_max + 1) // 2 - 1 == 5150
     # Kahn's algorithm visits every edge exactly once.
     deps = {f"n{i}": [f"n{j}" for j in range(i) if rng.random() < 0.1] for i in range(200)}
