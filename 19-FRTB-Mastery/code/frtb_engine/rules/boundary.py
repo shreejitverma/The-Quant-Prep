@@ -81,7 +81,7 @@ class IrtTreatment:
 def credit_irt_treatment(irt_notional: float, external_notionals: Sequence[float], tolerance: float = 0.0) -> IrtTreatment:
     """RBC25.21 to RBC25.23 for a credit or equity IRT.
 
-    The IRT is recognised only if the aggregate external hedge exactly matches it (RBC25.21(2)); `tolerance`
+    The IRT is recognised only if the aggregate external hedge exactly matches it (RBC25.21(1)(a), (2)(a) and (3)); `tolerance`
     defaults to zero because the text says "exactly". The other RBC25.21 conditions (an eligible third-party
     protection provider and the CRE22 requirements) are the caller's to establish.
     """
