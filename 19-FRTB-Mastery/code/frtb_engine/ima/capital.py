@@ -92,8 +92,8 @@ def imcc_from_weekly_ratio(unconstrained: float, undiversified_ratio: float, rho
 
 def imcc(unconstrained: float, by_class: Mapping[BroadRiskClass, float], rho: float = IMCC_RHO) -> ImccResult:
     """IMCC = rho x IMCC(C) + (1 - rho) x sum_i IMCC(C_i) (MAR33.15)."""
-    if unconstrained < 0.0 or any(v < 0.0 for v in by_class.values()):
-        raise ValueError("IMCC components must be non-negative")
+    if not all(math.isfinite(v) and v >= 0.0 for v in (unconstrained, *by_class.values())):
+        raise ValueError("IMCC components must be finite and non-negative")
     if not 0.0 <= rho <= 1.0:
         raise ValueError("rho must be in [0, 1]")
     return ImccResult(float(unconstrained), dict(by_class), rho)
@@ -132,8 +132,10 @@ def modelled_capital(imcc_series: Sequence[float], ses_series: Sequence[float], 
     """
     if len(imcc_series) == 0 or len(imcc_series) != len(ses_series):
         raise ValueError("need matching non-empty IMCC and SES series")
-    if multiplier < MC_BASE:
-        raise ValueError("the multiplication factor cannot be below 1.5 (MAR33.42)")
+    if not math.isfinite(multiplier) or multiplier < MC_BASE:
+        raise ValueError("the multiplication factor must be finite and at least 1.5 (MAR33.42)")
+    if not all(math.isfinite(x) for x in (*imcc_series, *ses_series)):
+        raise ValueError("IMCC and SES series must be finite: a NaN would drop the averaged branch from the max")
     imcc_recent = list(imcc_series)[-CAPITAL_AVERAGE_DAYS:]
     ses_recent = list(ses_series)[-CAPITAL_AVERAGE_DAYS:]
     most_recent = float(imcc_series[-1]) + float(ses_series[-1])
@@ -211,8 +213,8 @@ def amber_surcharge(sa_by_desk: Mapping[str, float], zones: Mapping[str, Zone], 
     """
     if set(sa_by_desk) != set(zones):
         raise ValueError("sa_by_desk and zones must cover the same desks")
-    if any(v < 0.0 for v in sa_by_desk.values()) or sa_ga < 0.0 or ima_ga < 0.0:
-        raise ValueError("capital amounts must be non-negative")
+    if not all(math.isfinite(v) and v >= 0.0 for v in (*sa_by_desk.values(), sa_ga, ima_ga)):
+        raise ValueError("capital amounts must be finite and non-negative")
     amber = sum(sa_by_desk[d] for d, z in zones.items() if z is Zone.AMBER)
     in_model = sum(sa_by_desk[d] for d, z in zones.items() if z is not Zone.RED)
     if in_model <= 0.0:
@@ -283,8 +285,8 @@ def aggregate_capital(
     model that costs more than the standardised approach is never capped away entirely.
     """
     amounts = (c_a, drc, surcharge, c_u, sa_all_desks, sa_ga)
-    if any(x < 0.0 for x in amounts):
-        raise ValueError("capital amounts must be non-negative")
+    if not all(math.isfinite(x) and x >= 0.0 for x in amounts):
+        raise ValueError("capital amounts must be finite and non-negative: min() and max() drop a NaN silently")
     return AggregateCapital(*(float(x) for x in amounts))
 
 

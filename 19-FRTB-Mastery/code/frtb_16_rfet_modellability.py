@@ -125,9 +125,9 @@ def section_2_calendars() -> None:
         "E": (99, 0, False, False),
         "F": (28, 5, True, False),
     }
-    burst_spacing = {(day(b) - day(a)).days for a, b in ((89, 181), (181, 273))}
+    burst_spacing = [(day(b) - day(a)).days for a, b in ((89, 181), (181, 273), (273, 364))]
     print(f"   D: {365 - 100} days of the year have no observation; F: bursts end {burst_spacing} days apart")
-    assert 365 - 100 == 265 and burst_spacing == {92}
+    assert 365 - 100 == 265 and burst_spacing == [92, 92, 91]
     gap_c = (day(232) - day(133)).days
     print(f"   C: the gap between consecutive observations is {gap_c} days, above the 87-day limit")
     assert gap_c == 99
@@ -192,6 +192,11 @@ def section_4_buckets() -> None:
     trades += [(day(20 + 45 * k), 0.9) for k in range(8)]  # eight a year at 1 year
     trades += [(day(40 + 60 * k), 25.0) for k in range(6)]  # six a year at the long end
     assert len(trades) == 132
+
+    shared = (4.6, 6.9, 5.0, 7.0)
+    shared_buckets = [rfet.regulatory_bucket("C", x) for x in shared]
+    assert shared_buckets == [3, 3, 3, 3] and all(3.5 <= x < 7.5 for x in shared)
+    print(f"   {len(trades)} trades; 4.6y and 6.9y share row C bucket {shared_buckets[0]} [3.5, 7.5) with 5y and 7y")
 
     regulatory = rfet.rfet_by_bucket("C", trades, ASSESS)
     assert regulatory == rfet.rfet_by_edges(rfet.RFET_BUCKET_EDGES["C"], trades, ASSESS)

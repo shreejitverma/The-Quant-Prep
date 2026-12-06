@@ -375,7 +375,7 @@ def section_5_biases() -> None:
     stress_mult = 3.0  # the reduced set is three times as volatile in the stress period
     es_rs = k * sigma_r * stress_mult
     estimate = stress.stress_calibrated_es(es_rs, es_fc, es_rc)
-    quoted = []
+    quoted, vols = [], []
     for label, omitted_mult in (("omitted block also x3", 3.0), ("omitted block x1.5", 1.5), ("omitted block x5", 5.0)):
         truth = k * math.hypot(sigma_r * stress_mult, sigma_o * omitted_mult)
         # Independent route: the same comparison in volatility units with exact arithmetic where possible.
@@ -383,8 +383,9 @@ def section_5_biases() -> None:
         assert close(estimate / truth, 15.0 / vol_truth, 1e-12)
         error = round(100 * (estimate / truth - 1), 1) + 0.0  # adding 0.0 turns -0.0 into 0.0
         quoted.append(f"{error:+.1f}")
+        vols.append(f"{vol_truth:.2f}")
         print(f"   {label:<22} true stressed vol {vol_truth:6.2f}, scaled estimate 15.00, error {error:+.1f}%")
-    assert quoted == ["+0.0", "+38.7", "-31.6"]
+    assert quoted == ["+0.0", "+38.7", "-31.6"] and vols == ["15.00", "10.82", "21.93"]
 
     # The floor: a reduced set that leaves out a hedge.
     es_fc_h, es_rc_h, es_rs_h = 40.0, 60.0, 150.0
@@ -419,7 +420,14 @@ def section_5_biases() -> None:
     half_a, half_b = ratio_hat[: n_paths // 2], ratio_hat[n_paths // 2 :]
     se = math.sqrt(half_a.var() / half_a.size + half_b.var() / half_b.size)
     assert abs(float(half_a.mean() - half_b.mean())) < 4.0 * se
-    assert abs(float(ratio_hat.mean()) - 5.0 / 3.0) < 0.1
+    # "Biased upward": the mean estimate exceeds the true ratio by more than four standard errors.
+    se_mean = float(ratio_hat.std()) / math.sqrt(n_paths)
+    assert float(ratio_hat.mean()) - 5.0 / 3.0 > 4.0 * se_mean
+    # "Does not cancel the noise": the ratio's CV exceeds that of ES_F,C by more than four standard errors
+    # (large-sample standard error of a coefficient of variation: cv x sqrt((1 + 2 cv^2) / (2 n))).
+    se_cv_f = cv_f * math.sqrt((1 + 2 * cv_f**2) / (2 * n_paths))
+    se_cv_ratio = cv_ratio * math.sqrt((1 + 2 * cv_ratio**2) / (2 * n_paths))
+    assert cv_ratio - cv_f > 4.0 * math.hypot(se_cv_f, se_cv_ratio)
     assert (f"{ratio_hat.mean():.2f}", f"{100 * cv_f:.0f}", f"{100 * cv_ratio:.0f}") == ("1.72", "19", "22")
     share_floored = float((ratio_hat < 1.0).mean())
     print(f"   share of histories in which the raw ratio is below 1: about {100 * share_floored:.0f}%")

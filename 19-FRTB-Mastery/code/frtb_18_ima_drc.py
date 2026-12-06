@@ -140,12 +140,12 @@ def section_3_pool() -> None:
     quoted = []
     for n in (20, 40, 200, 1000):
         k = drc_ima.homogeneous_pool_loss_quantile(n, pd, rho)
-        quoted.append((k, f"{100 * k / n:.1f}"))
+        quoted.append((k, f"{100 * k / n:.1f}", f"{k / n / limit:.2f}"))
         print(
             f"   {n:>4} equal obligors: exact 99.9% default count {k:>3} = "
             f"{100 * k / n:.1f}% of the pool ({k / n / limit:.2f} times the limit)"
         )
-    assert quoted == [(7, "35.0"), (13, "32.5"), (57, "28.5"), (280, "28.0")]
+    assert quoted == [(7, "35.0", "1.26"), (13, "32.5", "1.17"), (57, "28.5", "1.02"), (280, "28.0", "1.01")]
 
     # The engine's simulation against the exact count for 40 obligors.
     pool = [Obligor(f"o{i}", 1.0, pd, 0, 0, 0.3, 0.4) for i in range(40)]
@@ -193,9 +193,12 @@ def section_4_book() -> None:
     longs = [o for o in book if o.jtd > 0]
     shorts = [o for o in book if o.jtd < 0]
     gross_long, gross_short = sum(o.jtd for o in longs), -sum(o.jtd for o in shorts)
+    assert len(longs) + len(shorts) == 60
+    assert (f"{100 * min(RATING_PD.values()):.2f}", f"{100 * max(RATING_PD.values()):.0f}") == ("0.02", "15")
     print(
-        f"   {len(longs)} long names with JTD {gross_long:,.1f}; {len(shorts)} short "
-        f"names with JTD {gross_short:,.1f}; net {gross_long - gross_short:,.1f}"
+        f"   60 obligors, PDs from {100 * min(RATING_PD.values()):.2f}% to {100 * max(RATING_PD.values()):.0f}%; "
+        f"{len(longs)} long names with JTD {gross_long:,.1f}; {len(shorts)} short names with JTD {gross_short:,.1f}; "
+        f"net {gross_long - gross_short:,.1f}"
     )
     assert (len(longs), len(shorts)) == (45, 15)
     assert (f"{gross_long:,.1f}", f"{gross_short:,.1f}", f"{gross_long - gross_short:,.1f}") == ("975.8", "329.2", "646.5")
@@ -209,7 +212,7 @@ def section_4_book() -> None:
     se = float(full.losses.std()) / math.sqrt(n_paths)
     assert abs(full.expected_loss - el_exact) < 4.0 * se
     print(f"   expected loss: simulated {full.expected_loss:.2f}, exact sum of PD x JTD {el_exact:.2f}")
-    assert f"{el_exact:.2f}" == "15.93"
+    assert (f"{el_exact:.2f}", f"{full.expected_loss:.2f}") == ("15.93", "15.95")
     batches = [drc_ima.value_at_risk(-full.losses[i : i + 100_000], 0.999) for i in range(0, n_paths, 100_000)]
     spread = max(batches) - min(batches)
     print(
@@ -217,6 +220,7 @@ def section_4_book() -> None:
         f"of 100,000 paths range from {min(batches):.0f} to {max(batches):.0f}"
     )
     assert spread < 0.15 * full.var_999
+    assert (f"{min(batches):.0f}", f"{max(batches):.0f}") == ("130", "135")
     assert f"{full.var_999:.0f}" == "134"
     print(f"   that is {100 * full.var_999 / gross_long:.0f}% of gross long JTD and {full.var_999 / el_exact:.0f} times the expected loss")
     assert (f"{100 * full.var_999 / gross_long:.0f}", f"{full.var_999 / el_exact:.0f}") == ("14", "8")
@@ -264,6 +268,9 @@ def section_4_book() -> None:
     assert directional_range > 3.0 and max(balanced_values) / min(balanced_values) < 1.4
     assert f"{directional_range:.1f}" == "3.9"
     assert [float(q[3]) for q in quoted] == sorted((float(q[3]) for q in quoted), reverse=True)  # the relative hedge benefit grows
+    benefits = [100 - int(q[3]) for q in quoted]
+    assert (benefits[0], benefits[-1]) == (20, 77)
+    print(f"   recognised hedge benefit grows with correlation from {benefits[0]}% to {benefits[-1]}%")
 
 
 # ---------------------------------------------------------------------------
@@ -377,6 +384,7 @@ def section_6_lgd_and_equity() -> None:
         quoted.append(f"{100 * pd_60:.3f}")
         print(f"   one-year PD {100 * pd_1y:.2f}% -> 60-day PD {100 * pd_60:.3f}% ({pd_60 / pd_1y:.3f} of it; 60/250 = {60 / 250:.2f})")
     assert quoted == ["0.007", "0.484", "3.825"]
+    assert f"{drc_ima.scale_pd(0.02, 60 / 250) / 0.02:.2f}" == "0.24"  # the PD falls to 0.24 of its value
     q_1y = drc_ima.vasicek_loss_quantile(0.02, rho)
     q_60 = drc_ima.vasicek_loss_quantile(drc_ima.scale_pd(0.02, 60 / 250), rho)
     print(
