@@ -89,7 +89,7 @@ He emphasizes that Mistral's net profit margin is well above Solenne's own opera
 > A is wrong because it adds 100% of Mistral's revenue, which is the control case, not proportionate consolidation ($180 / 2{,}900 = 6.21\%$).
 > C is wrong because it is the equity method margin as reported ($180 / 2{,}400 = 7.50\%$).
 > Even though Mistral's own margin ($60 / 500 = 12.0\%$) exceeds that of Solenne's own business ($150 / 2{,}400 = 6.25\%$), the margin falls, because net income is fixed while revenue rises.
-> 2. **C.** Liabilities $= 1{,}800 + 0.50 \times 1{,}200 = 2{,}400$; equity is unchanged at 1,200 because proportionate consolidation adds equal net amounts of assets and liabilities.
+> 2. **C.** Liabilities $= 1{,}800 + 0.50 \times 1{,}200 = 2{,}400$; equity is unchanged at 1,200 because the 400 investment is replaced by 1,000 of assets and 600 of liabilities.
 > Ratio $= 2{,}400 / 1{,}200 = 2.00$.
 > A is wrong because it is the equity method ratio ($1{,}800 / 1{,}200 = 1.50$).
 > B is wrong because it is the control case, with 100% of Mistral's liabilities and a non-controlling interest of $0.50 \times 800 = 400$ added to equity ($3{,}000 / 1{,}600 = 1.875$).

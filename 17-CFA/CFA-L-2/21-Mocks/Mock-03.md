@@ -1438,6 +1438,7 @@ It prices, produces and borrows in Brazilian reais (BRL) and operates autonomous
 At 31 December 2024 the subsidiary's net assets were BRL60,000 thousand, its translated retained earnings were EUR3,350 thousand and the cumulative translation adjustment (CTA) was a debit balance of EUR1,150 thousand.
 In 2025 it earned net income of BRL9,000 thousand on sales of BRL120,000 thousand, and on 30 September 2025 it declared and paid a dividend of BRL3,000 thousand.
 The BRL weakened against the EUR throughout 2025.
+The subsidiary held a net monetary liability position in BRL throughout the year.
 
 **Exhibit 2: Valtara do Brasil balance sheet, 31 December 2025 (BRL thousands)**
 
@@ -1469,7 +1470,7 @@ Ferreira: "If we had used the temporal method in 2025, the weaker real would hav
 
 ### Questions
 
-1. The total foreign currency transaction result from the two USD positions that Valtara recognizes in its 2025 net income is closest to: (LOS: los-03-03-b)
+1. The total pretax foreign currency transaction result from the two USD positions that Valtara recognizes in its 2025 earnings is closest to: (LOS: los-03-03-b)
    - A. a gain of EUR27,000.
    - B. a gain of EUR49,500.
    - C. a gain of EUR94,500.
@@ -2249,7 +2250,7 @@ If the quote is attractive instead, he wants the trades that would lock in the d
 > A weakening BRL shrinks the EUR value of that net liability, so the temporal method produces a remeasurement gain in net income (V3 p.134, p.157).
 > Inventory at its historical rate 0.1580 and plant at 0.2000 both exceed the 0.1550 closing rate, so temporal total assets are $34{,}000 \times 0.1550 + 26{,}000 \times 0.1580 + 90{,}000 \times 0.2000 = 5{,}270 + 4{,}108 + 18{,}000 = 27{,}378$ against $150{,}000 \times 0.1550 = 23{,}250$ under the current rate method (V3 p.153).
 > Ferreira is therefore wrong on both counts.
-> B is wrong because it carries the current rate method's net asset exposure (a weaker BRL hurts) over to the temporal method, whose exposure is a net monetary liability.
+> B is wrong because it imports the current rate method's net asset exposure into the temporal method and reverses the ordering of translated assets.
 > C is wrong because it assumes historical rates are lower than the closing rate, which holds only when the foreign currency has strengthened.
 >
 > **Distractor design**
@@ -2257,7 +2258,7 @@ If the quote is attractive instead, he wants the trades that would lock in the d
 > - Q1: A nets two positions that arose on different dates into one exposure measured from the earlier rate (period error); C applies the receivable sign to the payable (sign error); the fourth-quarter average rate is a decoy.
 > - Q2: A reports the period adjustment as the cumulative balance (omits the opening CTA); B applies the full-year rate change to ending net assets (wrong formula variant, timing).
 > - Q3: B assumes a mixed ratio is preserved under the current rate method; C translates net income at the closing rate instead of the average rate (spot vs average).
-> - Q4: B imports the current rate method's net asset exposure into the temporal method; C reverses the ordering of historical and closing rates for a weakening currency.
+> - Q4: B imports the current rate method exposure and reverses the asset comparison; C reverses the ordering of historical and closing rates for a weakening currency.
 
 > [!success]- Item set 21 (10-03)
 > 1. **A.** Weekly drag in dollars $= 2.4 \text{ billion} \times 0.00035 = 0.84$ million.

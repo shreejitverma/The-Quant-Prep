@@ -66,7 +66,7 @@ Statement 2: "When you compute 2024 ratios on average balances, you should first
    - A. 11.8%.
    - B. 13.0%.
    - C. 13.8%.
-3. Relative to proportional consolidation, the equity method will cause Castellan's 2025 net profit margin and total asset turnover to, respectively: (LOS: los-03-06-d)
+3. Relative to proportional consolidation, the equity method will cause Castellan's 2025 net profit margin and total asset turnover (revenue divided by ending total assets) to, respectively: (LOS: los-03-06-d)
    - A. increase; decrease.
    - B. remain unchanged; decrease.
    - C. increase; increase.

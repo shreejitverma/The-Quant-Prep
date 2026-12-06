@@ -68,10 +68,11 @@ Exhibit 3: Brenmoor, market risk sensitivities disclosed in the FY2025 notes (â‚
 | 10% appreciation of the Polish zloty against the euro | $-9.0$ |
 
 Solberg's stress scenario for FY2026 assumes a 100 basis point parallel rise in euro interest rates together with a 10% depreciation of the British pound against the euro, with the zloty unchanged.
+She assumes the disclosed sensitivities are symmetric for the shock sizes used and additive across risk factors.
 
 ## Questions
 
-1. Brenmoor's FY2025 aggregate accruals ratio, and its earnings quality relative to Ostley on this measure alone, are closest to: (LOS: los-03-05-e)
+1. Brenmoor's FY2025 aggregate accruals ratio using the reported figures, and its earnings quality relative to Ostley on this measure alone, are closest to: (LOS: los-03-05-e)
    - A. $-7.4\%$; higher earnings quality than Ostley.
    - B. $-7.4\%$; lower earnings quality than Ostley.
    - C. $-3.7\%$; lower earnings quality than Ostley.
@@ -102,7 +103,7 @@ Solberg's stress scenario for FY2026 assumes a 100 basis point parallel rise in 
 > The correction also cuts net income by $(240.0 - 12.0) \times (1 - 0.25) = 171.0$ to 240.0, but net income does not enter either measure.
 > B is wrong because it reduces operating cash flow but leaves the 240.0 in capital expenditures ($910.0 - 1{,}020.0 = -110.0$), counting the same payment twice.
 > C is wrong because it deducts the after-tax amount from operating cash flow ($1{,}150.0 - 240.0 \times 0.75 = 970.0$; $970.0 - 780.0 = 190.0$), although taxes paid are unaffected, so the full pre-tax cash payment moves.
-> 3. **C.** Gross PP&E rose from 38.0% and 39.0% of total assets to 44.0% and 49.0% with no change in strategy and only modest subscriber growth, the balance sheet build-up that must offset an under-reported expense.
+> 3. **C.** Gross PP&E rose from 38.0% and 39.0% of total assets to 44.0% and 49.0% with no change in strategy and only modest subscriber growth, a balance sheet pattern consistent with expense capitalization that warrants investigation.
 > Capitalized operating costs are reported as investing outflows, so operating cash flow above net income and negative accruals give a false sense of security; the investing section and the common-size balance sheet should be checked before OCF is trusted.
 > A is wrong because OCF above net income is not proof of quality when the cash outflows have been classified as investing.
 > B is wrong because premature revenue recognition raises receivables and accruals; strongly negative accruals point the other way, and the problem here is expense capitalization, not revenue.

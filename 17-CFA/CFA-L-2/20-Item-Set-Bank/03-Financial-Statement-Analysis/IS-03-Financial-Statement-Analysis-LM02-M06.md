@@ -81,7 +81,7 @@ Wieczorek rejects both proposals and asks Thibodeau to rebuild the tax rate and 
 
 ## Questions
 
-1. The net effect of the FY2025 award settlements in Exhibit 1 on Brenmark's FY2025 income tax expense is closest to: (LOS: los-03-02-b)
+1. The net excess tax benefit from the FY2025 award settlements in Exhibit 1 that reduces Brenmark's FY2025 income tax expense is closest to: (LOS: los-03-02-b)
    - A. a reduction of USD 5.04 million.
    - B. a reduction of USD 7.88 million.
    - C. a reduction of USD 8.82 million.
@@ -116,7 +116,7 @@ Wieczorek rejects both proposals and asks Thibodeau to rebuild the tax rate and 
 > Combined funded status: opening $= -412.0 + 150.0 = -262.0$; closing $= -538.0 + 164.0 = -374.0$; change $= -112.0$.
 > Total cost $= 107.0 - (-112.0) = 219.0$; OCI $= 219.0 - 131.0 = 88.0$, a loss (net of the 80.0 amortisation reclassified to profit or loss).
 > Benefits paid of 260.0 reduce plan assets and the obligation equally and are irrelevant.
-> B is wrong because it uses only the US plan liability line and drops the UK plan presented in assets: total cost $= 107.0 - (-538.0 + 412.0) = 233.0$, OCI $= 233.0 - 131.0 = 102.0$.
+> B is wrong because it drops the UK plan asset from the funded-status change while still using both plans’ contributions and expenses: total cost $= 107.0 - (-538.0 + 412.0) = 233.0$, OCI $= 233.0 - 131.0 = 102.0$.
 > C is wrong because it treats contributions as the total cost (defined contribution logic): $107.0 - 131.0 = -24.0$, a gain.
 > 4. **B.** Equity value $= 14{,}860 - 2{,}300 + 940 - 538 = 12{,}962$; the US deficit is debt, and the UK surplus is ignored because plan assets cannot be distributed to shareholders.
 > Because share-based compensation is already deducted in FCFF, future grants are captured in enterprise value, so the divisor is current diluted shares: $212.0 + 3.4 = 215.4$ million.

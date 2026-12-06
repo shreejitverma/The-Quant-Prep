@@ -70,11 +70,11 @@ Statement 2: "The supplier finance program raises operating liabilities and ther
    - A. Define the purpose and context of the analysis.
    - B. Collect input data.
    - C. Follow up.
-2. Pinecrest's 2025 balance-sheet-based accruals ratio is closest to: (LOS: los-03-06-e)
+2. Pinecrest's 2025 balance-sheet-based accruals ratio using the reported classifications is closest to: (LOS: los-03-06-e)
    - A. 9.2%.
    - B. 11.5%.
    - C. 12.2%.
-3. Pinecrest's 2025 cash-flow-based accruals ratio is closest to: (LOS: los-03-06-e)
+3. Pinecrest's 2025 cash-flow-based accruals ratio using the reported classifications is closest to: (LOS: los-03-06-e)
    - A. $-2.1\%$.
    - B. 7.8%.
    - C. 9.8%.
@@ -109,7 +109,7 @@ Statement 2: "The supplier finance program raises operating liabilities and ther
 > C is wrong because it uses the investing outflow alone: $1{,}610 / 16{,}350 = 0.0985$.
 > 4. **C.** Under US GAAP interest paid reduces operating cash flow, so both taxes and interest are added back: $(1{,}720 + 410 + 480) / 2{,}390 = 2{,}610 / 2{,}390 = 1.0921$.
 > A is wrong because it compares raw operating cash flow with operating income: $1{,}720 / 2{,}390 = 0.7197$.
-> B is wrong because it adds back taxes only, the treatment for an IFRS filer that classifies interest in financing: $(1{,}720 + 410) / 2{,}390 = 0.8912$.
+> B is wrong because it adds back taxes only, incorrectly treating the reported US GAAP operating cash flow as if it already excluded interest paid: $(1{,}720 + 410) / 2{,}390 = 0.8912$.
 > 5. **B.** The balance-sheet-based ratio rose from 6.7% to 12.2% and the cash-flow-based ratio rose from 3.5% to 7.8%, so both measures show a larger accrual component of earnings.
 > Operating cash flow before interest and taxes to operating income fell from $(1{,}840 + 380 + 450) / 2{,}150 = 1.2419$ to $1.0921$.
 > Operating cash flow before interest and taxes also fell in absolute terms, from 2,670 to 2,610, while net income rose, and USD300 million of year-end payables sat in a program that stretched payment terms from 60 to 150 days, which flatters 2025 operating cash flow.

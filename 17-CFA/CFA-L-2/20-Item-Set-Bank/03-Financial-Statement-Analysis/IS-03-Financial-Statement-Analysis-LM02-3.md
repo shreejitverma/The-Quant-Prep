@@ -42,6 +42,7 @@ The share-based compensation note lists 14.2 million unvested RSUs and 6.8 milli
 Raman's 2026 forecast assumes revenue growth of 30%.
 Because share-based compensation should fall as a share of revenue as Velmora matures, she assumes it will be 15% of revenue in 2026, down from 18% in 2025.
 She assumes that all 2026 share-based compensation relates to RSUs that vest and settle in 2026, with a weighted average grant-date fair value of GBP 31.00 per RSU.
+She assumes the full grant-date fair value of those RSUs is recognised in 2026.
 She also forecasts 1.5 million shares issued from option exercises and 4.0 million shares repurchased in 2026.
 
 Velmora acquired a smaller UK rival in 2021 and with it a closed defined benefit plan.
@@ -77,7 +78,7 @@ On the share count, he says: "Since you already deducted share-based compensatio
    - B. 17.3%.
    - C. 35.3%.
 4. Which statement about Velmora's reported 2025 diluted share count is most accurate? (LOS: los-03-02-b)
-   - A. It equals basic shares because every award is anti-dilutive when a company reports a net loss, so Raman should add the 21.0 million disclosed awards for valuation.
+   - A. It equals basic shares because every award is anti-dilutive when a company reports a net loss, since including incremental shares would reduce the reported loss per share.
    - B. It should include the in-the-money options under the treasury stock method, so the reported figure is understated by an accounting error.
    - C. It equals basic shares because the RSUs and options were granted at prices above the current share price.
 5. The equity value Raman should derive from Exhibit 2 and the pension information is closest to: (LOS: los-03-02-e)

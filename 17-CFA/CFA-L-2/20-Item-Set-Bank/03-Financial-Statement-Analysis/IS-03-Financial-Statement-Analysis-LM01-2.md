@@ -82,7 +82,7 @@ Note 2: "Neither the advisory fees nor the depot closure costs belong in the pur
    - A. 1.27.
    - B. 1.48.
    - C. 1.54.
-4. In the downside case, Carrow's goodwill impairment loss at 31 December 2027 is closest to: (LOS: los-03-01-b)
+4. Using the curriculum's two-step US GAAP test, Carrow's goodwill impairment loss in the downside case at 31 December 2027 is closest to: (LOS: los-03-01-b)
    - A. 60.
    - B. 100.
    - C. 135.
@@ -118,7 +118,7 @@ Note 2: "Neither the advisory fees nor the depot closure costs belong in the pur
 > 4. **A.** Step 1: fair value of the unit $1{,}180$ is below its carrying amount $1{,}300$, so goodwill is impaired.
 > Step 2: implied goodwill $= 1{,}180 - 1{,}080 = 100$; loss $= 160 - 100 = 60$, which is below the cap of 160 of carrying goodwill.
 > B is wrong because it reports implied goodwill itself as the loss.
-> C is wrong because it applies the IFRS one-step test, with recoverable amount $= \max(1{,}150,\ 1{,}180 - 15) = 1{,}165$ and loss $= 1{,}300 - 1{,}165 = 135$, which is not the US GAAP measure.
+> C is wrong because it applies the IFRS one-step test, with recoverable amount $= \max(1{,}150,\ 1{,}180 - 15) = 1{,}165$ and loss $= 1{,}300 - 1{,}165 = 135$, which differs from the two-step measure used in this question.
 > 5. **C.** Acquisition-related costs such as legal and valuation fees are expensed as incurred, and expected restructuring costs are not liabilities at the acquisition date; both rules apply under IFRS and US GAAP.
 > A is wrong because it capitalizes the fees and recognizes a restructuring provision at acquisition, which overstates both goodwill and liabilities.
 > B is wrong because it capitalizes the fees into the purchase price.

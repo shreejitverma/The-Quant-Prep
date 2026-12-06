@@ -758,7 +758,8 @@ Arvenia's cumulative inflation over 2023 to 2025 exceeded 100%, and Northmark's 
 
 At a Birchfield research meeting on 16 February 2026, Okonjo's colleague Ingrid Solheim comments on the two units.
 
-Solheim: "Nordic is a Swedish company that keeps its books in kronor, so it must be translated with the current rate method. Arvenia is autonomous, so its local currency is its functional currency, but because it is hyperinflationary Northmark first restates its statements for inflation and then translates them at the current rate."
+Solheim: "Nordic is a Swedish company that keeps its books in kronor, so it must be translated with the current rate method.
+Arvenia is autonomous, so its local currency is its functional currency, but because it is hyperinflationary Northmark first restates its statements for inflation and then translates them at the current rate."
 
 **Exhibit 1: Northmark Nordic sales and exchange rates**
 
@@ -963,6 +964,7 @@ On 1 January 2026 Kaskade bought three securities for its general account.
 Bond D is a four-year bond with par of 200 and a 3% annual coupon, held to collect contractual cash flows that are solely payments of principal and interest.
 The market yield on Bond D was 5.0% on the purchase date, and Kaskade paid 185.82.
 Bond E is a bond with par of 120 and a 4% annual coupon, bought at par and held in a business model whose objective is achieved both by collecting cash flows and by selling.
+Its contractual cash flows are solely payments of principal and interest.
 Security F is a block of listed shares that Kaskade does not hold for trading and irrevocably elected to measure at fair value through other comprehensive income.
 
 Exhibit 1: General account securities
@@ -993,7 +995,7 @@ Tanabe's colleague, Marc Aebischer, covers Helvetic Re Corp., a US GAAP peer wit
 Helvetic Re's management has concluded that the decline in value is other than temporary.
 
 Tanabe is also comparing Kaskade with a competitor that designates its bonds at fair value through profit or loss to avoid an accounting mismatch with its insurance liabilities.
-To isolate the effect of that choice, she asks how Kaskade's results would have differed had it designated Bond D at fair value through profit or loss on 1 January 2026.
+To isolate the effect of that choice, she asks how Kaskade's results would have differed had it validly designated Bond D at fair value through profit or loss on 1 January 2026 to eliminate an accounting mismatch.
 
 ### Questions
 
@@ -1005,7 +1007,7 @@ To isolate the effect of that choice, she asks how Kaskade's results would have 
    - A. CHF 6.3 million.
    - B. CHF 9.9 million.
    - C. CHF 18.9 million.
-3. The 2027 impairment loss on the Seeblick investment recognized by Kaskade, and the impairment loss Helvetic Re recognizes on the same facts, are closest to: (LOS: los-03-01-b)
+3. The 2027 impairment loss on the Seeblick investment recognized by Kaskade, and the impairment loss Helvetic Re recognizes if the investmentâ€™s decline in value is other than temporary, are closest to: (LOS: los-03-01-b)
    - A. CHF 27 million and CHF 42 million.
    - B. CHF 36 million and CHF 51 million.
    - C. CHF 46 million and CHF 42 million.
@@ -1497,10 +1499,11 @@ Exhibit 3: Brenmoor, market risk sensitivities disclosed in the FY2025 notes (â‚
 | 10% appreciation of the Polish zloty against the euro | $-9.0$ |
 
 Solberg's stress scenario for FY2026 assumes a 100 basis point parallel rise in euro interest rates together with a 10% depreciation of the British pound against the euro, with the zloty unchanged.
+She assumes the disclosed sensitivities are symmetric for the shock sizes used and additive across risk factors.
 
 ### Questions
 
-1. Brenmoor's FY2025 aggregate accruals ratio, and its earnings quality relative to Ostley on this measure alone, are closest to: (LOS: los-03-05-e)
+1. Brenmoor's FY2025 aggregate accruals ratio using the reported figures, and its earnings quality relative to Ostley on this measure alone, are closest to: (LOS: los-03-05-e)
    - A. $-7.4\%$; higher earnings quality than Ostley.
    - B. $-7.4\%$; lower earnings quality than Ostley.
    - C. $-3.7\%$; lower earnings quality than Ostley.
@@ -1956,7 +1959,7 @@ For each, the committee wants to know which Standard, if any, is engaged, and wh
 > [!success]- Item set 14 (03-01)
 > 1. **B.** Bond D is at amortized cost, with interest income at the 5.0% effective rate on the opening carrying amount; the discount accretes by interest income less the coupon of $0.03 \times 200 = 6.0$.
 > 2026: interest income $= 0.05 \times 185.82 = 9.2910$; carrying amount $= 185.82 + 9.2910 - 6.0 = 189.1110$.
-> 2027: interest income $= 0.05 \times 189.1110 = 9.4556$; carrying amount $= 189.1110 + 9.4556 - 6.0 = 192.5665$.
+> 2027: interest income $= 0.05 \times 189.1110 = 9.4556$; carrying amount $= 189.1110 + 9.45555 - 6.0 = 192.56655$.
 > A is wrong because it stops after one period of accretion (189.11).
 > C is wrong because it accretes the discount straight line, $(200 - 185.82) / 4 = 3.545$ per year, giving $185.82 + 2 \times 3.545 = 192.91$, instead of using the effective interest method.
 > 2. **B.** Bond E is an FVOCI debt instrument: interest of 4.8 goes to profit or loss, and on sale the cumulative fair value gain held in OCI is reclassified to profit or loss, so the total gain in profit or loss is sale price less amortized cost (par), $123.60 - 120.00 = 3.60$.
@@ -1971,8 +1974,8 @@ For each, the committee wants to know which Standard, if any, is engaged, and wh
 > C is wrong because it uses the lower of the two IFRS measures as the recoverable amount, $278 - 232 = 46$.
 > 4. **A.** Under FVPL, income is the coupon plus the change in fair value; under amortized cost it is effective interest.
 > 2026: FVPL $= 6.0 + (187.40 - 185.82) = 7.58$ against 9.2910, a difference of $-1.7110$.
-> 2027: FVPL $= 6.0 + (195.10 - 187.40) = 13.70$ against 9.4556, a difference of $+4.2444$.
-> Combined difference $= -1.7110 + 4.2444 = +2.5335$, which equals fair value less amortized cost at the end of 2027, $195.10 - 192.5665 = 2.5335$.
+> 2027: FVPL $= 6.0 + (195.10 - 187.40) = 13.70$ against 9.4556, a difference of $+4.24445$.
+> Combined difference $= -1.7110 + 4.24445 = +2.53345$, which equals fair value less amortized cost at the end of 2027, $195.10 - 192.56655 = 2.53345$.
 > B is wrong because it compares 2027 only and ignores the 2026 shortfall of FVPL income (4.24).
 > C is wrong because it adds the whole fair value change since purchase on top of the reported effective interest, $195.10 - 185.82 = 9.28$, double counting the discount accretion that is already inside the fair value change.
 >
@@ -2186,7 +2189,7 @@ For each, the committee wants to know which Standard, if any, is engaged, and wh
 > The correction also cuts net income by $(240.0 - 12.0) \times (1 - 0.25) = 171.0$ to 240.0, but net income does not enter either measure.
 > B is wrong because it reduces operating cash flow but leaves the 240.0 in capital expenditures ($910.0 - 1{,}020.0 = -110.0$), counting the same payment twice.
 > C is wrong because it deducts the after-tax amount from operating cash flow ($1{,}150.0 - 240.0 \times 0.75 = 970.0$; $970.0 - 780.0 = 190.0$), although taxes paid are unaffected, so the full pre-tax cash payment moves.
-> 3. **C.** Gross PP&E rose from 38.0% and 39.0% of total assets to 44.0% and 49.0% with no change in strategy and only modest subscriber growth, the balance sheet build-up that must offset an under-reported expense.
+> 3. **C.** Gross PP&E rose from 38.0% and 39.0% of total assets to 44.0% and 49.0% with no change in strategy and only modest subscriber growth, a balance sheet pattern consistent with expense capitalization that warrants investigation.
 > Capitalized operating costs are reported as investing outflows, so operating cash flow above net income and negative accruals give a false sense of security; the investing section and the common-size balance sheet should be checked before OCF is trusted.
 > A is wrong because OCF above net income is not proof of quality when the cash outflows have been classified as investing.
 > B is wrong because premature revenue recognition raises receivables and accruals; strongly negative accruals point the other way, and the problem here is expense capitalization, not revenue.

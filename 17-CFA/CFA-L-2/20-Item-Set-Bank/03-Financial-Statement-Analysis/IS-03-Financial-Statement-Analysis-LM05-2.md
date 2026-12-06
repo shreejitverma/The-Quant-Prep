@@ -40,7 +40,9 @@ No receivables were sold in earlier years.
 The revenue recognition note states that 4% of 2025 revenue came from bill-and-hold arrangements under which customers were invoiced but Maplewood retained the goods in its warehouses.
 Maplewood's 2025 gross margin was 26.5% and its effective tax rate was 24%.
 
-A separate disclosure explains that in the fourth quarter of 2025 Maplewood shipped a promotional volume of countertop ovens to three distributors, granting them an unconditional right to return unsold units through April 2026, and recognized the full amount as revenue on shipment.
+A separate disclosure explains that in the fourth quarter of 2025 Maplewood shipped a promotional volume of countertop ovens to three distributors, retaining control of the goods until resale to consumers and allowing the distributors to return unsold units through April 2026.
+Maplewood recognized the full amount as revenue and removed the units from inventory on shipment.
+None of the units had been resold by year end.
 
 Exhibit 2 summarizes the 2025 income statement items below gross profit that Reyes considers relevant.
 
@@ -68,11 +70,11 @@ Ridgefield's earnings consist mostly of cash flow, with accruals equal to about 
 
 ## Questions
 
-1. After adjusting for the receivables sale, Maplewood's 2025 days sales outstanding (DSO) compared with its 2024 DSO is closest to: (LOS: los-03-05-h)
+1. Using year-end receivables and a 365-day year, and adding back the receivables sold in 2025, Maplewood's 2025 days sales outstanding (DSO) compared with its 2024 DSO is closest to: (LOS: los-03-05-h)
    - A. 12.9 days lower.
    - B. 1.8 days higher.
    - C. 16.5 days higher.
-2. The after-tax contribution of bill-and-hold sales, as a percentage of 2025 earnings from continuing operations, is closest to: (LOS: los-03-05-h)
+2. Using Maplewood’s gross margin and tax rate, the estimated after-tax contribution of bill-and-hold sales, as a percentage of 2025 earnings from continuing operations, is closest to: (LOS: los-03-05-h)
    - A. 4.7%.
    - B. 14.9%.
    - C. 19.6%.
@@ -80,7 +82,7 @@ Ridgefield's earnings consist mostly of cash flow, with accruals equal to about 
    - A. overstated net income and overstated inventory.
    - B. overstated net income and understated inventory.
    - C. understated net income and understated receivables.
-4. Maplewood's 2025 recurring (core) pre-tax earnings are closest to: (LOS: los-03-05-e)
+4. After adjusting reported pre-tax earnings only for non-recurring items in Exhibit 2, Maplewood's 2025 recurring (core) pre-tax earnings are closest to: (LOS: los-03-05-e)
    - A. $123.7 million.
    - B. $133.4 million.
    - C. $146.0 million.
@@ -106,7 +108,8 @@ Ridgefield's earnings consist mostly of cash flow, with accruals equal to about 
 > Share of earnings $= 14.3880/96.8 = 14.86\%$.
 > A is wrong because it multiplies by the tax rate instead of one minus the tax rate ($18.9316 \times 0.24 = 4.5436$; $4.5436/96.8 = 4.69\%$).
 > C is wrong because it ignores taxes ($18.9316/96.8 = 19.56\%$).
-> 3. **B.** Recognizing revenue on goods the customer may return overstates revenue, net income, and receivables, and understates inventory, because goods that are still effectively Maplewood's were removed from inventory at shipment.
+> 3. **B.** The distributors had not obtained control or resold any units by year end, so Maplewood should have retained the units in inventory and deferred revenue.
+Recognizing a sale at shipment overstated net income and understated inventory.
 > A is wrong because inventory is understated, not overstated; the cost of the shipped units left inventory when revenue was recognized.
 > C is wrong because it reverses the direction of both effects.
 > 4. **A.** Core pre-tax earnings add back non-recurring expenses and remove non-recurring gains: $127.4 + 18.6 - 22.3 = 123.7$.

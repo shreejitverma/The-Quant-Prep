@@ -66,13 +66,14 @@ The subsidiary's cash was VLD30,000,000 on 1 January 2025 and rose evenly during
 
 At the committee meeting on 3 February 2026, finance director Tomas Weller comments on Veloria.
 
-Weller: "Our US peer carries its hyperinflationary subsidiaries' land at historical cost and historical rates, so its land never shrinks. Under IFRS we restate for Veloria's inflation and then translate, which gives a different figure."
+Weller: "Our US peer carries its hyperinflationary subsidiaries' land at historical cost and historical rates, so its land never shrinks.
+Under IFRS we restate for Veloria's inflation and then translate, which gives a different figure."
 
 Ramaswamy asks Weller to quantify the CHF payable's effect on both years, the Veloria figures that will appear in the consolidated statements, and the reason the group's effective tax rate rose in 2025.
 
 ## Questions
 
-1. The effect of the CHF payable on Brightwater's 2025 net income is closest to: (LOS: los-03-03-b)
+1. The pretax effect of the CHF payable on Brightwater's 2025 earnings is closest to: (LOS: los-03-03-b)
    - A. a gain of GBP96,096.
    - B. a loss of GBP96,096.
    - C. a loss of GBP120,000.
@@ -94,8 +95,8 @@ Ramaswamy asks Weller to quantify the CHF payable's effect on both years, the Ve
    - C. a gain of VLD30.19 million, recognised in other comprehensive income.
 6. Brightwater's 2025 effective tax rate, and the most likely reason for its change from 2024, are: (LOS: los-03-03-h)
    - A. 30.0%, because the UK statutory rate applied to Brightwater increased.
-   - B. 30.0%, because a larger share of profit was earned in jurisdictions taxed above 25%, or rates rose in those jurisdictions.
-   - C. 29.5%, because a larger share of profit was earned in jurisdictions taxed above 25%, or rates rose in those jurisdictions.
+   - B. 30.0%, because the foreign-jurisdiction tax differential rose as a share of pretax profit.
+   - C. 29.5%, because the foreign-jurisdiction tax differential rose as a share of pretax profit.
 
 ## Answer key
 
@@ -111,7 +112,7 @@ Ramaswamy asks Weller to quantify the CHF payable's effect on both years, the Ve
 > B is wrong because it books the whole-life realised gain of $189{,}663.35 - 96{,}096.10 = 93{,}567.25$ in 2026, ignoring that the 2025 loss was already recognised: $(5{,}250{,}000 + 93{,}567.25) / 42{,}000{,}000 = 12.72\%$.
 > 3. **C.** Under IFRS a hyperinflationary subsidiary is restated under IAS 29 and then translated at the closing rate (V3 p.141, p.142, p.143).
 > Restated cost: $36{,}000{,}000 \times 272 / 100 = 97{,}920{,}000$ VLD; translated: $97{,}920{,}000 / 104 = 941{,}538.46$.
-> For reference, the 2024 figure was $36{,}000{,}000 \times 1.60 / 58 = 993{,}103.45$, so 2025 carries a translation loss of $51{,}564.99$ and the cumulative result since purchase is a gain of $41{,}538.46$ against the original $900{,}000$.
+> For reference, the 2024 figure was $36{,}000{,}000 \times 1.60 / 58 = 993{,}103.45$, so the translated carrying amount fell by $51{,}564.99$ in 2025 and is $41{,}538.46$ above the original $900{,}000$.
 > A is wrong because it translates unrestated historical cost at the closing rate, $36{,}000{,}000 / 104 = 346{,}153.85$, the disappearing-plant result neither standard allows.
 > B is wrong because it is the US GAAP temporal answer, $36{,}000{,}000 / 40 = 900{,}000$, which Weller correctly attributes to the peer, not to an IFRS reporter.
 > 4. **A.** Revenue earned evenly is restated from the average index: $520{,}000{,}000 \times 272 / 210 = 673{,}523{,}809.52$ VLD, then translated at the closing rate: $673{,}523{,}809.52 / 104 = 6{,}476{,}190.48$ (V3 p.158, p.194).
@@ -123,10 +124,10 @@ Ramaswamy asks Weller to quantify the CHF payable's effect on both years, the Ve
 > Cash added evenly (asset, loss from the average index): $40 \times (272 - 210) / 210 = 11.8095$.
 > Net gain: $63.0000 - 21.0000 - 11.8095 = 30.1905$ VLD million.
 > A is wrong because it indexes the cash added during the year from the opening index: $63 - 21 - 40 \times 0.70 = 14.00$.
-> C is wrong because IAS 29 puts the purchasing power gain or loss in net income, and restate-then-translate at the closing rate produces no separate translation adjustment for a hyperinflationary subsidiary.
+> C is wrong because IAS 29 puts the purchasing power gain or loss in net income.
 > 6. **B.** Effective rate 2025: $1{,}680 / 5{,}600 = 30.0\%$ against $1{,}320 / 4{,}800 = 27.5\%$ in 2024 (V3 p.169, p.170, p.171).
 > The domestic line is 25% of pretax profit in both years ($1{,}200 / 4{,}800$ and $1{,}400 / 5{,}600$) and non-deductible items are 0.5 points in both years, so the whole change comes from the foreign jurisdiction line: $96 / 4{,}800 = 2.0$ points rising to $252 / 5{,}600 = 4.5$ points.
-> A positive and rising foreign effect means more profit earned where rates exceed 25%, or higher rates there.
+> The reconciliation identifies the net foreign-rate effect, which can reflect changes in the geographic profit mix or in foreign tax rates.
 > A is wrong because the statutory line is unchanged at 25%.
 > C is wrong because it omits the non-deductible expenses: $(1{,}400 + 252) / 5{,}600 = 29.5\%$.
 
