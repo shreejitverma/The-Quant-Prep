@@ -57,9 +57,12 @@ Selected values: $\ln(60) = 4.0943$; $t_{0.025}(56) = 2.003$; $F_{0.05}(2, 54) =
 
 On 20 June 2026, Feld and Solberg discussed the choice of model.
 
-Feld: "Model 3 has the highest R-squared, so it is the most reliable. The vendor also offered a twelve-variable model with an R-squared of 0.7600, which is even better. Whichever model we use, the 95% range for July is simply the forecast plus or minus about two standard errors of estimate."
+Feld: "Model 3 has the highest R-squared, so it is the most reliable.
+The vendor also offered a twelve-variable model with an R-squared of 0.7600, which is even better.
+Whichever model we use, the 95% range for July is simply the forecast plus or minus about two standard errors of estimate."
 
-Solberg: "R-squared cannot tell us when to stop adding variables. I will rank the models on adjusted R-squared and the information criteria, check whether IP and whether PRICE and EMP earn their places, and build the July range from the standard error of the forecast, because our weather and production inputs are themselves forecasts."
+Solberg: "R-squared cannot tell us when to stop adding variables.
+I will rank the models on adjusted R-squared and the information criteria, check whether IP and whether PRICE and EMP earn their places, and build the July range from the standard error of the forecast, because our weather and production inputs are themselves forecasts."
 
 Feld will hedge a volume equal to the lower bound of the 95% prediction interval for July.
 
@@ -114,7 +117,7 @@ Feld will hedge a volume equal to the lower bound of the 95% prediction interval
 >    Full values: $AIC_1 = 609.4446$, $AIC_2 = 608.1253$, $AIC_3 = 610.9019$; $BIC_1 = 615.7276$, $BIC_2 = 616.5026$, $BIC_3 = 623.4679$.
 >    AIC, the prediction criterion, is lowest for Model 2, so the hedge forecast should use Model 2; BIC would pick Model 1 as the best-fitting model.
 >    A is wrong because it applies BIC, the goodness-of-fit criterion, to a prediction task.
->    C is wrong because it uses the common logarithm, $60 \log_{10}(0.2725 / 0.2880) = -1.4416$, giving $-1.4416 + 2 = +0.5584$ and $-1.4416 + 4.0943 = +2.6528$.
+>    C is wrong because it uses the common logarithm, $60 \log_{10}(0.2725 / 0.2880) = -1.4416$, giving $-1.4416 + 2 = +0.5584$ and $-1.4416 + 4.0943 = +2.6527$.
 > 5. **B.** $\hat{Y} = 1{,}850 + 4.20(310) + 1.35(8) + 22.0(-1.5) = 1{,}850 + 1{,}302.0 + 10.8 - 33.0 = 3{,}129.8$ MW.
 >    PRICE and EMP are not in Model 2, so their assumptions are not used.
 >    A is wrong because it uses Model 3, the highest R-squared model: $1{,}905 + 1{,}277.2 + 10.48 - 29.25 - 63.8 + 4.72 = 3{,}104.35$ MW.
