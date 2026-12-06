@@ -106,7 +106,7 @@ Finally, for the hedge report, Vogt must document the 180-day forward premium or
 > 3. **C.** Invert USD/CHF and swap sides: CHF/USD bid $= 1/1.1351 = 0.880980$, offer $= 1/1.1346 = 0.881368$.
 >    Implied CHF/EUR bid $= 1.0852/1.1351 = 0.956039$; implied offer $= 1.0856/1.1346 = 0.956813$.
 >    Dealer B's offer (0.9555) is below the implied interbank bid (0.956039), so buy EUR from Dealer B at 0.9555 and sell EUR interbank at 0.956039.
->    Profit $= (0.956039 - 0.9555) \times 5{,}000{,}000 = 0.000539 \times 5{,}000{,}000 = \text{CHF }2{,}696$ (2,695.58 at full precision).
+>    Profit $= (1.0852/1.1351 - 0.9555) \times 5{,}000{,}000 = \text{CHF }2{,}695.58 \approx \text{CHF }2{,}696$.
 >    A is wrong because it reverses the trade direction: Dealer B's bid (0.9549) does not exceed the implied interbank offer (0.956813), so buying EUR interbank and selling it to Dealer B loses $(0.9549 - 0.956813) \times 5{,}000{,}000 = -\text{CHF }9{,}565$ (Python: $-9{,}564.87$).
 >    B is wrong because it sells EUR interbank at the implied offer 0.956813, the price at which the market sells EUR, not buys it: $(0.956813 - 0.9555) \times 5{,}000{,}000 = 6{,}565$.
 > 4. **B.** USD is the base currency, so $i_B = 4.80\%$ and $i_P = 1.20\%$; midpoint spot $= (0.8805 + 0.8819)/2 = 0.8812$.

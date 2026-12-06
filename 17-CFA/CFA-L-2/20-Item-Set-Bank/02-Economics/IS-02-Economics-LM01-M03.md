@@ -93,7 +93,7 @@ Tolland asks him to present only the forecast that is consistent with her 4 Marc
 > 1. **B.** USD is the base currency of the JPY/USD quote, and selling JPY forward means buying USD forward, so the fund pays the offer on both spot and points (V2 p.16).
 > Yen points are divided by 100: all-in offer $= 147.86 + (-273.6/100) = 147.86 - 2.7360 = 145.1240$.
 > USD locked in $= 1{,}800{,}000{,}000 / 145.1240 = \text{USD }12{,}403{,}186$ (Python: 12,403,186.24).
-> A is wrong because it divides the points by 10,000, the convention for four-decimal quotes: $147.86 - 0.0274 = 147.8326$, giving $1{,}800{,}000{,}000/147.8326 = 12{,}175{,}931$.
+> A is wrong because it divides the points by 10,000, the convention for four-decimal quotes: $147.86 - 0.02736 = 147.83264$, giving $1{,}800{,}000{,}000/147.83264 = 12{,}175{,}931$.
 > C is wrong because it uses the bid side, the rate at which the broker buys USD: $147.82 - 2.7640 = 145.0560$, giving $12{,}409{,}001$, a better rate than any dealer would give the fund.
 > 2. **B.** Selling JPY forward made the fund long USD, the base currency, so it closes the position by selling USD three months forward (the remaining term) at the bid on spot and 3-month points: $147.82 + (-145.6/100) = 147.82 - 1.4560 = 146.3640$ (V2 p.18).
 > The JPY legs cancel at settlement, so the net cash flow is in USD: receive $4{,}000{,}000{,}000/149.35 = \text{USD }26{,}782{,}725.14$ under the original contract and pay $4{,}000{,}000{,}000/146.3640 = \text{USD }27{,}329{,}124.65$ under the offset.

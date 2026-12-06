@@ -71,7 +71,8 @@ At a committee meeting on 3 March 2026, Halvorsen comments on Nordhavn's outlook
 She states: "Nordhavn's gas reserves are a guarantee of long-run growth, because a country that owns its own energy supply cannot be held back by resource constraints."
 
 Her colleague Tomas Reyes responds in a memo dated 5 March 2026.
-He writes: "The gas boom is more likely a drag on growth. Resource exports have pushed the currency up and hollowed out manufacturing, the sector in which Nordhavn historically captured most of its productivity gains."
+He writes: "The gas boom is more likely a drag on growth.
+Resource exports have pushed the currency up and hollowed out manufacturing, the sector in which Nordhavn historically captured most of its productivity gains."
 
 ## Questions
 

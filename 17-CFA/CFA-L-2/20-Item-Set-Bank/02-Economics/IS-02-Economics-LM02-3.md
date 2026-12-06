@@ -55,7 +55,8 @@ Kestrel's plant would serve both markets.
 
 The Brightwater draft, dated 9 February 2026, contains two further statements.
 
-Statement 1: "Pelagia imports all of its crude oil and most of its metals. Its limited natural resources will cap long-run growth, and the plant's volume forecasts beyond 2035 should be discounted accordingly."
+Statement 1: "Pelagia imports all of its crude oil and most of its metals.
+Its limited natural resources will cap long-run growth, and the plant's volume forecasts beyond 2035 should be discounted accordingly."
 
 Statement 2: "The free trade agreement will benefit Pelagia, but Kestrel should model its effects through the standard neoclassical framework rather than assume a permanent change in the growth rate."
 

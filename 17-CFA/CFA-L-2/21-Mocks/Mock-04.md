@@ -854,7 +854,8 @@ Marenta's government has announced a national childcare subsidy and a flexible-h
 Its labor ministry projects that female participation will rise from 58% to 66% over the next six years and then stabilize.
 
 At a committee meeting on 2 February 2026, Okafor's colleague Ruth Delacroix presents her view of the two countries.
-She states: "Marenta's childcare program will permanently raise its potential GDP growth rate by the amount the labor force grows during the program. And Lusavia's 2.0% population growth will, by itself, raise the growth rate of Lusavia's GDP per capita."
+She states: "Marenta's childcare program will permanently raise its potential GDP growth rate by the amount the labor force grows during the program.
+And Lusavia's 2.0% population growth will, by itself, raise the growth rate of Lusavia's GDP per capita."
 
 Okafor also reviews how potential growth feeds into bond pricing.
 The inflation-linked bonds pay a real coupon, so their prices move inversely with real yields.
@@ -1964,14 +1965,14 @@ Her draft offers three candidate reasons, and Thibodeau asks her to keep only th
 > Hours worked: $[(1.019)(1.013)]^{1/2} - 1 = 1.5996\%$.
 > Labor productivity: $[(1.036)(1.028)]^{1/2} - 1 = 3.1992\%$.
 > Potential growth $= 1.5996\% + 3.1992\% = 4.7988\% \approx 4.80\%$.
-> A is wrong because it adds TFP growth in place of labor productivity growth: $1.5996\% + [(1.014)(1.012)]^{1/2} - 1 = 1.5996\% + 1.3000\% = 2.8995\%$; TFP excludes the capital deepening that labor productivity growth contains.
+> A is wrong because it adds TFP growth in place of labor productivity growth: $1.59956\% + [(1.014)(1.012)]^{1/2} - 1 = 1.59956\% + 1.29995\% = 2.8995\%$; TFP excludes the capital deepening that labor productivity growth contains.
 > C is wrong because it uses population growth as the labor input: $[(1.023)(1.020)]^{1/2} - 1 = 2.1499\%$, and $2.1499\% + 3.1992\% = 5.3491\%$; labor input is hours worked, not population.
 > 2. **B.** The required investment rate $\theta/(1-\alpha) + \delta + n$ is unchanged by the reform, so the steady-state output-to-capital ratio $\Psi = (1/s)[\theta/(1-\alpha) + \delta + n]$ scales with $1/s$: $(Y/K)_{new}/(Y/K)_{old} = 0.20/0.25 = 0.8000$.
 > With $\alpha = 1 - 0.64 = 0.36$: $k_{new}/k_{old} = 0.8000^{1/(0.36-1)} = 1.25^{1.5625} = 1.4172$.
 > $y_{new}/y_{old} = 1.4172^{0.36} = 1.25^{0.5625} = 1.1337$, so output per worker is 13.37% higher; its steady-state growth rate is unchanged at $\theta/(1-\alpha)$.
 > A is wrong because it applies $\alpha$ directly to the saving ratio, $1.25^{0.36} = 1.0836$, skipping the step from the output-to-capital ratio to the capital-to-labor ratio.
 > C is wrong because it reports the rise in capital per worker (41.72%) rather than output per worker, forgetting that diminishing returns scale output by $k^{\alpha}$.
-> 3. **A.** Marenta's potential growth is $[(1.004)(1.002)]^{1/2} - 1 + [(1.017)(1.015)]^{1/2} - 1 = 0.3000\% + 1.6000\% = 1.8999\%$, far below Lusavia's 4.7988%.
+> 3. **A.** Marenta's potential growth is $[(1.004)(1.002)]^{1/2} - 1 + [(1.017)(1.015)]^{1/2} - 1 = 0.29995\% + 1.59995\% = 1.8999\%$, far below Lusavia's 4.7988%.
 > Faster potential growth means consumers expect rapidly rising real incomes, so a higher real interest rate is needed to induce the saving that funds the faster capital accumulation.
 > B is wrong because it mixes up two channels: better credit quality lowers the credit spread, but the real interest rate that clears saving and investment rises with potential growth.
 > C is wrong because the curriculum links domestic potential growth directly to the level of real interest rates; nothing in the vignette makes the rate purely global.
