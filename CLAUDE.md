@@ -5,7 +5,7 @@ Everything committed here is public.
 
 ## Layout
 
-- `00-Start-Here/` guides; `01-` to `15-`, `17-Regulatory-Capital-Basel-and-FRTB/` and `18-Pricing-and-Risk-Systems/` the syllabus.
+- `00-Start-Here/` guides; `01-` to `15-`, `17-Regulatory-Capital-Basel-and-FRTB/`, `18-Pricing-and-Risk-Systems/` and `19-FRTB-Mastery/` the syllabus.
 - `16-Trading-and-Investing/` holds the Markets Mastery OS curriculum, which `qp` loads, tracks and checks (README `index: false`; also run `python3 16-Trading-and-Investing/scripts/verify_markets.py`), next to a free-form investing library that `qp` skips (`is_markets_library` in `tools/qp/vault.py`).
 - `17-CFA/` is a library (`curriculum: false`): `qp` loads only its README.
 - `17-CFA/` is the CFA Level II platform: notes are governed by `17-CFA/scripts/cfa_l2/NOTE_SPEC.md`, `ITEMSET_SPEC.md` and `MOCK_SPEC.md`, progress lives in `17-CFA/CFA-L-2/00-Strategy/Build-Checklist.md`, and `verify_notes.py` and `verify_practice.py` there must pass before shipping anything under `17-CFA/CFA-L-2/`. They read the gitignored curriculum extracts, so run them from the main checkout, or from a worktree with `CFA_BUILD` and `CFA_PRIVATE` set to the main checkout's `build/cfa_l2` and `17-CFA/Private`; CI cannot run them.

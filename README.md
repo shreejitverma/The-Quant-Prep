@@ -80,6 +80,7 @@ Tracks: T = trader, R = researcher, D = developer, Q = risk and strats.
 | [Trading and Investing Library](16-Trading-and-Investing/README.md) | 69 | 69 | 223.5 | 2277 | TRDQ |
 | [Regulatory Capital, Basel, and FRTB](17-Regulatory-Capital-Basel-and-FRTB/README.md) | 21 | 21 | 99 | 360 | TDQ |
 | [Pricing and Risk Systems](18-Pricing-and-Risk-Systems/README.md) | 18 | 18 | 73 | 308 | DQ |
+| [FRTB Mastery](19-FRTB-Mastery/README.md) | 29 | 29 | 182 | 559 | TDQ |
 
 <!-- qp:catalog:end -->
 
@@ -100,6 +101,7 @@ Tracks: T = trader, R = researcher, D = developer, Q = risk and strats.
 | 13 | [Interview Playbook](13-Interview-Playbook/README.md) | Formats, mental math, brainteasers, estimation, trading games, coding, take-homes, behavioural, offers, senior expectations. |
 | 17 | [Regulatory Capital, Basel, and FRTB](17-Regulatory-Capital-Basel-and-FRTB/README.md) | Capital and RWA, credit SA and IRB, SA-CCR, CVA capital, FRTB standardised and internal models, operational risk, liquidity, IRRBB, stress testing, BCBS 239. |
 | 18 | [Pricing and Risk Systems](18-Pricing-and-Risk-Systems/README.md) | Front-to-back architecture, trade and market data, curve and pricing services, risk engines, P&L, FRTB and XVA engines, EOD batch, governance. |
+| 19 | [FRTB Mastery](19-FRTB-Mastery/README.md) | The Basel market risk standard from the MAR text to a tested capital engine: SA sensitivities-based method, DRC, RRAO, SSA, IMA expected shortfall, NMRF, IMA DRC, PLA, backtesting, aggregation, CVA interaction, implementation, reporting, validation. |
 | 16 | [Trading and Investing](16-Trading-and-Investing/README.md) | The [Markets Mastery OS](16-Trading-and-Investing/MARKETS_HUB.md): a practice-first trading and investing curriculum with persona plans, stage gates and the interactive lab. |
 | 14 | [Firms](14-Firms/README.md) | One guide per firm: roles, process, what they test, a focused plan. |
 | 15 | [Resources](15-Resources/README.md) | Books, papers, datasets and tools. |
@@ -139,6 +141,7 @@ The sections below have `code/` folders whose scripts back their notes; section 
 | [16 Trading and investing](16-Trading-and-Investing/code/) | Checks for the market history case files (1929 to the 2022 LDI crisis), the curriculum notes, the trading-styles notes and the valuation, statement-forensics and blind-company-memo drills. |
 | [17 Regulatory capital](17-Regulatory-Capital-Basel-and-FRTB/code/) | Basel capital framework, credit SA and IRB, SA-CCR, CVA capital, FRTB sensitivities-based method, DRC and RRAO, FRTB IMA, liquidity and IRRBB, stress testing. |
 | [18 Pricing and risk systems](18-Pricing-and-Risk-Systems/code/) | One script per systems note: sizing models, queueing, curve service, AAD, risk and P&L engines, FRTB and XVA engines, EOD batch, storage and compute. |
+| [19 FRTB mastery](19-FRTB-Mastery/code/) | The `frtb_engine` package (SA, IMA, CVA and rules modules, with unit tests) and one script per note that drives it through the worked examples. |
 | [Trading Lab](tools/qp/lab/) | Eleven interactive engines (`./qp lab list`): order book and execution, market-maker quoting, options desk, futures and carry, risk parity, Kelly sizing, event studies, chart replay, overfitting trap, interview games, journal analytics. |
 
 Run every example the way CI does with `python tools/run_examples.py` (needs numpy, pandas and matplotlib; `--list` shows them), or one at a time with `python <file>.py`.
@@ -148,7 +151,7 @@ Build a C++ example with `g++ -std=c++20 -O2 -pthread <file>.cpp`; [CONTRIBUTING
 
 ```text
 00-Start-Here/          onboarding: tracks, roadmap, platform guide, verification standard, note conventions
-01-..13-, 17-, 18-      the syllabus: Markdown notes, with code/ beside the notes that use it
+01-..13-, 17-..19-      the syllabus: Markdown notes, with code/ beside the notes that use it
 14-Firms/, 15-Resources/  firm guides and the reference library
 16-Trading-and-Investing/ the Markets Mastery OS curriculum and a free-form investing library
 17-CFA/                 the CFA Level II platform (separate pipeline, not part of the qp syllabus)
