@@ -234,7 +234,7 @@ def maturity_examples() -> None:
     for t, w in ((1 / 12, F(1, 4)), (0.25, F(1, 4)), (0.5, F(1, 2)), (0.75, F(3, 4)), (1.0, F(1)), (7.0, F(1))):
         assert close(drc.maturity_weight(t), w)
     print("  weights: 1 month -> 0.25 (floor), 6 months -> 0.5, 9 months -> 0.75, 1 year or more -> 1")
-    # FAQ1 to MAR22.15: a 1-month index future short EUR 10m against cash equity long EUR 10m: both at 3 months -> 0.
+    # FAQ1 to MAR22.16: a 1-month index future short EUR 10m against cash equity long EUR 10m: both at 3 months -> 0.
     hedged = [
         DrcPosition("D", "eq", "IDX", CORP, "A", "EQUITY", 10 * M, 0.0, 0.25),
         DrcPosition("D", "fut", "IDX", CORP, "A", "EQUITY", -10 * M, 0.0, 1 / 12),

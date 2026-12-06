@@ -207,7 +207,7 @@ NMRF capital is therefore 0.52 times the modellable ES capital and 34.2% of non-
 The PRA's CP9/26 states that "BCBS QIS data show that the NMRF framework drives a material portion of IMA capital requirements" and that "significantly more factors are identified as NMRF than would be expected" from its existing risks-not-in-VaR framework.
 
 A hypothetical inventory shows the mechanics.
-The script draws 600 risk factors whose expected observation days a year are lognormal with a median of 36, gives 291 of them a liquidity horizon above 20 days, and simulates one year of independent daily observations.
+The script draws 600 risk factors whose expected observation days a year are lognormal with a population median of 40 (sample median 36), gives 291 of them a liquidity horizon above 20 days, and simulates one year of independent daily observations.
 Under the Basel count, 256 factors (42.7%) are NMRFs.
 With a count of 16 for the 291 long-horizon factors, 255 (42.5%) are.
 The lower count rescues one factor out of 600, because randomly timed observations fail on the 90-day condition first.

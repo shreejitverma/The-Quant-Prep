@@ -227,7 +227,9 @@ class LiquidityHorizonTests(unittest.TestCase):
     def test_maturity_cap_faq4(self) -> None:
         # MAR33.12 FAQ4: interest rate volatility (60 days) on an instrument maturing in 30 days gets 40 days.
         self.assertEqual(es.liquidity_horizon("interest rate: volatility", maturity_days=30), 40)
-        self.assertEqual(es.liquidity_horizon("interest rate: volatility", maturity_days=20), 40)
+        self.assertEqual(es.liquidity_horizon("interest rate: volatility", maturity_days=20), 20)
+        self.assertEqual(es.liquidity_horizon("interest rate: volatility", maturity_days=40), 40)
+        self.assertEqual(es.liquidity_horizon("interest rate: volatility", maturity_days=21), 40)
         self.assertEqual(es.liquidity_horizon("interest rate: volatility", maturity_days=60), 60)
         self.assertEqual(es.liquidity_horizon("interest rate: volatility", maturity_days=400), 60)
         self.assertEqual(es.liquidity_horizon("credit spread: other types", maturity_days=5), 10)

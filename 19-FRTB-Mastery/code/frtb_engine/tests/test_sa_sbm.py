@@ -586,6 +586,9 @@ class Curvature(unittest.TestCase):
         self.assertEqual(sbm.curvature_risk_weight(RiskClass.COMMODITY, "7"), 0.20)  # FAQ1 to MAR21.99: gold moves by 20%
         self.assertEqual(sbm.curvature_risk_weight(RiskClass.CSR_NS, "11"), 0.12)
         self.assertEqual(sbm.curvature_risk_weight(RiskClass.FX, "PLN"), 0.15)
+        # The 1.5% AA covered-bond option is not the highest delta weight of bucket 8 (MAR21.53: 2.5%).
+        covered = SbmConfig(covered_bonds_aa=frozenset({"PF"}))
+        self.assertEqual(sbm.curvature_risk_weight(RiskClass.CSR_NS, "8", covered), 0.025)
 
 
 # ---------------------------------------------------------------------------
@@ -751,6 +754,13 @@ class Validation(unittest.TestCase):
         self.check("option maturity", RiskClass.EQUITY, V, "8", "X", "2", "", 1.0)
         self.check("currency pair", RiskClass.FX, V, "EUR", "EUR", "1", "", 1.0)
         self.check("missing qualifier", RiskClass.EQUITY, D, "8", " ", "", "SPOT", 1.0)
+        # MAR21.8(5)(b): no curvature for inflation or cross-currency basis; one GIRR curvature factor per currency.
+        self.check("no curvature risk", RiskClass.GIRR, C, "USD", "USD", "", "INFLATION", up=1e6)
+        self.check("no curvature risk", RiskClass.GIRR, C, "USD", "USD", "", "XCCY", up=1e6)
+        self.check("label1 must be empty", RiskClass.GIRR, C, "USD", "USD", "5", "", up=1e6)
+        # MAR21.12: equity repo rates carry delta risk only.
+        self.check("no vega or curvature", RiskClass.EQUITY, C, "8", "X", "", "REPO", up=1e6)
+        self.check("no vega or curvature", RiskClass.EQUITY, V, "8", "X", "1", "REPO", 1.0)
 
     def test_sensitivity_record_invariants(self) -> None:
         with self.assertRaisesRegex(ValueError, "amount must be 0"):

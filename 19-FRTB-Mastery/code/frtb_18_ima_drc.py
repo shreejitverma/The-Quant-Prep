@@ -197,11 +197,11 @@ def section_4_book() -> None:
     assert (f"{100 * min(RATING_PD.values()):.2f}", f"{100 * max(RATING_PD.values()):.0f}") == ("0.02", "15")
     print(
         f"   60 obligors, PDs from {100 * min(RATING_PD.values()):.2f}% to {100 * max(RATING_PD.values()):.0f}%; "
-        f"{len(longs)} long names with JTD {gross_long:,.1f}; {len(shorts)} short names with JTD {gross_short:,.1f}; "
+        f"{len(longs)} long names with JTD {gross_long:,.2f}; {len(shorts)} short names with JTD {gross_short:,.2f}; "
         f"net {gross_long - gross_short:,.1f}"
     )
     assert (len(longs), len(shorts)) == (45, 15)
-    assert (f"{gross_long:,.1f}", f"{gross_short:,.1f}", f"{gross_long - gross_short:,.1f}") == ("975.8", "329.2", "646.5")
+    assert (f"{gross_long:,.2f}", f"{gross_short:,.2f}", f"{gross_long - gross_short:,.1f}") == ("975.75", "329.25", "646.5")
     floored = sum(1 for o in book if o.floored_pd > o.pd)
     print(f"   names whose PD is raised by the 0.03% floor: {floored}")
     assert floored == sum(1 for o in book if o.pd < 0.0003) and floored == 9

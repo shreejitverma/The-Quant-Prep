@@ -225,6 +225,11 @@ def factor_key(s: Sensitivity, config: SbmConfig = DEFAULT_CONFIG) -> FactorKey:
             opt = _grid_tenor(s.label1, P.VEGA_OPTION_MATURITIES, "option maturity")
             und = _grid_tenor(s.label2, P.GIRR_VEGA_UNDERLYING_MATURITIES, "underlying residual maturity")
             return (q, tenor_label(opt), tenor_label(und))
+        if s.label1.strip() or girr_kind(s.label2) != "RATE":
+            raise SensitivityError(
+                "GIRR curvature is one risk factor per currency: label1 must be empty, and inflation and cross-currency"
+                " basis have no curvature risk (MAR21.8(5)(b))"
+            )
         return (q, "", "")
     if rc is RiskClass.FX:
         if m is RiskMeasure.VEGA:
@@ -245,6 +250,8 @@ def factor_key(s: Sensitivity, config: SbmConfig = DEFAULT_CONFIG) -> FactorKey:
         return (fx_currency(q, config), "", "")
     # bucketed classes: CSR (three kinds), equity, commodity
     number = _bucket_number(s, _BUCKET_TABLES[rc])
+    if rc is RiskClass.EQUITY and m is not RiskMeasure.DELTA and s.label2.strip().upper() == "REPO":
+        raise SensitivityError("equity repo rates have no vega or curvature risk (MAR21.12)")
     if m is RiskMeasure.CURVATURE:
         return (q, "", "")
     if m is RiskMeasure.VEGA:
@@ -308,7 +315,7 @@ def delta_risk_weight(risk_class: RiskClass, bucket: str, key: FactorKey, config
     return P.COMMODITY_RW[b]
 
 
-def curvature_risk_weight(risk_class: RiskClass, bucket: str, qualifier: str = "", config: SbmConfig = DEFAULT_CONFIG) -> float:
+def curvature_risk_weight(risk_class: RiskClass, bucket: str, config: SbmConfig = DEFAULT_CONFIG) -> float:
     """Size of the curvature shock (MAR21.98, MAR21.99).
 
     FX and equity: a relative shift equal to the delta risk weight. GIRR, CSR and commodity: a parallel shift of
@@ -321,7 +328,7 @@ def curvature_risk_weight(risk_class: RiskClass, bucket: str, qualifier: str = "
         return rw / P.SQRT2 if girr_sqrt2_applies(bucket, config) else rw
     if risk_class is RiskClass.EQUITY:
         return P.EQUITY_RW_SPOT[int(bucket)]
-    return delta_risk_weight(risk_class, bucket, (qualifier, "", ""), config)
+    return delta_risk_weight(risk_class, bucket, ("", "", ""), config)
 
 
 # ---------------------------------------------------------------------------
@@ -520,7 +527,7 @@ def _require_finite(value: float, what: str) -> float:
     return value
 
 
-def _psi(a: float, b: float) -> float:
+def psi(a: float, b: float) -> float:
     """MAR21.5(3)(b), (4)(b): 0 if both arguments are negative, 1 otherwise."""
     return 0.0 if a < 0.0 and b < 0.0 else 1.0
 
@@ -546,7 +553,7 @@ def _curvature_side(cvr: np.ndarray, rho: np.ndarray) -> float:
     for i in range(n):
         for j in range(n):
             if i != j:
-                total += rho[i, j] * cvr[i] * cvr[j] * _psi(cvr[i], cvr[j])
+                total += rho[i, j] * cvr[i] * cvr[j] * psi(cvr[i], cvr[j])
     return math.sqrt(max(_require_finite(total, "curvature K_b^2"), 0.0))
 
 
@@ -576,7 +583,7 @@ def _across_buckets(risk_class: RiskClass, measure: RiskMeasure, buckets: list[B
     gamma = gamma_matrix(risk_class, measure, [b.bucket for b in core], scenario)
     alternative = floored = False
     if measure is RiskMeasure.CURVATURE:
-        cross = sum(gamma[i, j] * sb[i] * sb[j] * _psi(sb[i], sb[j]) for i in range(len(core)) for j in range(len(core)) if i != j)
+        cross = sum(gamma[i, j] * sb[i] * sb[j] * psi(sb[i], sb[j]) for i in range(len(core)) for j in range(len(core)) if i != j)
         arg = _require_finite(float((kb**2).sum() + cross), "across-bucket argument")  # MAR21.5(4), floored at zero by the formula
     else:
         arg = _require_finite(float((kb**2).sum() + sb @ gamma @ sb), "across-bucket argument")  # MAR21.4(5)

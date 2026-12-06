@@ -319,7 +319,7 @@ def full_sa(mv: dict[str, float]) -> dict[str, float]:
 
 
 def check_interview_examples() -> None:
-    # MAR40.60 footnote 23: balance the currency book with a reporting-currency residual.
+    # MAR40.61 Table 9 example, recomputed by the residual route of footnote 23 to MAR40.60.
     currencies = {"JPY": 50, "EUR": 100, "GBP": 150, "CAD": -20, "USD": -180}
     residual = -sum(currencies.values())
     fx = ssa.fx_capital(currencies, gold=-35)

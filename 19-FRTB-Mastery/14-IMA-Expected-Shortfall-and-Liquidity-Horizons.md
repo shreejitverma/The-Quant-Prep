@@ -127,7 +127,8 @@ The specified FX pairs are the 23 listed in the footnote to the table (19 agains
 The rules around the table decide many borderline cases.
 
 - The table is a floor: "on a desk-by-desk basis, n can be increased", but only to 20, 40, 60 or 120 days, with a documented rationale and supervisory approval (MAR33.12).
-- Horizons are "capped at the maturity of the related instrument"; FAQ4 makes the cap precise: use the shortest regulatory length strictly longer than the maturity when that maturity is below the assigned horizon, so interest rate volatility (60 days) on an instrument maturing in 30 days gets 40 days.
+- Horizons are "capped at the maturity of the related instrument"; FAQ4 makes the cap precise: use the next longer regulatory length compared with the maturity when that maturity is below the assigned horizon, so interest rate volatility (60 days) on an instrument maturing in 30 days gets 40 days.
+  The engine reads this as the shortest regulatory length at or above the maturity: a 40-day instrument gets 40 days, since the cap is the maturity itself and the rounding only applies between lengths, as FAQ5 rounds an index average up to a length equal to or longer than it.
 - Equity repo and dividend factors: 20 days for large cap, 60 days for all others (FAQ1).
 - Mono-currency and cross-currency basis: 10 days for specified currencies and 20 for unspecified, as for the rates themselves (FAQ2).
 - Inflation: consistent with the interest rate horizon of the currency (FAQ3).
@@ -358,6 +359,7 @@ This is one reason the capital formula averages over 60 days and applies a multi
 > 40 days.
 > MAR33.12 caps the horizon at the instrument's maturity, and FAQ4 says to use the next longer regulatory length compared with the maturity.
 > The lengths are 10, 20, 40, 60, 120, and the first one at or above 30 is 40.
+> A maturity that equals a length, such as 40 days, is read as that length: the cap is the maturity itself.
 
 > [!question]- frtb-lh-index-rule | An equity index is 80% large cap and 20% small cap by weight. What is its liquidity horizon?
 > 20 days.

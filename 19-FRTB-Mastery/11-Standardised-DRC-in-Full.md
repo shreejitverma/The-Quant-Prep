@@ -101,7 +101,7 @@ $$
 
 - Exposures under one year and their hedges are scaled by the fraction of the one-year capital horizon (MAR22.15); the scaling applies to gross JTD (footnote 1 to MAR22.15).
 - The weight is floored at three months (MAR22.18).
-- Cash equity is assigned either three months or more than one year, at the bank's choice, and nothing in between (MAR22.16 and its FAQ).
+- Cash equity is assigned either three months or more than one year, at the bank's choice, and nothing in between (MAR22.16 and FAQ1 to MAR22.16, which bis.org repeats as FAQ1 to MAR22.15).
 - For derivatives, the maturity of the contract counts, not of the underlying (MAR22.17).
 - If contractual terms let both legs unwind at the first maturity with no default exposure beyond it, the net JTD is zero (FAQ1 to MAR22.18).
 
@@ -282,7 +282,7 @@ Consequences for practice:
 - Applying the LGD to a securitisation or a CTP position: their JTD is the market value (MAR22.27, MAR22.37).
 - Netting a senior short against a junior long: only a short of the same or lower seniority offsets (MAR22.19(1)).
 - Scaling net JTD instead of gross JTD for maturity (footnote 1 to MAR22.15).
-- Putting cash equity at a maturity between three months and one year to fit a hedge: not permitted (FAQ to MAR22.16).
+- Putting cash equity at a maturity between three months and one year to fit a hedge: not permitted (FAQ1 to MAR22.16).
 - Weighting the HBR: it is computed on unweighted net positions (MAR22.23).
 - Flooring CTP buckets at zero or using a bucket-level HBR in the CTP (MAR22.44).
 - Treating a convertible bond as a vanilla bond (FAQ2 to MAR22.14).
@@ -328,7 +328,7 @@ Consequences for practice:
 > [!question]- frtb-drc-cash-equity-maturity | A desk hedges cash equity with a one-month index future. Which maturity should it give the stock, and why does it matter?
 > Three months.
 > MAR22.16 allows only three months or more than one year for cash equity; the future is floored at three months (MAR22.18).
-> With both at three months, $\frac14 \times 10 - \frac14 \times 10 = 0$ (FAQ to MAR22.15); with the stock at more than one year, a net long of 7.5 out of 10 remains.
+> With both at three months, $\frac14 \times 10 - \frac14 \times 10 = 0$ (FAQ1 to MAR22.16); with the stock at more than one year, a net long of 7.5 out of 10 remains.
 
 > [!question]- frtb-drc-seniority-offset | ACME has a senior bond JTD of 14.2, a subordinated bond 4.4, equity 4 and bought senior CDS of -18.45. What are its net positions?
 > Net long 8.4 and net short 4.25.

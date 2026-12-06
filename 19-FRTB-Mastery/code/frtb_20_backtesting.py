@@ -391,7 +391,6 @@ def section_5_nmrf() -> None:
     assert excess == 0.5 and excess < 0.8
     # The note's second case: loss 3.0, VaR 2.0; capital of 3.4 qualifies, 2.5 exceeds only the excess of 1.0.
     assert bt.nmrf_exception_can_be_disregarded(3.0, 3.4) and not bt.nmrf_exception_can_be_disregarded(3.0, 2.5)
-    assert 3.0 - 2.0 == 1.0 and 3.0 > 2.5 > 3.0 - 2.0
     # A desk on 13 exceptions with one qualifying NMRF day drops to 12 and stays in the model.
     var_series = np.full(250, 2.0)
     pnl = np.zeros(250)

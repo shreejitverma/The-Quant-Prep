@@ -254,18 +254,22 @@ The name correlation is 35% and $\gamma$ between the two buckets is 50%, the rat
 For $x = 1$: $K_b^2 = 5 \times (1 + 4 \times 0.35) = 12$ in each bucket, $S = \pm 5$, and the first-pass argument is $12 + 12 - 2 \times 0.5 \times 25 = -1$.
 Clipping gives $S = \pm\sqrt{12}$ and capital $\sqrt{24 - 12} = 3.4641$.
 
-| HY weight $x$ | First-pass argument | Capital | Specification |
-| ---: | ---: | ---: | :--- |
-| 1.00 | -1.000 | 3.4641 | Alternative |
-| 0.80 | -0.320 | 3.1749 | Alternative |
-| 0.76 | -0.069 | 3.1323 | Alternative |
-| 0.74 | 0.071 | 0.2668 | Standard |
-| 0.70 | 0.380 | 0.6164 | Standard |
-| 0.50 | 2.500 | 1.5811 | Standard |
+The high scenario raises the name correlation to 43.75% and $\gamma$ to 62.5%, and the low scenario lowers them to 26.25% and 37.5% (MAR21.6).
+The requirement is the largest of the three (MAR21.7).
 
-The argument $12 + 12x^2 - 25x$ changes sign at $x = 0.75$.
-Just below it the standard formula gives a capital close to zero; just above it the alternative gives 3.1225.
-Moving the hedge ratio from 0.74 to 0.76 multiplies capital by more than ten, so adding hedge raises capital there.
+| HY weight $x$ | Medium first-pass argument | Medium | Medium specification | High | Low | Requirement |
+| ---: | ---: | ---: | :--- | ---: | ---: | ---: |
+| 1.00 | -1.000 | 3.4641 | Alternative | 3.2113 | 1.3229 | 3.4641 |
+| 0.80 | -0.320 | 3.1749 | Alternative | 2.9665 | 1.3454 | 3.1749 |
+| 0.76 | -0.069 | 3.1323 | Alternative | 2.9376 | 1.3858 | 3.1323 |
+| 0.74 | 0.071 | 0.2668 | Standard | 2.9259 | 1.4099 | 2.9259 |
+| 0.70 | 0.380 | 0.6164 | Standard | 2.9080 | 1.4654 | 2.9080 |
+| 0.50 | 2.500 | 1.5811 | Standard | 1.2500 | 1.8540 | 1.8540 |
+
+The medium argument $12 + 12x^2 - 25x$ changes sign at $x = 0.75$.
+Just below it the standard formula gives a medium capital close to zero; just above it the alternative gives 3.1225.
+The high scenario is on the alternative branch on both sides (its first pass at 0.74 is $13.75 + 7.5295 - 23.125 = -1.8455$), so it binds just below the cliff and the requirement steps from 2.9315 to 3.1225 there.
+Moving the hedge ratio from 0.74 to 0.76 raises the medium figure more than tenfold and the requirement by 7.05%, so adding hedge raises capital there.
 Any optimiser or limit that works on this number needs to know where the cliff is.
 
 ### Example 3: single names hedged with indices
@@ -407,8 +411,9 @@ The simple sum is not always cheaper: it is a statement that the two basis curve
 
 > [!question]- frtb-agg-cliff | Why is delta capital discontinuous in the positions?
 > The alternative specification switches on only when the first-pass argument is negative.
-> Just on the positive side the capital is near zero; just on the negative side the clipped formula gives a large number.
-> In the example capital jumps from about 0 to 3.1225 as the HY weight crosses 0.75, and falls from 3.1323 to 0.2668 when the hedge is cut from 0.76 to 0.74.
+> Just on the positive side a scenario's capital is near zero; just on the negative side the clipped formula gives a large number.
+> In the example the medium figure jumps from about 0 to 3.1225 as the HY weight crosses 0.75.
+> The requirement, the largest of the three scenarios, steps only from 2.9315 to 3.1225, because the high scenario is already on the alternative branch and binds below the cliff.
 
 > [!question]- frtb-agg-not-psd | Which prescribed matrices are not positive semidefinite?
 > The GIRR tenor correlations (smallest eigenvalue -0.1650), the vega option-maturity correlations (-0.0182) and their GIRR product (-0.0876), the CSR non-securitisation $\gamma$ matrix (-0.2203 medium, -0.5254 high) and the equity $\gamma$ matrix in the high scenario (-0.2309).

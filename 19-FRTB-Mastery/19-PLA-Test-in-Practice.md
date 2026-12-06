@@ -250,7 +250,7 @@ The ranks are (5, 1, 3, 4, 2) and (5, 2, 4, 3, 1), so the rank differences are (
 $$r_S = 1 - \frac{6 \times 4}{5 \times 24} = 0.8.$$
 
 For the KS metric each cumulative function moves in steps of $1/5$.
-At $x = -5$ the HPL function is 0.2 and the RTPL function is 0.2 (only -6 is at or below); the largest gap over all ten pooled values is 0.2.
+At $x = -6$ the HPL function is 0 (no HPL value is at or below -6) and the RTPL function is 0.2, a gap of 0.2; it is the largest over all ten pooled values.
 On 250 days the same construction gives steps of 0.004.
 The script asserts both numbers.
 

@@ -144,10 +144,6 @@ def _delta_vega_gradient(result: MeasureResult, out: dict[GradientKey, Gradient]
             out[(rc, measure, b.bucket, key)] = (float(g) * f.risk_weight, 0.0, 0.0)
 
 
-def _psi(a: float, b: float) -> float:
-    return 0.0 if a < 0.0 and b < 0.0 else 1.0
-
-
 def _curvature_gradient(result: MeasureResult, out: dict[GradientKey, Gradient]) -> None:
     rc, scenario = result.risk_class, result.scenario
     additive = [b for b in result.buckets if rc is RiskClass.CSR_SEC_NONCTP and sbm.is_other_bucket(rc, b.bucket)]
@@ -164,7 +160,7 @@ def _curvature_gradient(result: MeasureResult, out: dict[GradientKey, Gradient])
         elif b.kb > 0.0:
             rho = sbm.correlation_matrix(rc, RiskMeasure.CURVATURE, b.bucket, keys, scenario)
             d_kb = np.array(
-                [max(x[k], 0.0) + sum(rho[k, j] * x[j] * _psi(x[k], x[j]) for j in range(n) if j != k) for k in range(n)]
+                [max(x[k], 0.0) + sum(rho[k, j] * x[j] * sbm.psi(x[k], x[j]) for j in range(n) if j != k) for k in range(n)]
             ) / b.kb  # fmt: skip
         else:
             d_kb = np.zeros(n)
@@ -172,7 +168,7 @@ def _curvature_gradient(result: MeasureResult, out: dict[GradientKey, Gradient])
             d_capital = d_kb
         elif core_capital > 0.0:
             i = core.index(b)
-            cross = sum(gamma[i, j] * c.sb * _psi(b.sb, c.sb) for j, c in enumerate(core) if j != i)
+            cross = sum(gamma[i, j] * c.sb * sbm.psi(b.sb, c.sb) for j, c in enumerate(core) if j != i)
             d_capital = (b.kb * d_kb + cross) / core_capital
         else:
             d_capital = np.zeros(n)

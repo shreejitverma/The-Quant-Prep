@@ -47,7 +47,7 @@ The bucket is the currency (MAR21.41), so every curve, inflation and basis facto
 
 | Tenor | 0.25y | 0.5y | 1y | 2y | 3y | 5y | 10y | 15y | 20y | 30y | Inflation, cross-currency basis |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Risk weight (Table 1, MAR21.43) | 1.7% | 1.7% | 1.6% | 1.3% | 1.2% | 1.1% | 1.1% | 1.1% | 1.1% | 1.1% | 1.6% |
+| Risk weight (Table 1, MAR21.42; MAR21.43 for inflation and basis) | 1.7% | 1.7% | 1.6% | 1.3% | 1.2% | 1.1% | 1.1% | 1.1% | 1.1% | 1.1% | 1.6% |
 | Divided by $\sqrt 2$ | 1.2021% | 1.2021% | 1.1314% | 0.9192% | 0.8485% | 0.7778% | 0.7778% | 0.7778% | 0.7778% | 0.7778% | 1.1314% |
 
 A GIRR risk weight is an absolute rate move: 1.1% is a 110 basis point shock to the 10-year rate, applied to $s_k = \text{PV01}/0.0001$.

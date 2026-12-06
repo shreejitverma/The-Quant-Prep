@@ -50,7 +50,7 @@ class GrossJtd(unittest.TestCase):
         self.assertEqual(drc.maturity_weight(7.0), 1.0)  # no scaling at one year or more (MAR22.15)
 
     def test_faq_example_equity_future_hedge_nets_to_zero(self) -> None:
-        # FAQ1 to MAR22.15: a 1-month index future short 10m against cash equity long 10m held at a 3-month maturity:
+        # FAQ1 to MAR22.16: a 1-month index future short 10m against cash equity long 10m held at a 3-month maturity:
         # 1/4 x 10 - 1/4 x 10 = 0.
         book = [pos("IDX", "A", "EQUITY", 10e6, maturity=0.25), pos("IDX", "A", "EQUITY", -10e6, maturity=1 / 12)]
         self.assertEqual(drc.net_jtd_non_securitisation(book), [])
@@ -227,6 +227,31 @@ class Securitisation(unittest.TestCase):
         total = drc.drc_capital(ns, sec, ctp)
         self.assertAlmostEqual(total.capital, 0.03 * 15e6 + 0.5e6 + 0.5e6, places=6)
         self.assertEqual(drc.drc_capital().capital, 0.0)
+
+
+class InputValidation(unittest.TestCase):
+    def test_non_finite_inputs_raise_instead_of_dropping_out(self) -> None:
+        # A NaN maturity on the short hedge would fail both sign tests and leave the long unhedged.
+        nan, inf = float("nan"), float("inf")
+        for kw in ({"pnl": nan}, {"maturity": nan}, {"maturity": inf}):
+            with self.assertRaisesRegex(ValueError, "finite"):
+                pos("A", "A", "SENIOR", -1e8, **kw)
+        with self.assertRaisesRegex(ValueError, "finite"):
+            pos("A", "A", "SENIOR", nan, direction="LONG")
+        for bad in (nan, -0.1, 1.5):
+            with self.assertRaisesRegex(ValueError, "lgd override"):
+                pos("A", "A", "SENIOR", 1e8, lgd=bad)
+            with self.assertRaisesRegex(ValueError, "risk_weight override"):
+                pos("A", "A", "SENIOR", 1e8, risk_weight=bad)
+        for kw in ({"market_value": nan}, {"maturity_years": nan}):
+            args = {"market_value": 1e6, "maturity_years": 1.0} | kw
+            with self.assertRaisesRegex(ValueError, "finite"):
+                SecDrcPosition("D", "t", "1", "k", args["market_value"], 0.1, args["maturity_years"])
+
+    def test_boundary_overrides_accepted(self) -> None:
+        # MAR22.12(4) LGD of 100% and the MAR22.7 sovereign zero weight sit on the edges of [0, 1].
+        self.assertEqual(drc.gross_jtd(pos("A", "A", "SENIOR", 1e6, lgd=1.0)), 1e6)
+        self.assertEqual(pos("A", "A", "SENIOR", 1e6, risk_weight=0.0).risk_weight, 0.0)
 
 
 if __name__ == "__main__":

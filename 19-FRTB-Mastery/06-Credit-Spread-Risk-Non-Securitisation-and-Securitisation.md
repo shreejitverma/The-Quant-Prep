@@ -12,7 +12,7 @@ sources: [Basel Framework MAR21 Standardised approach sensitivities-based method
 
 ## TL;DR
 
-- CSR is three risk classes with three bucket grids: non-securitisation (18 buckets by credit quality and sector, MAR21.51), securitisation outside the correlation trading portfolio (25 tranche buckets by seniority, rating and asset class, MAR21.62) and the CTP (the 16 non-securitisation sectors without the index buckets, MAR21.58).
+- CSR is three risk classes with three bucket grids: non-securitisation (18 buckets by credit quality and sector, MAR21.51), securitisation outside the correlation trading portfolio (25 tranche buckets by seniority, rating and asset class, MAR21.62) and the CTP (the 16 non-securitisation buckets without the index buckets 17 and 18, MAR21.58).
 - Within a bucket $\rho = \rho^{\text{name}} \times \rho^{\text{tenor}} \times \rho^{\text{basis}}$: 35%, 65% and 99.9% for non-securitisations (80% name for the index buckets), 35%, 65% and 99% for the CTP, and 40% (tranche), 80% and 99.9% for non-CTP securitisations (MAR21.54, MAR21.55, MAR21.60, MAR21.68).
 - Across non-securitisation buckets $\gamma = \gamma^{\text{rating}} \times \gamma^{\text{sector}}$, with 50% for IG against HY and Table 5 for sectors (MAR21.57); non-CTP buckets do not correlate at all ($\gamma = 0$, MAR21.70).
 - The "other sector" buckets (16, and 25 for non-CTP) add absolute weighted sensitivities, and bucket 25 is added outside the square root (MAR21.56, MAR21.69, MAR21.71).

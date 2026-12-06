@@ -448,3 +448,10 @@ SSA_VERTICAL_DISALLOWANCE = 0.10  # MAR40.27
 SSA_HORIZONTAL_WITHIN_ZONE = {1: 0.40, 2: 0.30, 3: 0.30}
 SSA_HORIZONTAL_ADJACENT_ZONES = 0.40
 SSA_HORIZONTAL_ZONES_1_AND_3 = 1.00
+# MAR40.6 Table 1: the residual-maturity schedule (6 months or less; over 6 to 24 months; over 24 months) used by the
+# A+ to BBB- government band and the qualifying category, and the flat charges of the other bands.
+SSA_SPECIFIC_BY_MATURITY = ((0.5, 0.0025), (2.0, 0.0100), (math.inf, 0.0160))
+SSA_SPECIFIC_GOVERNMENT = {"AAA_TO_AA-": 0.0, "BB+_TO_B-": 0.08, "BELOW_B-": 0.12, "UNRATED": 0.08}
+SSA_SPECIFIC_OTHER = {"BB+_TO_BB-": 0.08, "BELOW_BB-": 0.12, "UNRATED": 0.08}
+SSA_EQUITY_INDEX_ADDON = 0.02  # MAR40.47: net position in a diversified index contract
+SSA_VEGA_SHIFT = 0.25  # MAR40.80(6): proportional shift in volatility of +/- 25%

@@ -89,7 +89,7 @@ A duration method with a 5% vertical disallowance is available with supervisory 
 ### Equity, FX and commodities
 
 - Equity (MAR40.41 to MAR40.52): per national market, 8% of the gross position (specific) plus 8% of the net position (general); 2% on the net position in a diversified index contract (MAR40.47); 4% on index arbitrage carved out under MAR40.49 and MAR40.50.
-- FX (MAR40.53 to MAR40.62): the shorthand method takes 8% of the sum of two amounts: the larger of the summed net longs and summed net shorts, and the absolute net gold position; the Table 9 example is $8\% \times (300 + 35) = 26.8$.
+- FX (MAR40.53 to MAR40.62): the shorthand method takes 8% of the sum of two amounts: the larger of the summed net longs and summed net shorts, and the absolute net gold position; the MAR40.61 Table 9 example is $8\% \times (300 + 35) = 26.8$.
   Gold is FX, not commodity (MAR40.53 footnote 19).
   A national authority may exempt a bank with insignificant FX business that takes no FX positions for its own account, provided gross FX business is at most 100% and the net open position is at most 2% of eligible capital (MAR40.62).
 - Commodities (MAR40.63 to MAR40.73): the simplified approach charges 15% of the net and 3% of the gross position per commodity; the maturity ladder charges 1.5% on matched positions per band, 0.6% per band a net position is carried forward and 15% on the residual.
@@ -246,7 +246,7 @@ A rates-heavy book would come out the other way, so neither approach is uniforml
 > $3.04$.
 > Per market: US $8\% \times 20 + 8\% \times 12 = 2.56$; Japan $8\% \times 3 + 8\% \times 3 = 0.48$ (MAR40.42, MAR40.43); markets do not net.
 
-> [!question]- frtb-ssa-fx-shorthand | Compute the MAR40.61 example FX charge.
+> [!question]- frtb-ssa-fx-shorthand | Compute the MAR40.61 Table 9 example FX charge.
 > $26.8$.
 > Net longs JPY 50, EUR 100, GBP 150 sum to 300; net shorts CAD 20 and USD 180 sum to 200; gold is 35 short.
 > $8\% \times (\max(300, 200) + 35) = 8\% \times 335 = 26.8$.

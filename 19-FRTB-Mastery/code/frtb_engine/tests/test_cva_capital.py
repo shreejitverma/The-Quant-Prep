@@ -71,6 +71,14 @@ class BaCva(unittest.TestCase):
         self.assertAlmostEqual(r.k_hedged, expected, places=6)
         self.assertGreater(r.k_hedged, 0.0)
 
+    def test_hedges_must_be_bought_protection_with_positive_maturity(self) -> None:
+        # Sold protection would raise SCVA_c - SNH_c and add HMA instead of hedging (MAR50.17, MAR50.18).
+        for notional, maturity in ((-1e6, 3.0), (float("nan"), 3.0), (1e6, 0.0), (1e6, float("nan"))):
+            with self.assertRaises(ValueError):
+                ba.SingleNameHedge("A", "DIRECT", "TECHNOLOGY", "IG", notional, maturity)
+            with self.assertRaises(ValueError):
+                ba.IndexHedge(notional, maturity, 0.05)
+
     def test_index_risk_weight(self) -> None:
         self.assertAlmostEqual(ba.index_risk_weight([("FINANCIALS", "IG")] * 3), 0.7 * 0.05, places=12)
         self.assertAlmostEqual(ba.index_risk_weight([("FINANCIALS", "IG"), ("TECHNOLOGY", "HY_NR")]), 0.7 * (0.05 + 0.055) / 2, places=12)

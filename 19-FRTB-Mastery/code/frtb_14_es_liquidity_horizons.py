@@ -238,6 +238,7 @@ def section_3_desk() -> tuple[FactorPnL, np.ndarray]:
         f"{es.liquidity_horizon('interest rate: volatility', maturity_days=30)} days"
     )
     assert es.liquidity_horizon("interest rate: volatility", maturity_days=30) == 40
+    assert es.liquidity_horizon("interest rate: volatility", maturity_days=40) == 40 == min(es.LIQUIDITY_HORIZONS[2:])
     avg = Fraction(8, 10) * 10 + Fraction(2, 10) * 20
     print(
         f"   FAQ5: index 80% large cap (10) and 20% small cap (20): average {float(avg)} days -> "
@@ -418,10 +419,14 @@ def section_5_model_types(fp: FactorPnL, daily: np.ndarray) -> None:
 
 def section_6_industry() -> None:
     print("6. EBA 2025 market risk benchmarking exercise, IMA part (EBA/REP/2026/11, June 2026)")
-    banks, hs_banks, mc_banks = 43, 29, 9
-    print(f"   {banks} banks in the exercise; VaR dispersion sample of {hs_banks} historical simulation and {mc_banks} Monte Carlo banks")
-    print(f"   {hs_banks} / {banks} = {100 * hs_banks / banks:.0f}%, in line with the 67% share the report gives for historical simulation")
-    assert round(100 * Fraction(hs_banks, banks)) == 67
+    banks, hs_banks, mc_banks, parametric_banks, hs_share_quoted = 43, 29, 9, 2, 67
+    sample = hs_banks + mc_banks + parametric_banks
+    print(f"   {banks} banks in the exercise; the report gives historical simulation a {hs_share_quoted}% share (quoted, not derived)")
+    print(
+        f"   VaR dispersion sample: {hs_banks} historical simulation, {mc_banks} Monte Carlo and {parametric_banks} parametric"
+        f" = {sample} banks, a different base from the {banks}"
+    )
+    assert sample == 40 and sample < banks and hs_banks > mc_banks + parametric_banks
 
 
 def main() -> None:

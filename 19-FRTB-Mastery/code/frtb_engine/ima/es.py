@@ -117,7 +117,7 @@ def broad_risk_class(category: str) -> BroadRiskClass:
 
 def next_liquidity_horizon(days: float) -> int:
     """Shortest regulatory horizon (10, 20, 40, 60, 120) that is at least `days`; 120 beyond that."""
-    if days <= 0.0:
+    if not days > 0.0:
         raise ValueError("days must be positive")
     for lh in LIQUIDITY_HORIZONS:
         if days <= lh:
@@ -133,6 +133,8 @@ def liquidity_horizon(category: str, maturity_days: float | None = None, desk_ho
     The horizon is capped at the maturity of the instrument (MAR33.12(3)); FAQ4 makes the cap precise:
     if the instrument matures before the horizon, use the next longer regulatory length compared
     with the maturity, so interest rate volatility (60 days) on a 30-day instrument gets 40 days.
+    A maturity equal to a regulatory length is read as that length: the cap is the maturity itself, and
+    "next longer" only rounds a maturity that falls between lengths up to one (as FAQ5 does for indices).
     """
     if category not in LH_BY_CATEGORY:
         raise KeyError(f"unknown risk factor category: {category!r}")
@@ -143,10 +145,8 @@ def liquidity_horizon(category: str, maturity_days: float | None = None, desk_ho
         if desk_horizon < lh:
             raise ValueError(f"the Table 2 horizon of {lh} days is a floor; {desk_horizon} is shorter")
         lh = desk_horizon
-    if maturity_days is not None and maturity_days < lh:
-        if maturity_days <= 0.0:
-            raise ValueError("maturity days must be positive")
-        return next(horizon for horizon in LIQUIDITY_HORIZONS if maturity_days < horizon)
+    if maturity_days is not None:
+        return min(lh, next_liquidity_horizon(maturity_days))
     return lh
 
 

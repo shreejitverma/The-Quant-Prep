@@ -18,6 +18,7 @@ What is an input rather than a calculation
 
 from __future__ import annotations
 
+import math
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -61,6 +62,12 @@ class DrcPosition:
             raise ValueError(f"unknown seniority {self.seniority!r} (MAR22.12)")
         if self.direction not in ("", "LONG", "SHORT"):
             raise ValueError(f"direction must be LONG, SHORT or empty, got {self.direction!r}")
+        if not all(math.isfinite(v) for v in (self.notional, self.pnl, self.maturity_years)):
+            raise ValueError(f"trade {self.trade_id!r}: notional, P&L and maturity must be finite")
+        for name in ("lgd", "risk_weight"):
+            value = getattr(self, name)
+            if value is not None and not 0.0 <= value <= 1.0:
+                raise ValueError(f"trade {self.trade_id!r}: {name} override must be a fraction in [0, 1]")
         if self.notional == 0.0 and not self.direction:
             raise ValueError(f"trade {self.trade_id!r}: a zero notional needs an explicit direction")
         if self.direction and self.notional * (1.0 if self.direction == "LONG" else -1.0) < 0.0:
@@ -96,6 +103,8 @@ class SecDrcPosition:
     def __post_init__(self) -> None:
         if not 0.0 <= self.risk_weight <= 1.0:
             raise ValueError(f"trade {self.trade_id!r}: risk weight must be a fraction of JTD in [0, 1]")
+        if not (math.isfinite(self.market_value) and math.isfinite(self.maturity_years)):
+            raise ValueError(f"trade {self.trade_id!r}: market value and maturity must be finite")
         if self.maturity_years <= 0.0:
             raise ValueError(f"trade {self.trade_id!r}: maturity must be positive")
 

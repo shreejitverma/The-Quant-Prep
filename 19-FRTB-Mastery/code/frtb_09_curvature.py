@@ -287,7 +287,7 @@ def fx_scalar() -> dict[str, float]:
     notional, t, vol = 10_000_000.0, 1.0, 0.10
     e, j = 1.08, 1.0 / 150.0  # USD per EUR, USD per JPY
     r_usd, r_eur, r_jpy = 0.04, 0.025, 0.005
-    rw = curvature_risk_weight(RiskClass.FX, "EUR", "EUR", CONFIG)
+    rw = curvature_risk_weight(RiskClass.FX, "EUR", CONFIG)
     assert close(rw, 0.15 / math.sqrt(2.0), rel=1e-12)  # specified pairs with the MAR21.88 election
     assert close(rw, delta_risk_weight(RiskClass.FX, "JPY", ("JPY", "", ""), CONFIG), rel=1e-12)
     strike_eurusd, strike_eurjpy = e, e / j  # both at-the-money spot
@@ -512,7 +512,7 @@ def girr_swaption() -> dict[str, float]:
     print("\n7. GIRR curvature: short 5y into 5y swaption straddle, USD 100m, flat curve (hypothetical)")
     notional, expiry, vol = 100_000_000.0, 5.0, 0.30
     pay_times = (6.0, 7.0, 8.0, 9.0, 10.0)
-    rw = curvature_risk_weight(RiskClass.GIRR, "USD", "USD", CONFIG)
+    rw = curvature_risk_weight(RiskClass.GIRR, "USD", CONFIG)
     assert close(rw, 0.017 / math.sqrt(2.0), rel=1e-12)  # 1.7% of the 0.25y tenor, with the MAR21.44 election (a reading)
 
     def forward_and_annuity(r: float) -> tuple[float, float]:

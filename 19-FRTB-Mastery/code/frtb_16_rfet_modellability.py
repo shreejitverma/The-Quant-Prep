@@ -303,7 +303,8 @@ def section_6_inventory() -> None:
     print("6. Hypothetical inventory of 600 risk factors (seeded)")
     rng = np.random.default_rng(1606)
     n_factors = 600
-    rates = np.exp(rng.normal(math.log(40.0), 1.0, n_factors))  # expected observation days a year, lognormal
+    population_median = 40.0
+    rates = np.exp(rng.normal(math.log(population_median), 1.0, n_factors))  # expected observation days a year, lognormal
     long_horizon = rng.random(n_factors) < 0.5  # liquidity horizon above 20 days
     fails_basel = fails_variant = 0
     for rate, is_long in zip(rates, long_horizon, strict=True):
@@ -315,7 +316,10 @@ def section_6_inventory() -> None:
         assert basel.modellable == (rule_24 or rule_100)
         fails_basel += not basel.modellable
         fails_variant += not variant.modellable
-    print(f"   median expected observation days {np.median(rates):.0f}; {int(long_horizon.sum())} factors have a horizon above 20 days")
+    print(
+        f"   expected observation days: population median {population_median:.0f}, sample median {np.median(rates):.0f};"
+        f" {int(long_horizon.sum())} factors have a horizon above 20 days"
+    )
     print(f"   NMRFs under the Basel count of 24: {fails_basel} ({100 * fails_basel / n_factors:.1f}%)")
     print(f"   NMRFs with 16 for horizons above 20 days: {fails_variant} ({100 * fails_variant / n_factors:.1f}%)")
     assert fails_variant <= fails_basel

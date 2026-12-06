@@ -93,11 +93,10 @@ def reclassification() -> dict[str, float]:
 
     # Run-off of the surcharge as the bond's value falls and it then matures.
     values = [49e6, 45e6, 30e6, 0.0]
-    basel = B.surcharge_schedule(surcharge, values, "basel")
     uk = B.surcharge_schedule(surcharge, values, "uk")
     us = B.surcharge_schedule(surcharge, values, "us_2026")
     hand_prop = [surcharge * v / values[0] for v in values]
-    assert all(close(a, b) for a, b in zip(us, hand_prop, strict=True)) and us == basel
+    assert all(close(a, b) for a, b in zip(us, hand_prop, strict=True))
     assert uk == [surcharge, surcharge, surcharge, 0.0]
     assert money(us[1]) == "9,338,790" and money(us[2]) == "6,225,860"
     print(f"  value path {[money(v) for v in values]}")

@@ -40,6 +40,9 @@ class Rrao(unittest.TestCase):
             RraoPosition("D", "a", OTHER, -1.0)
         with self.assertRaisesRegex(ValueError, "kind"):
             RraoPosition("D", "a", "GAP", 1.0)
+        for bad in (float("nan"), float("inf")):
+            with self.assertRaisesRegex(ValueError, "finite"):
+                RraoPosition("D", "a", OTHER, bad)
 
 
 class Simplified(unittest.TestCase):
@@ -68,6 +71,15 @@ class Simplified(unittest.TestCase):
         self.assertAlmostEqual(r.net_position, 10.0, places=9)
         self.assertEqual((r.horizontal_within_zones, r.horizontal_between_zones), (0.0, 0.0))
         self.assertAlmostEqual(r.capital, 19.0, places=9)
+
+    def test_maturity_must_be_finite_and_non_negative(self) -> None:
+        # A negative maturity would otherwise land in the 0% band (MAR40.26 Table 4 starts at zero).
+        for bad in (-2.0, float("nan"), float("inf")):
+            with self.assertRaisesRegex(ValueError, "residual maturity"):
+                ssa.interest_rate_general_risk([(bad, 1e9)])
+            with self.assertRaisesRegex(ValueError, "residual maturity"):
+                ssa.specific_risk_weight("QUALIFYING", residual_maturity_years=bad)
+        self.assertEqual(ssa.interest_rate_general_risk([(0.0, 1e9)]).capital, 0.0)
 
     def test_maturity_ladder_zones_by_hand(self) -> None:
         # Weighted positions by band, hand-built: zone 1: +7 (6-12m at 0.70%); zone 2: -12.5 (1-2y at 1.25%) and +17.5 (2-3y at 1.75%);

@@ -163,39 +163,61 @@ def alternative() -> dict[str, float]:
     print("\n3. Five long IG consumer names (bucket 5) against five short HY consumer names (bucket 13): rho 35%, gamma 50%")
     n, rho, gamma = 5, 0.35, 0.50
 
-    def capital(x: float) -> tuple[float, float, bool]:
+    def capital(x: float, s: Scenario) -> tuple[float, float, bool]:
         """Weighted sensitivity +1 per IG name and -x per HY name. Returns (first-pass argument, capital, alternative used)."""
-        kb2_ig = n * (1.0 + (n - 1) * rho)
+        r, g = ADJUST[s](rho), ADJUST[s](gamma)
+        kb2_ig = n * (1.0 + (n - 1) * r)
         kb2_hy = kb2_ig * x * x
         s_ig, s_hy = float(n), -n * x
-        first = kb2_ig + kb2_hy + 2.0 * gamma * s_ig * s_hy
+        first = kb2_ig + kb2_hy + 2.0 * g * s_ig * s_hy
         if first >= 0.0:
             return first, math.sqrt(first), False
         s_ig = max(min(s_ig, math.sqrt(kb2_ig)), -math.sqrt(kb2_ig))
         s_hy = max(min(s_hy, math.sqrt(kb2_hy)), -math.sqrt(kb2_hy))
-        return first, math.sqrt(kb2_ig + kb2_hy + 2.0 * gamma * s_ig * s_hy), True
+        return first, math.sqrt(kb2_ig + kb2_hy + 2.0 * g * s_ig * s_hy), True
+
+    def requirement(x: float) -> float:
+        return max(capital(x, s)[1] for s in SCENARIOS)
 
     def engine(x: float):
         book = [sens("CR", f"IG{i}", RiskClass.CSR_NS, D, "5", f"IG{i}", "5", "CDS", 1.0 / P.CSR_NS_RW[5]) for i in range(n)]
         book += [sens("CR", f"HY{i}", RiskClass.CSR_NS, D, "13", f"HY{i}", "5", "CDS", -x / P.CSR_NS_RW[13]) for i in range(n)]
-        return sbm_capital(book, CONFIG).scenario(Scenario.MEDIUM).get(RiskClass.CSR_NS, D)
+        return sbm_capital(book, CONFIG)
 
     out: dict[str, float] = {}
     for x in (1.0, 0.9, 0.8, 0.76, 0.74, 0.7, 0.5):
-        first, cap, alt = capital(x)
-        m = engine(x)
-        assert close(m.capital, cap, rel=1e-10) and m.alternative_sb == alt and not m.floored
-        out[f"first_{x:g}"], out[f"cap_{x:g}"] = first, cap
-        print(f"   HY weight {x:4.2f}: first-pass argument {first:7.3f}  capital {cap:6.4f}  {'alternative S_b' if alt else 'standard'}")
-    # The first pass changes sign where 12 + 12 x^2 - 25 x = 0, at x = 3/4 (and 4/3).
+        result = engine(x)
+        for s in SCENARIOS:
+            first, cap, alt = capital(x, s)
+            m = result.scenario(s).get(RiskClass.CSR_NS, D)
+            assert close(m.capital, cap, rel=1e-10) and m.alternative_sb == alt and not m.floored
+            out[f"first_{s.value}_{x:g}"], out[f"cap_{s.value}_{x:g}"] = first, cap
+        out[f"req_{x:g}"] = requirement(x)
+        assert close(result.capital, out[f"req_{x:g}"], rel=1e-10)
+        print(
+            f"   HY weight {x:4.2f}: medium first pass {out[f'first_medium_{x:g}']:7.3f}"
+            + "".join(f"  {s.value} {out[f'cap_{s.value}_{x:g}']:6.4f}" for s in SCENARIOS)
+            + f"  requirement {out[f'req_{x:g}']:6.4f}"
+        )
+    # The medium first pass changes sign where 12 + 12 x^2 - 25 x = 0, at x = 3/4 (and 4/3).
     roots = sorted(np.roots([12.0, -25.0, 12.0]).real)
     assert close(roots[0], 0.75, rel=1e-12) and close(roots[1], 4.0 / 3.0, rel=1e-12)
-    below, above = capital(0.75 - 1e-9)[1], capital(0.75 + 1e-9)[1]
+    below, above = capital(0.75 - 1e-9, Scenario.MEDIUM)[1], capital(0.75 + 1e-9, Scenario.MEDIUM)[1]
     out["cliff_below"], out["cliff_above"] = below, above
     assert below < 1e-3 and close(above, math.sqrt(12.0 + 6.75 - 9.0), rel=1e-6)
+    # Around x = 3/4 the high scenario is on the alternative branch on both sides, so it binds just below the cliff.
+    req_below, req_above = requirement(0.75 - 1e-9), requirement(0.75 + 1e-9)
+    out["req_cliff_below"], out["req_cliff_above"] = req_below, req_above
+    assert close(req_above, above, rel=1e-12) and close(req_below, capital(0.75 - 1e-9, Scenario.HIGH)[1], rel=1e-12)
+    out["req_step_074_076"] = out["req_0.76"] / out["req_0.74"] - 1.0
+    kb2_high = Fraction(5) * (1 + 4 * Fraction(35, 100) * Fraction(5, 4))
+    terms_high = (kb2_high, kb2_high * Fraction(74, 100) ** 2, 2 * Fraction(5, 8) * 5 * 5 * Fraction(74, 100))
+    out["kb2_ig_high"], out["kb2_hy_high_0.74"], out["cross_high_0.74"] = (float(t) for t in terms_high)
+    assert close(terms_high[0] + terms_high[1] - terms_high[2], out["first_high_0.74"], rel=1e-12)
     out["k_ig"] = math.sqrt(12.0)
     print(f"   K_b of the IG bucket {out['k_ig']:.4f}; S_b before clipping 5")
-    print(f"   at HY weight 0.75 the capital jumps from {below:.4f} to {above:.4f}")
+    print(f"   at HY weight 0.75 the medium capital jumps from {below:.4f} to {above:.4f}")
+    print(f"   the requirement moves from {req_below:.4f} to {req_above:.4f}; from 0.74 to 0.76 it rises {out['req_step_074_076']:.2%}")
     return out
 
 
@@ -802,9 +824,17 @@ QUOTED: dict[str, dict[str, float]] = {
             "hedged_high": 3_517_812, "hedged_low": 3_824_265, "COMMODITY_medium": 2_817_091, "COMMODITY_high": 2_939_388,
             "COMMODITY_low": 2_689_238, "total_medium": 6_491_325, "total_high": 6_457_200, "total_low": 6_513_502,
             "portfolio": 6_513_502, "per_class_max": 6_763_652, "gap": 250_150},
-    "alt": {"first_1": -1.0, "cap_1": 3.4641, "cap_0.9": 3.3045, "first_0.8": -0.32, "cap_0.8": 3.1749, "first_0.76": -0.0688,
-            "cap_0.76": 3.1323, "first_0.74": 0.0712, "cap_0.74": 0.2668, "first_0.7": 0.38, "cap_0.7": 0.6164,
-            "first_0.5": 2.5, "cap_0.5": 1.5811, "k_ig": 3.4641, "cliff_above": 3.1225},
+    "alt": {"first_medium_1": -1.0, "cap_medium_1": 3.4641, "cap_high_1": 3.2113, "cap_low_1": 1.3229, "req_1": 3.4641,
+            "cap_medium_0.9": 3.3045, "req_0.9": 3.3045,
+            "first_medium_0.8": -0.32, "cap_medium_0.8": 3.1749, "cap_high_0.8": 2.9665, "cap_low_0.8": 1.3454, "req_0.8": 3.1749,
+            "first_medium_0.76": -0.0688, "cap_medium_0.76": 3.1323, "cap_high_0.76": 2.9376, "cap_low_0.76": 1.3858,
+            "req_0.76": 3.1323,
+            "first_medium_0.74": 0.0712, "cap_medium_0.74": 0.2668, "first_high_0.74": -1.8455, "cap_high_0.74": 2.9259,
+            "cap_low_0.74": 1.4099, "req_0.74": 2.9259,
+            "first_medium_0.7": 0.38, "cap_medium_0.7": 0.6164, "cap_high_0.7": 2.908, "cap_low_0.7": 1.4654, "req_0.7": 2.908,
+            "first_medium_0.5": 2.5, "cap_medium_0.5": 1.5811, "cap_high_0.5": 1.25, "cap_low_0.5": 1.854, "req_0.5": 1.854,
+            "k_ig": 3.4641, "cliff_above": 3.1225, "req_cliff_below": 2.9315, "req_cliff_above": 3.1225,
+            "req_step_074_076": 0.0705, "kb2_ig_high": 13.75, "kb2_hy_high_0.74": 7.5295, "cross_high_0.74": 23.125},
     "eig": {"GIRR delta rho, 10 tenors|medium": -0.165, "GIRR delta rho, 10 tenors|high": -0.3611, "GIRR delta rho, 10 tenors|low": -0.0376,
             "GIRR Table 2 published|medium": -0.1651, "GIRR Table 2 published|high": -0.3609, "GIRR Table 2 published|low": -0.0369,
             "vega option-maturity rho, 5 vertices|medium": -0.0182, "vega option-maturity rho, 5 vertices|high": 0.0,

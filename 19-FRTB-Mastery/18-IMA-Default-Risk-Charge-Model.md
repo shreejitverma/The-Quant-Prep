@@ -290,7 +290,7 @@ The module documents what it leaves out and a production model must have: correl
 ### Example 1: a hypothetical trading book
 
 The book has 60 obligors over 3 regions and 4 industries, with hypothetical one-year PDs from 0.02% (AA) to 15% (CCC), LGDs of 60% or 75%, and loadings of 0.35 and 0.30.
-45 names are net long with a total jump-to-default of 975.8 (USD million) and 15 are net short with 329.2, so the net is 646.5.
+45 names are net long with a total jump-to-default of 975.75 (USD million) and 15 are net short with 329.25, so the net is 646.5.
 Nine names have a PD below 0.03% and are raised to the floor.
 
 The expected loss is 15.93, and the simulation gives 15.95.

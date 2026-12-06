@@ -64,7 +64,7 @@ $$
 
 | Risk class | Curvature risk factor | Shock |
 | :--- | :--- | :--- |
-| GIRR | One per currency: every risk-free curve and tenor moved together | Parallel shift by the highest delta risk weight, the 1.7% of the 0.25-year tenor |
+| GIRR | One per currency: every risk-free curve and tenor moved together | Parallel shift by the highest delta risk weight, the 1.7% of the 0.25-year tenor (1.2021% for a specified currency in the engine, see below) |
 | CSR (all three) | One per issuer or tranche: bond and CDS curves are a single curve | Parallel shift by the bucket's delta risk weight |
 | Equity | Each spot price | Relative shift equal to the delta risk weight |
 | Commodity | One per commodity: the whole constructed curve | Relative shift of every tenor price by the bucket's delta risk weight |
@@ -355,7 +355,7 @@ If ALPHA rises 50% while BETA falls 50% the loss is 8,804,503: the method never 
 > [!question]- frtb-curv-shock-sizes | What is the curvature shock for each risk class?
 > FX and equity: a relative shift equal to the delta risk weight (MAR21.98).
 > GIRR, CSR and commodity: a parallel shift of all tenors by the highest delta risk weight of the bucket, which is relative for commodities (MAR21.99 and its FAQ1).
-> For GIRR that is the 1.7% of the 0.25-year tenor applied to every curve of the currency.
+> For GIRR that is the 1.7% of the 0.25-year tenor applied to every curve of the currency, or 1.2021% after the $\sqrt 2$ election for a specified currency, the engine's reading of a point the text leaves open.
 
 > [!question]- frtb-curv-fx-scalar | Why may FX curvature be divided by 1.5, and when?
 > An option on a pair without the reporting currency has two curvature factors, and each single-currency shock sees the whole gamma.

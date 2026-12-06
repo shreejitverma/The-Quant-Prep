@@ -38,7 +38,9 @@ def surcharge_schedule(initial: float, outstanding: Sequence[float], convention:
 
     `outstanding[0]` is the amount at the switch date; a zero means the positions have matured or expired.
     For "basel" and "us_2026" the outstanding amount is a notional and a balance sheet value respectively; both
-    scale the surcharge proportionally. For "uk" the full surcharge stays until the amount reaches zero.
+    scale the surcharge proportionally. RBC25.15 leaves the run-off to be agreed with the supervisor, so the "basel"
+    proportional shape is this engine's assumption, not the text. For "uk" the full surcharge stays until the amount
+    reaches zero.
     """
     if convention not in RUNOFF_CONVENTIONS:
         raise ValueError(f"convention must be one of {RUNOFF_CONVENTIONS}")

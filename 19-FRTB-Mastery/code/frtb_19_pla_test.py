@@ -103,6 +103,8 @@ def section_1_thresholds() -> None:
     hpl5, rtpl5 = [10.0, -5.0, 3.0, 8.0, -1.0], [9.0, -4.0, 5.0, 4.0, -6.0]
     assert close(pla.spearman_correlation(hpl5, rtpl5), 0.8, 1e-12) and close(plain_spearman(hpl5, rtpl5), 1 - 6 * 4 / (5 * 24), 1e-12)
     assert pla.ks_statistic(hpl5, rtpl5) == 0.2 and plain_ks_count(hpl5, rtpl5) == 1
+    cdf_at_minus_6 = [Fraction(sum(v <= -6.0 for v in series), 5) for series in (hpl5, rtpl5)]
+    assert cdf_at_minus_6 == [0, Fraction(1, 5)]
     print("   five-day example: Spearman 0.8, KS 0.2 (one step of 1/5)")
     green_max, red_min = pla.ks_zone_counts()
     top_green, first_red = green_max / 250, red_min / 250

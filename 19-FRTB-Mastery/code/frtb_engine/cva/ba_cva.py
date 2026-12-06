@@ -27,6 +27,14 @@ def supervisory_df(maturity_years: float, imm: bool = False) -> float:
     return -math.expm1(-x) / x
 
 
+def _require_hedge(notional: float, maturity_years: float) -> None:
+    """Eligible hedges mitigate counterparty credit spread risk (MAR50.17, MAR50.18): bought protection with a positive maturity."""
+    if not (math.isfinite(notional) and notional >= 0.0):
+        raise ValueError(f"hedge notional must be finite and non-negative (bought protection), got {notional!r}")
+    if not (math.isfinite(maturity_years) and maturity_years > 0.0):
+        raise ValueError(f"hedge maturity must be finite and positive, got {maturity_years!r}")
+
+
 @dataclass(frozen=True)
 class NettingSet:
     """One netting set: EAD as for the CCR requirement and effective maturity without the five-year cap (MAR50.15)."""
@@ -63,6 +71,9 @@ class SingleNameHedge:
     notional: float
     maturity_years: float
 
+    def __post_init__(self) -> None:
+        _require_hedge(self.notional, self.maturity_years)
+
     @property
     def weighted(self) -> float:
         """RW_h x M_h x B_h x DF_h."""
@@ -80,6 +91,9 @@ class IndexHedge:
     notional: float
     maturity_years: float
     risk_weight: float
+
+    def __post_init__(self) -> None:
+        _require_hedge(self.notional, self.maturity_years)
 
     @property
     def weighted(self) -> float:

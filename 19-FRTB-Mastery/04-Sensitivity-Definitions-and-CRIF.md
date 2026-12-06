@@ -330,7 +330,7 @@ FX delta combines EUR at 2,262,566 and JPY at -1,129,110 with $\gamma = 60\%$.
 > [!question]- frtb-sens-curvature-shock-sizes | How large is the curvature shock in each risk class?
 > FX and equity: a relative shift equal to the delta risk weight of the risk factor (MAR21.98).
 > GIRR, CSR and commodity: a parallel shift of all tenors of the curve by the highest delta risk weight of the bucket (MAR21.99).
-> For GIRR that is the 1.7% of the 0.25-year tenor; for commodities the shift is relative, so gold is repriced at 1.2 and 0.8 times each tenor price (FAQ1 to MAR21.99).
+> For GIRR that is the 1.7% of the 0.25-year tenor, or 1.2021% after the $\sqrt 2$ election for a specified currency, the engine's reading of a point the text leaves open; for commodities the shift is relative, so gold is repriced at 1.2 and 0.8 times each tenor price (FAQ1 to MAR21.99).
 
 > [!question]- frtb-sens-curvature-which-delta | Which delta is subtracted in the curvature formula?
 > The same delta used in the delta charge, computed under the same assumptions (FAQ1 to MAR21.5).

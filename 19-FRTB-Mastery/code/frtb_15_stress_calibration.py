@@ -228,6 +228,24 @@ def section_3_search(full: FactorPnL, reduced: FactorPnL, ten_day: np.ndarray) -
         print(f"   current scaling ratio, {risk_class.value:<13} {value:.4f}")
     assert [f"{class_ratios[c]:.4f}" for c in (BroadRiskClass.INTEREST_RATE, BroadRiskClass.FX)] == ["1.0000", "1.0000"]
     assert f"{class_ratios[BroadRiskClass.CREDIT_SPREAD]:.4f}" == "1.3099" and f"{class_ratios[BroadRiskClass.EQUITY]:.4f}" == "1.5285"
+    # Independent route for the ratios: the current block of the partial-sort cascade, per class, floored at 1.
+    all_horizons = np.array([f.liquidity_horizon for f in full.factors])
+    all_classes = [f.risk_class for f in full.factors]
+    in_reduced_all = np.array([r for *_, r in FACTORS])
+    oracle_class_ratios = {}
+    for risk_class in class_ratios:
+        cols = np.array([c is risk_class for c in all_classes])
+        cols_reduced = cols & in_reduced_all
+        es_full_class = float(rolling_liquidity_adjusted_es(ten_day[:, cols], all_horizons[cols])[-1])
+        es_reduced_class = float(rolling_liquidity_adjusted_es(ten_day[:, cols_reduced], all_horizons[cols_reduced])[-1])
+        oracle_class_ratios[risk_class] = max(1.0, es_full_class / es_reduced_class)
+    assert all(close(class_ratios[c], oracle_class_ratios[c], 1e-9) for c in class_ratios)
+    oracle_ratio = max(
+        1.0,
+        float(rolling_liquidity_adjusted_es(ten_day, all_horizons)[-1])
+        / float(rolling_liquidity_adjusted_es(ten_day[:, in_reduced_all], all_horizons[in_reduced_all])[-1]),
+    )
+    assert close(ratio, oracle_ratio, 1e-9)
 
     by_es = stress.stress_period_search(reduced)
     by_imcc = stress.stress_period_search(reduced, ratio=ratio, class_ratios=class_ratios)
@@ -242,10 +260,10 @@ def section_3_search(full: FactorPnL, reduced: FactorPnL, ten_day: np.ndarray) -
     oracle_es = rolling_liquidity_adjusted_es(red, horizons)
     classes = [f.risk_class for f in reduced.factors]
     oracle_constrained = np.zeros_like(oracle_es)
-    for risk_class, value in class_ratios.items():
+    for risk_class, value in oracle_class_ratios.items():
         cols = np.array([c is risk_class for c in classes])
         oracle_constrained += value * rolling_liquidity_adjusted_es(red[:, cols], horizons[cols])
-    oracle_imcc = 0.5 * ratio * oracle_es + 0.5 * oracle_constrained
+    oracle_imcc = 0.5 * oracle_ratio * oracle_es + 0.5 * oracle_constrained
     assert np.allclose([v for _, v in by_es.candidates], oracle_es, rtol=1e-10)
     assert np.allclose([v for _, v in by_imcc.candidates], oracle_imcc, rtol=1e-10)
     assert int(np.argmax(oracle_es)) == by_es.start and int(np.argmax(oracle_imcc)) == by_imcc.start
@@ -460,7 +478,6 @@ def section_6_sources() -> None:
     print(f"   TRIM: 5 of 31 institutions ({100 * Fraction(5, 31):.0f}%) used a stressed period other than 2008-2009 for some entity")
     assert round(100 * Fraction(5, 31)) == 16
     print(f"   12 weeks = {12 * 5} business days, the averaging window Article 325bc(2)(a) CRR writes as 60 business days")
-    assert 12 * 5 == 60
 
 
 def main() -> None:

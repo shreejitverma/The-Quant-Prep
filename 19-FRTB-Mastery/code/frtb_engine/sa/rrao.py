@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable
 from dataclasses import dataclass
 
@@ -32,6 +33,8 @@ class RraoPosition:
     def __post_init__(self) -> None:
         if self.kind not in RISK_WEIGHTS:
             raise ValueError(f"RRAO kind must be {EXOTIC} or {OTHER}, got {self.kind!r}")
+        if not math.isfinite(self.gross_notional):
+            raise ValueError(f"trade {self.trade_id!r}: gross notional must be finite")
         if self.gross_notional < 0.0:
             raise ValueError(f"trade {self.trade_id!r}: wrong sign convention, RRAO uses the gross (unsigned) notional (MAR23.8)")
 
