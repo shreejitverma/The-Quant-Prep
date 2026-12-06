@@ -18,6 +18,7 @@
 #include "itch50_feed_handler.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <iostream>
 #include <limits>
@@ -259,6 +260,56 @@ void test_round_trip_every_decoded_type() {
         EXPECT(back.order_ref == m.order_ref && back.shares == m.shares && back.price == m.price);
         EXPECT(back.timestamp_ns == m.timestamp_ns && back.stock_locate == m.stock_locate);
     }
+}
+
+// The ten types that are only recognised (length and common header) are not
+// written: nothing in DecodedMessage holds their fields.
+void test_header_only_types_decode_but_do_not_encode() {
+    // Operational Halt: Stock 8, Market Code 1, Operational Halt Action 1 after the header.
+    std::vector<std::uint8_t> halt(21, 0);
+    halt[0] = 'h';
+    halt[1] = 0x12;
+    halt[2] = 0x34;  // Stock Locate
+    halt[4] = 0x07;  // Tracking Number
+    halt[10] = 0x2A; // Timestamp, low byte
+    const char stock[] = "XYZ     ";
+    for (std::size_t i = 0; i < 8; ++i) halt[11 + i] = static_cast<std::uint8_t>(stock[i]);
+    halt[19] = 'Q';  // Market Code: Nasdaq
+    halt[20] = 'H';  // Operational Halt Action: halted
+    DecodedMessage m;
+    EXPECT(decode(halt.data(), halt.size(), m) == DecodeStatus::Ok);
+    EXPECT(m.type == 'h' && m.stock_locate == 0x1234 && m.tracking_number == 7 && m.timestamp_ns == 0x2A);
+    std::array<std::uint8_t, kMaxMessageLength> buf;
+    buf.fill(0xEE);
+    EXPECT(encode(m, buf.data(), buf.size()) == 0);
+    EXPECT(std::all_of(buf.begin(), buf.end(), [](std::uint8_t b) { return b == 0xEE; }));  // nothing written
+    EXPECT(encode(m).empty());
+
+    std::size_t recognised = 0;
+    for (const char t : std::string_view("YLVWKJhINO")) {
+        const std::size_t len = message_length(t);
+        EXPECT(len != 0 && !is_encodable(t));
+        std::vector<std::uint8_t> wire(len, 0x5A);
+        wire[0] = static_cast<std::uint8_t>(t);
+        DecodedMessage d;
+        EXPECT(decode(wire.data(), wire.size(), d) == DecodeStatus::Ok && d.type == t && d.stock_locate == 0x5A5A);
+        EXPECT(decode(wire.data(), wire.size() - 1, d) == DecodeStatus::Truncated);
+        EXPECT(encode(d, buf.data(), buf.size()) == 0 && encode(d).empty());
+        ++recognised;
+    }
+    EXPECT(recognised == 10);
+    // The 13 remaining types are written at their spec length, 23 in all.
+    std::size_t written = 0;
+    for (const char t : std::string_view("SAFECXDUPRHQB")) {
+        DecodedMessage d;
+        d.type = t;
+        EXPECT(is_encodable(t) && encode(d).size() == message_length(t));
+        ++written;
+    }
+    EXPECT(written == 13);
+    DecodedMessage unknown;
+    unknown.type = 'Z';
+    EXPECT(!is_encodable('Z') && encode(unknown).empty());
 }
 
 void test_truncated_unknown_and_empty() {
@@ -838,6 +889,7 @@ int main() {
     RUN_TEST(test_lengths_equal_sum_of_spec_field_widths);
     RUN_TEST(test_last_field_ends_at_spec_length);
     RUN_TEST(test_round_trip_every_decoded_type);
+    RUN_TEST(test_header_only_types_decode_but_do_not_encode);
     RUN_TEST(test_truncated_unknown_and_empty);
     RUN_TEST(test_mold_heartbeat_and_end_of_session);
     RUN_TEST(test_mold_builder_rejects_what_the_length_fields_cannot_carry);

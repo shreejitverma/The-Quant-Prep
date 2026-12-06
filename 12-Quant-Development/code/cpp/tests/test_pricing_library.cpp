@@ -344,6 +344,22 @@ void test_limits_and_extremes() {
         }
         EXPECT(threw && m.spot.value() == 100.0);
     }
+    // A finite bump that rounds away is no better: 100 + 1e-15 == 100 (the spacing of doubles at
+    // 100 is 2^-46, about 1.4e-14), so both prices would be equal and the "delta" exactly zero.
+    EXPECT(100.0 + 1e-15 == 100.0 && 100.0 - 1e-15 == 100.0 && 100.0 + 0x1.0p-46 != 100.0);
+    for (const Difference scheme : {Difference::Forward, Difference::Central}) {
+        bool threw = false;
+        try {
+            (void)bumpGreek(call, m.spot, 1e-15, scheme);
+        } catch (const std::invalid_argument&) {
+            threw = true;
+        }
+        EXPECT(threw && m.spot.value() == 100.0);
+        // The smallest bump that does move the quote is priced, and the quote is restored.
+        EXPECT(std::isfinite(bumpGreek(call, m.spot, 0x1.0p-46, scheme)) && m.spot.value() == 100.0);
+    }
+    // The same 1e-15 moves a quote of 0.05, so it is the quote's magnitude that decides.
+    EXPECT(std::isfinite(bumpGreek(call, m.rate, 1e-15, Difference::Central)) && m.rate.value() == 0.05);
     EXPECT(throws_domain_error([&] { (void)calibrateVolatility(call, m.vol, std::numeric_limits<double>::quiet_NaN()); }));
     EXPECT(m.vol.value() == 0.25);
 }

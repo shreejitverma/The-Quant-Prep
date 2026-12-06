@@ -293,6 +293,8 @@ Reading it as you would in an interview:
 the forward error tracks $\tfrac12\Gamma h$ within 1% from $h = 1$ down to $h = 10^{-4}$, and to three figures from $h = 0.01$ down, so it is first order;
 the central error falls 100 times per decade of $h$ until about $h = 10^{-3}$, so it is second order;
 below that both are swamped by round-off, which grows like $1/h$, and at $h = 10^{-10}$ the "derivative" is wrong in the fifth decimal.
+Smaller still, the bump stops existing: doubles near 100 are spaced $2^{-46} \approx 1.4 \times 10^{-14}$ apart, so $100 + 10^{-15}$ is exactly 100, both prices are equal and the difference is exactly zero for either scheme.
+The repo's `bumpGreek` refuses a bump that does not move the quote instead of returning that zero, and the tests check it at $h = 10^{-15}$ and at the smallest bump that does move the spot, $2^{-46}$.
 The best forward error here is about $10^{-8}$ near $h = 10^{-6}$, and the best central error is of order $10^{-11}$ near $h = 10^{-3}$ to $10^{-4}$, consistent with $\sqrt\epsilon$ and $\epsilon^{1/3}$ times a spot of 100.
 The forward column from $h = 10^{-5}$ down and the central column from $h = 10^{-3}$ down sit at the round-off floor, so their exact digits depend on the platform's `exp` and `erfc` and on the order of operations (these were printed on macOS arm64); the program asserts only their size.
 Two entries are quoted to three figures because one ulp of price round-off, divided by the bump, already approaches their fourth figure (about $10^{-13}$ for the central difference at $h = 0.01$ and $1.8 \times 10^{-11}$ for the forward difference at $h = 10^{-4}$); every other entry is asserted at the four figures shown.

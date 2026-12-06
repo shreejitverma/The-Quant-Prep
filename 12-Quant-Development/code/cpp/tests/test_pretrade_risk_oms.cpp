@@ -6,9 +6,10 @@
 // overfills and reconciliation failures tripping the kill switch, fills racing a cancel,
 // replace exposure, cancel rejects, kill-switch behaviour, the FIX 4.4 Appendix D cancel
 // scenarios B.1.b to B.1.d, the re-opening of a filled order by a replace (C.1.c), late acks
-// after fills, responses matched to the request ledger, refused reports leaving the book
-// untouched, fail-closed handling of clock steps, bad references and exposure overflow, and a
-// seeded randomized model check against an independently written venue. Framework-free.
+// after fills, responses matched to the request ledger, the ClOrdID and OrigClOrdID lineage of
+// each report, the OrdStatus of pending acks, refused reports leaving the book untouched,
+// fail-closed handling of clock steps, bad references and exposure overflow, and a seeded
+// randomized model check against an independently written venue. Framework-free.
 
 #include "pretrade_risk_oms.hpp"
 
@@ -191,6 +192,22 @@ void test_exposure_overflow_fails_closed() {
     gw2.setReferencePrice("XYZ", kMaxPriceCents);
     EXPECT(gw2.submit({"o", "XYZ", Side::Buy, std::int64_t{1} << 30, 1}, 0) == RejectReason::None);
     EXPECT(gw2.requestReplace("o", "r", 1, kMaxPriceCents, 20 * kMs) == RejectReason::CreditLimit);  // 2^30 x 2^40
+
+    // The same replace at the largest credit limit. Each order passes on its own (2^30 cents and
+    // 2^40 cents), but the worst case is 2^70 cents. Saturated to INT64_MAX and netted against the
+    // order's present 2^30 cents, the increase would equal the credit left, INT64_MAX - 2^30,
+    // exactly, and pass. The unrepresentable product is refused before that subtraction.
+    RiskLimits most = big;
+    most.creditLimitCents = std::numeric_limits<std::int64_t>::max();
+    RiskGateway gw4(most);
+    gw4.setReferencePrice("XYZ", kMaxPriceCents);
+    EXPECT(gw4.submit({"o", "XYZ", Side::Buy, std::int64_t{1} << 30, 1}, 0) == RejectReason::None);
+    EXPECT(gw4.grossExposureCents() == std::int64_t{1} << 30);
+    EXPECT(gw4.requestReplace("o", "r", 1, kMaxPriceCents, 20 * kMs) == RejectReason::CreditLimit);
+    EXPECT(!gw4.order("o")->replacePending() && gw4.grossExposureCents() == std::int64_t{1} << 30);
+    // A worst case that is representable still goes through: 2^30 shares at 2^32 cents is 2^62.
+    EXPECT(gw4.requestReplace("o", "r2", 1, std::int64_t{1} << 32, 40 * kMs) == RejectReason::None);
+    EXPECT(gw4.grossExposureCents() == std::int64_t{1} << 62);
 
     // A fill whose notional cannot be represented does not reconcile.
     RiskGateway gw3(l);
@@ -389,8 +406,8 @@ struct Mix {  // SplitMix64
 
 struct ToVenue {
     char kind;  // 'N' new, 'C' cancel, 'R' replace
-    std::string key;
-    std::string id;
+    std::string key;  // 'N': the order's ClOrdID; 'C' and 'R': the OrigClOrdID (tag 41) we sent
+    std::string id;   // 'N': the symbol; 'C' and 'R': the request's own ClOrdID
     std::int64_t qty;
     std::int64_t px;
 };
@@ -427,7 +444,7 @@ using Edge = std::pair<OrdStatus, OrdStatus>;
 
 struct ModelStats {
     long steps = 0, reports = 0, implicitAcks = 0, tooLate = 0, twoPhase = 0, unsolicited = 0, replaced = 0, amendedToCum = 0, replays = 0,
-         orderRejects = 0, quiesces = 0, faultsCaught = 0, beforeAck = 0, reopened = 0;
+         orderRejects = 0, quiesces = 0, faultsCaught = 0, beforeAck = 0, reopened = 0, misrouted = 0, chained = 0;
     std::array<long, 8> faultsByKind{};
     std::set<Edge> edges;  // OrdStatus changes seen in legal sessions, plus fills that keep the status
     std::array<std::uint64_t, kTransitionCount> rows{};
@@ -446,6 +463,7 @@ public:
         if (m.kind == 'N') {
             VenueOrder& v = orders[m.key];
             v.key = v.current = m.key;
+            chain_[m.key] = m.key;
             v.symbol = m.id;
             v.side = m.qty > 0 ? Side::Buy : Side::Sell;
             v.qty = v.origQty = m.qty > 0 ? m.qty : -m.qty;
@@ -463,7 +481,17 @@ public:
             }
             return;
         }
-        VenueOrder& v = orders.at(m.key);
+        // The venue finds the order from the OrigClOrdID on the request alone, through its own map
+        // of the ClOrdIDs it has received. That map includes a replace it has not answered yet or
+        // has rejected, which is what a request chained optimistically behind that replace names.
+        const auto known = chain_.find(m.key);
+        if (known == chain_.end()) {
+            ++stats->misrouted;
+            return;
+        }
+        VenueOrder& v = orders.at(known->second);
+        if (m.key != v.current) ++stats->chained;
+        if (m.kind == 'R') chain_[m.id] = v.key;
         if (v.working) {
             if (m.kind == 'C' && rng_.chance(2)) {  // refused at once: a replace is still being worked
                 reject(m.id);
@@ -511,6 +539,7 @@ public:
 
 private:
     Mix rng_;
+    std::map<std::string, std::string> chain_;  // every ClOrdID received -> the order's first ClOrdID
 
     // A request the venue can no longer act on. A filled order is beyond a cancel, and beyond a
     // replace unless the replace raises the quantity above what has filled, which this venue
@@ -822,7 +851,7 @@ bool runSession(std::uint64_t seed, int steps, bool fault, ModelStats& st) {
             const OrdStatus before = gw.order(key)->status;
             if (gw.requestCancel(key, id) == RejectReason::None) {
                 st.edges.insert({before, gw.order(key)->status});
-                toVenue.push_back({'C', key, id, 0, 0});
+                toVenue.push_back({'C', gw.order(key)->ledger.at(id).origClOrdId, id, 0, 0});
             }
         } else if (a < 24 && !keys.empty()) {
             const std::string& key = keys[static_cast<std::size_t>(rng.below(static_cast<std::int64_t>(keys.size())))];
@@ -832,7 +861,7 @@ bool runSession(std::uint64_t seed, int steps, bool fault, ModelStats& st) {
             const OrdStatus before = gw.order(key)->status;
             if (gw.requestReplace(key, id, qty, px, now) == RejectReason::None) {
                 st.edges.insert({before, gw.order(key)->status});
-                toVenue.push_back({'R', key, id, qty, px});
+                toVenue.push_back({'R', gw.order(key)->ledger.at(id).origClOrdId, id, qty, px});
             }
         } else if (a < 44 && !toVenue.empty()) {
             venue.receive(toVenue.front());
@@ -925,6 +954,9 @@ void test_model_check_against_venue() {
     // Every race the session is meant to produce actually happened.
     EXPECT(st.implicitAcks > 0 && st.twoPhase > 0 && st.tooLate > 0 && st.unsolicited > 0 && st.replaced > 0 && st.amendedToCum > 0);
     EXPECT(st.replays > 0 && st.orderRejects > 0 && st.quiesces > 150 && st.beforeAck > 0);
+    // The venue found every cancel and replace from the OrigClOrdID we sent, including requests
+    // that named something other than the ClOrdID it had accepted at that moment.
+    EXPECT(st.misrouted == 0 && st.chained > 0);
     // Every row of the transition table fires under legal venue behaviour, and the status changes
     // it produces are exactly the diagram's edges: none missing from the diagram, none unreachable.
     for (std::size_t i = 0; i < kTransitionCount; ++i)
@@ -974,6 +1006,26 @@ void test_throttle_rolling_window() {
     EXPECT(gw.submit({"t4", "ABC", Side::Buy, 4, 5'000}, 1000 * kMs) == RejectReason::None);  // t1 left the window
     // Cancels are never throttled.
     EXPECT(gw.requestCancel("t1", "c1") == RejectReason::None);
+}
+
+// A replace is checked in the order: per-order checks, throttle, portfolio checks. One that is
+// over the credit limit while the message window is full is reported as throttled.
+void test_replace_reject_precedence() {
+    RiskLimits l = limits();
+    l.maxMessagesPerWindow = 1;
+    l.creditLimitCents = 600'000;  // $6,000
+    RiskGateway gw(l);
+    gw.setReferencePrice("ABC", 5'000);
+    EXPECT(gw.submit({"o", "ABC", Side::Buy, 100, 5'000}, 0) == RejectReason::None);  // $5,000, fills the window
+    ack(gw, "o", "e1", 100);
+    // 200 shares would be $10,000, over the credit limit, and the window still holds the order.
+    EXPECT(gw.requestReplace("o", "r1", 200, 5'000, 500 * kMs) == RejectReason::Throttle);
+    // A per-order check still comes before the throttle.
+    EXPECT(gw.requestReplace("o", "r2", 1001, 5'000, 600 * kMs) == RejectReason::MaxQuantity);
+    // Once the window has rolled, the same replace is refused on credit, and a smaller one goes.
+    EXPECT(gw.requestReplace("o", "r3", 200, 5'000, 1000 * kMs) == RejectReason::CreditLimit);
+    EXPECT(gw.requestReplace("o", "r4", 120, 5'000, 1000 * kMs) == RejectReason::None);  // $6,000 exactly
+    EXPECT(gw.order("o")->status == OrdStatus::PendingReplace && gw.grossExposureCents() == 600'000);
 }
 
 void test_position_limit_counts_open_orders_both_sides() {
@@ -1128,6 +1180,9 @@ void test_kill_switch_cancels_order_with_pending_replace() {
     EXPECT(gw.onExecutionReport({"e3", "X", "", ExecType::Trade, OrdStatus::PendingCancel, 10, 5'000, 90, 10}) == ApplyResult::Applied);
     EXPECT(gw.onExecutionReport({"e4", "R", "X", ExecType::Replaced, OrdStatus::PendingCancel, 0, 0, 290, 10}) == ApplyResult::Applied);
     EXPECT(gw.order("X")->status == OrdStatus::PendingCancel && gw.order("X")->orderQty == 300);
+    // The venue accepted R, so its answer to C names R; X is superseded.
+    EXPECT(gw.onExecutionReport({"e5x", "C", "X", ExecType::Canceled, OrdStatus::Canceled, 0, 0, 0, 10}) == ApplyResult::IllegalTransition);
+    EXPECT(gw.order("X")->status == OrdStatus::PendingCancel && gw.openQty("ABC", Side::Buy) == 290);
     EXPECT(gw.onExecutionReport({"e5", "C", "R", ExecType::Canceled, OrdStatus::Canceled, 0, 0, 0, 10}) == ApplyResult::Applied);
     EXPECT(gw.order("X")->status == OrdStatus::Canceled && gw.openQty("ABC", Side::Buy) == 0);
     EXPECT(gw.position("ABC") == 10 && gw.killReason() == "manual");
@@ -1140,6 +1195,12 @@ void test_kill_switch_cancels_order_with_pending_replace() {
     EXPECT(gw2.requestCancel("X", "C") == RejectReason::None);
     EXPECT(gw2.onCancelReject("R") == ApplyResult::Applied);
     EXPECT(gw2.order("X")->status == OrdStatus::PendingCancel && gw2.openQty("ABC", Side::Buy) == 100);
+    // We sent C naming R, optimistically. The venue rejected R, so its answer names X, the ClOrdID
+    // it last accepted; an answer naming the rejected R is not one this venue can send.
+    EXPECT(gw2.order("X")->ledger.at("C").origClOrdId == "R");
+    EXPECT(gw2.onExecutionReport({"e2x", "C", "R", ExecType::Canceled, OrdStatus::Canceled, 0, 0, 0, 0}) == ApplyResult::IllegalTransition);
+    EXPECT(gw2.killed() && gw2.order("X")->status == OrdStatus::PendingCancel);
+    gw2.resetKillSwitch();
     EXPECT(gw2.onExecutionReport({"e2", "C", "X", ExecType::Canceled, OrdStatus::Canceled, 0, 0, 0, 0}) == ApplyResult::Applied);
     EXPECT(gw2.order("X")->status == OrdStatus::Canceled && !gw2.killed());
 
@@ -1335,6 +1396,146 @@ void test_late_ack_after_replace_uses_original_quantity() {
     EXPECT(gw2.killed());
 }
 
+// The fields of a late ack are each bounded by the original order, not only their sum.
+void test_late_ack_fields_are_bounded_by_the_original_order() {
+    auto reopened = [] {
+        RiskGateway gw = gateway();
+        EXPECT(gw.submit({"o", "ABC", Side::Buy, 100, 5'000}, 0) == RejectReason::None);
+        EXPECT(gw.onExecutionReport({"e1", "o", "", ExecType::Trade, OrdStatus::Filled, 100, 5'000, 0, 100}) == ApplyResult::Applied);
+        EXPECT(gw.requestReplace("o", "r", 150, 5'000, 20 * kMs) == RejectReason::None);
+        EXPECT(gw.onExecutionReport({"e2", "r", "o", ExecType::Replaced, OrdStatus::PartiallyFilled, 0, 0, 50, 100}) == ApplyResult::Applied);
+        EXPECT(gw.onExecutionReport({"e3", "r", "", ExecType::Trade, OrdStatus::PartiallyFilled, 20, 5'000, 30, 120}) == ApplyResult::Applied);
+        EXPECT(gw.order("o")->cumQty == 120 && !gw.killed());
+        return gw;
+    };
+    // CumQty 110 with LeavesQty -10 adds up to the original 100 and is below our CumQty of 120,
+    // but no 100-share order ever had 110 filled or -10 open.
+    for (const ExecType t : {ExecType::New, ExecType::PendingNew}) {
+        const OrdStatus st = t == ExecType::New ? OrdStatus::New : OrdStatus::PendingNew;
+        RiskGateway gw = reopened();
+        EXPECT(gw.onExecutionReport({"e4", "o", "", t, st, 0, 0, -10, 110}) == ApplyResult::Inconsistent);
+        EXPECT(gw.killed() && gw.ignoredResponses() == 0);
+        // Refused, so its ExecID was not consumed: resent, it is refused again.
+        EXPECT(gw.onExecutionReport({"e4", "o", "", t, st, 0, 0, -10, 110}) == ApplyResult::Inconsistent);
+        // CumQty above the original quantity fails whatever LeavesQty says.
+        EXPECT(gw.onExecutionReport({"e5", "o", "", t, st, 0, 0, 0, 101}) == ApplyResult::Inconsistent);
+        // The boundary, CumQty equal to the original quantity, and the usual pre-fill ack both pass.
+        RiskGateway ok = reopened();
+        EXPECT(ok.onExecutionReport({"e4", "o", "", t, st, 0, 0, 0, 100}) == ApplyResult::Ignored);
+        RiskGateway ok2 = reopened();
+        EXPECT(ok2.onExecutionReport({"e4", "o", "", t, st, 0, 0, 100, 0}) == ApplyResult::Ignored);
+        EXPECT(!ok.killed() && !ok2.killed() && ok2.ignoredResponses() == 1);
+    }
+}
+
+// A pending ack carries the pending OrdStatus its ExecType announces. The base status that
+// reconciliation admits for reports crossing our request is not an answer to that request.
+void test_pending_ack_must_carry_its_pending_status() {
+    // FIX 4.4 Appendix D, C.1.c: Pending Replace on a filled order says 39=E, not 39=2.
+    RiskGateway gw = gateway();
+    EXPECT(gw.submit({"x", "ABC", Side::Buy, 100, 5'000}, 0) == RejectReason::None);
+    ack(gw, "x", "e1", 100);
+    EXPECT(gw.onExecutionReport({"e2", "x", "", ExecType::Trade, OrdStatus::Filled, 100, 5'000, 0, 100}) == ApplyResult::Applied);
+    EXPECT(gw.requestReplace("x", "y", 120, 5'000, 20 * kMs) == RejectReason::None);
+    EXPECT(gw.onExecutionReport({"e3", "y", "x", ExecType::PendingReplace, OrdStatus::Filled, 0, 0, 0, 100}) == ApplyResult::Inconsistent);
+    EXPECT(gw.killed());
+    // Not consumed: the same ExecID with the right status is applied, not passed over as a duplicate.
+    EXPECT(gw.onExecutionReport({"e3", "y", "x", ExecType::PendingReplace, OrdStatus::PendingReplace, 0, 0, 0, 100}) == ApplyResult::Applied);
+
+    // Pending Cancel with the order's base status.
+    RiskGateway gw2 = gateway();
+    EXPECT(gw2.submit({"x", "ABC", Side::Buy, 100, 5'000}, 0) == RejectReason::None);
+    ack(gw2, "x", "e1", 100);
+    EXPECT(gw2.requestCancel("x", "c") == RejectReason::None);
+    EXPECT(gw2.onExecutionReport({"e2", "c", "x", ExecType::PendingCancel, OrdStatus::New, 0, 0, 100, 0}) == ApplyResult::Inconsistent);
+    EXPECT(gw2.killed());
+    EXPECT(gw2.onExecutionReport({"e2", "c", "x", ExecType::PendingCancel, OrdStatus::PendingCancel, 0, 0, 100, 0}) == ApplyResult::Applied);
+
+    // Pending Replace with the base status, and with Pending Cancel while our cancel is also in flight.
+    RiskGateway gw3 = gateway();
+    EXPECT(gw3.submit({"x", "ABC", Side::Buy, 100, 5'000}, 0) == RejectReason::None);
+    ack(gw3, "x", "e1", 100);
+    EXPECT(gw3.requestReplace("x", "r", 120, 5'000, 20 * kMs) == RejectReason::None);
+    EXPECT(gw3.onExecutionReport({"e2", "r", "x", ExecType::PendingReplace, OrdStatus::New, 0, 0, 100, 0}) == ApplyResult::Inconsistent);
+    EXPECT(gw3.requestCancel("x", "c") == RejectReason::None);
+    EXPECT(gw3.onExecutionReport({"e3", "r", "x", ExecType::PendingReplace, OrdStatus::PendingCancel, 0, 0, 100, 0}) == ApplyResult::Inconsistent);
+    EXPECT(gw3.onExecutionReport({"e4", "r", "x", ExecType::PendingReplace, OrdStatus::PendingReplace, 0, 0, 100, 0}) == ApplyResult::Applied);
+
+    // Pending New while our cancel is in flight: the order's status here is Pending Cancel, the ack's is not.
+    RiskGateway gw4 = gateway();
+    EXPECT(gw4.submit({"x", "ABC", Side::Buy, 100, 5'000}, 0) == RejectReason::None);
+    EXPECT(gw4.requestCancel("x", "c") == RejectReason::None);
+    EXPECT(gw4.onExecutionReport({"e1", "x", "", ExecType::PendingNew, OrdStatus::PendingCancel, 0, 0, 100, 0}) == ApplyResult::Inconsistent);
+    EXPECT(gw4.killed());
+    EXPECT(gw4.onExecutionReport({"e1", "x", "", ExecType::PendingNew, OrdStatus::PendingNew, 0, 0, 100, 0}) == ApplyResult::Applied);
+    EXPECT(gw4.order("x")->status == OrdStatus::PendingCancel);
+}
+
+// Order A replaced by B. Each answer to a later request must name B, the ClOrdID the venue last
+// accepted, in OrigClOrdID; naming the superseded A, or nothing, is refused and changes nothing.
+void test_reports_carry_the_lineage_of_their_request() {
+    auto replacedOnce = [] {
+        RiskGateway gw = gateway();
+        EXPECT(gw.submit({"A", "ABC", Side::Buy, 100, 5'000}, 0) == RejectReason::None);
+        ack(gw, "A", "e1", 100);
+        EXPECT(gw.requestReplace("A", "B", 200, 5'000, 20 * kMs) == RejectReason::None);
+        EXPECT(gw.onExecutionReport({"e2", "B", "A", ExecType::Replaced, OrdStatus::New, 0, 0, 200, 0}) == ApplyResult::Applied);
+        return gw;
+    };
+    // Replaced for C: committing C's terms needs the right predecessor.
+    for (const char* orig : {"A", "", "C"}) {
+        RiskGateway gw = replacedOnce();
+        EXPECT(gw.requestReplace("A", "C", 300, 4'900, 40 * kMs) == RejectReason::None);
+        EXPECT(gw.onExecutionReport({"e3", "C", orig, ExecType::Replaced, OrdStatus::New, 0, 0, 300, 0}) == ApplyResult::IllegalTransition);
+        const Order* o = gw.order("A");
+        EXPECT(gw.killed() && o->currentClOrdId == "B" && o->orderQty == 200 && o->priceCents == 5'000 && o->status == OrdStatus::PendingReplace);
+        EXPECT(gw.onExecutionReport({"e3", "C", "B", ExecType::Replaced, OrdStatus::New, 0, 0, 300, 0}) == ApplyResult::Applied);
+        EXPECT(gw.order("A")->currentClOrdId == "C" && gw.order("A")->orderQty == 300);
+    }
+    // Pending Replace and Pending Cancel acks.
+    for (const char* orig : {"A", ""}) {
+        RiskGateway gw = replacedOnce();
+        EXPECT(gw.requestReplace("A", "C", 300, 4'900, 40 * kMs) == RejectReason::None);
+        EXPECT(gw.onExecutionReport({"e3", "C", orig, ExecType::PendingReplace, OrdStatus::PendingReplace, 0, 0, 200, 0}) == ApplyResult::IllegalTransition);
+        EXPECT(gw.killed());
+        EXPECT(gw.onExecutionReport({"e3", "C", "B", ExecType::PendingReplace, OrdStatus::PendingReplace, 0, 0, 200, 0}) == ApplyResult::Applied);
+        RiskGateway gw2 = replacedOnce();
+        EXPECT(gw2.requestCancel("A", "X") == RejectReason::None);
+        EXPECT(gw2.onExecutionReport({"e3", "X", orig, ExecType::PendingCancel, OrdStatus::PendingCancel, 0, 0, 200, 0}) == ApplyResult::IllegalTransition);
+        EXPECT(gw2.killed());
+        EXPECT(gw2.onExecutionReport({"e3", "X", "B", ExecType::PendingCancel, OrdStatus::PendingCancel, 0, 0, 200, 0}) == ApplyResult::Applied);
+        // The solicited Canceled: a wrong predecessor must not zero the leaves.
+        EXPECT(gw2.onExecutionReport({"e4", "X", orig, ExecType::Canceled, OrdStatus::Canceled, 0, 0, 0, 0}) == ApplyResult::IllegalTransition);
+        EXPECT(gw2.order("A")->status == OrdStatus::PendingCancel && gw2.openQty("ABC", Side::Buy) == 200);
+        EXPECT(gw2.onExecutionReport({"e4", "X", "B", ExecType::Canceled, OrdStatus::Canceled, 0, 0, 0, 0}) == ApplyResult::Applied);
+        EXPECT(gw2.order("A")->status == OrdStatus::Canceled && gw2.openQty("ABC", Side::Buy) == 0);
+    }
+    // A fill after the replace ack names B. One naming the superseded A books nothing.
+    RiskGateway gw = replacedOnce();
+    EXPECT(gw.onExecutionReport({"e3", "A", "", ExecType::Trade, OrdStatus::PartiallyFilled, 10, 5'000, 190, 10}) == ApplyResult::IllegalTransition);
+    EXPECT(gw.killed() && gw.position("ABC") == 0 && gw.order("A")->cumQty == 0);
+    EXPECT(gw.onExecutionReport({"e3", "B", "", ExecType::Trade, OrdStatus::PartiallyFilled, 10, 5'000, 190, 10}) == ApplyResult::Applied);
+    EXPECT(gw.position("ABC") == 10);
+    // Until the venue accepts a replace, fills still name the old ClOrdID, not the one in flight.
+    RiskGateway early = gateway();
+    EXPECT(early.submit({"A", "ABC", Side::Buy, 100, 5'000}, 0) == RejectReason::None);
+    ack(early, "A", "e1", 100);
+    EXPECT(early.requestReplace("A", "B", 200, 5'000, 20 * kMs) == RejectReason::None);
+    EXPECT(early.onExecutionReport({"e2", "B", "", ExecType::Trade, OrdStatus::PartiallyFilled, 10, 5'000, 90, 10}) == ApplyResult::IllegalTransition);
+    EXPECT(early.onExecutionReport({"e2", "A", "", ExecType::Trade, OrdStatus::PartiallyFilled, 10, 5'000, 90, 10}) == ApplyResult::Applied);
+    // The same on the re-opened path (C.1.c): filled as A, re-opened as B, then a fill naming A.
+    RiskGateway re = gateway();
+    EXPECT(re.submit({"A", "ABC", Side::Buy, 100, 5'000}, 0) == RejectReason::None);
+    ack(re, "A", "e1", 100);
+    EXPECT(re.onExecutionReport({"e2", "A", "", ExecType::Trade, OrdStatus::Filled, 100, 5'000, 0, 100}) == ApplyResult::Applied);
+    EXPECT(re.requestReplace("A", "B", 120, 5'000, 20 * kMs) == RejectReason::None);
+    EXPECT(re.onExecutionReport({"e3", "B", "A", ExecType::Replaced, OrdStatus::PartiallyFilled, 0, 0, 20, 100}) == ApplyResult::Applied);
+    EXPECT(re.onExecutionReport({"e4", "A", "", ExecType::Trade, OrdStatus::Filled, 20, 5'000, 0, 120}) == ApplyResult::IllegalTransition);
+    EXPECT(re.killed() && re.position("ABC") == 100 && re.order("A")->cumQty == 100);
+    EXPECT(re.onExecutionReport({"e4", "B", "", ExecType::Trade, OrdStatus::Filled, 20, 5'000, 0, 120}) == ApplyResult::Applied);
+    EXPECT(re.position("ABC") == 120);
+}
+
 // An unvalued book fails closed even when the credit limit is the largest representable number.
 void test_unvalued_exposure_fails_closed_at_any_limit() {
     RiskLimits l = limits();
@@ -1377,6 +1578,7 @@ int main() {
     RUN_TEST(test_duplicate_ids_are_burned_even_when_rejected);
     RUN_TEST(test_repeat_window_boundary);
     RUN_TEST(test_throttle_rolling_window);
+    RUN_TEST(test_replace_reject_precedence);
     RUN_TEST(test_position_limit_counts_open_orders_both_sides);
     RUN_TEST(test_credit_limit_is_gross);
     RUN_TEST(test_lifecycle_and_duplicate_reports);
@@ -1400,6 +1602,9 @@ int main() {
     RUN_TEST(test_fix44_c1c_replace_reopens_a_filled_order);
     RUN_TEST(test_refused_report_changes_nothing);
     RUN_TEST(test_late_ack_after_replace_uses_original_quantity);
+    RUN_TEST(test_late_ack_fields_are_bounded_by_the_original_order);
+    RUN_TEST(test_pending_ack_must_carry_its_pending_status);
+    RUN_TEST(test_reports_carry_the_lineage_of_their_request);
     RUN_TEST(test_unvalued_exposure_fails_closed_at_any_limit);
     RUN_TEST(test_model_check_against_venue);
     std::cout << "\n" << (g_total - g_failures) << "/" << g_total << " assertions passed" << std::endl;

@@ -198,12 +198,38 @@ inline DecodeStatus decode(const std::uint8_t* p, std::size_t n, DecodedMessage&
     return DecodeStatus::Ok;
 }
 
+// Types encode() writes: the nine whose fields DecodedMessage carries, and
+// R, H, Q and B, written as the common header followed by zeros. The other
+// ten types are recognised by message_length() and decoded to their header,
+// but not written: a DecodedMessage holds none of their fields, so a decoded
+// Operational Halt, say, would be re-emitted with zero market and halt-action
+// codes.
+inline constexpr bool is_encodable(char type) {
+    switch (type) {
+        case 'S':
+        case 'A':
+        case 'F':
+        case 'E':
+        case 'C':
+        case 'X':
+        case 'D':
+        case 'U':
+        case 'P':
+        case 'R':
+        case 'H':
+        case 'Q':
+        case 'B': return true;
+        default: return false;
+    }
+}
+
 // Encode m into out (capacity cap). Returns bytes written, or 0 if the type
-// is unknown or cap is too small. Bytes after the common header of a
-// header-only type are zero.
+// is not encodable (see is_encodable) or cap is too small. Bytes after the
+// common header of R, H, Q and B are zero.
 inline std::size_t encode(const DecodedMessage& m, std::uint8_t* out, std::size_t cap) {
+    if (!is_encodable(m.type)) return 0;
     const std::size_t len = message_length(m.type);
-    if (len == 0 || out == nullptr || cap < len) return 0;
+    if (out == nullptr || cap < len) return 0;
     for (std::size_t i = 0; i < len; ++i) out[i] = 0;
     out[0] = static_cast<std::uint8_t>(m.type);
     write_be(out + 1, m.stock_locate, 2);
@@ -266,6 +292,7 @@ inline std::size_t encode(const DecodedMessage& m, std::uint8_t* out, std::size_
     return len;
 }
 
+// Empty for a type that is not encodable.
 inline std::vector<std::uint8_t> encode(const DecodedMessage& m) {
     std::array<std::uint8_t, kMaxMessageLength> buf{};
     const std::size_t len = encode(m, buf.data(), buf.size());
