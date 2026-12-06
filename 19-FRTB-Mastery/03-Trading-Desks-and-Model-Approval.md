@@ -15,7 +15,7 @@ sources: [Basel Framework MAR10 MAR11 MAR12 MAR30 MAR32 MAR33 MAR90 MAR99 RBC25 
 - The trading desk is the unit of internal model approval: the bank proposes the structure, the supervisor approves it as part of model approval (MAR12.2), and every desk needs a head trader, a business strategy, a risk scope, limits and weekly risk reports (MAR12.4, MAR12.5).
 - Model approval has three prongs: bank-wide qualitative standards, nominating desks in or out of scope (never because the SA is cheaper), and desk-by-desk approval kept alive by quarterly backtesting and PLA tests (MAR30.4).
 - A desk leaves the IMA for the SA if it has more than 12 exceptions at 99% or more than 30 at 97.5% over 12 months (MAR32.19) or lands in the PLA red zone (MAR32.43); it comes back only when green in PLA and clean in backtesting, so an amber result does not readmit it.
-- Desk backtesting is a coarse filter: a correct model fails it with probability 1.936e-06 in a year, and a model needs to understate volatility by about 42% before a desk fails half the time; PLA and internal validation do the fine work.
+- Desk backtesting is a coarse filter: a correct model fails it with probability 1.936e-06 in a year, and true volatility must exceed the model's by about 42% (a 30% volatility understatement) before a desk fails half the time; PLA and internal validation do the fine work.
 - Amber desks stay on the model with a surcharge $k \times \max(0, \text{SA}_{G,A} - \text{IMA}_{G,A})$, and at least 10% of the bank's market risk capital must come from eligible desks for the bank to keep the IMA (MAR32.2, MAR33.45).
 
 ## Learning objectives
@@ -107,7 +107,7 @@ So desk backtesting removes grossly wrong models; detecting moderate mis-specifi
 
 - EU: trading desks are set in CRR Article 104b and IMA permission desk by desk in Article 325az.
   The ECB may ask which desks hold banking book instruments, IRTs, banking book interest rate hedges, multiple legal entities, equity or credit spread risk factors, xVA hedges or back-to-back trades (guide, June 2026, section 2.2, paragraph 6).
-  Desk requirements apply at each consolidation level for which approval is sought (paragraph 7), there is no risk-class partial use inside a desk and the ES and DRC models go together (paragraph 14), the ECB may ask for the SA against IMA difference to test out-of-scope nominations (paragraph 15), the 10% threshold is monitored at least at each quarter-end at each approval level and if the SA share exceeds 90% the SA is used for all desks (paragraph 16), new desks need new permission and desk status history is kept for at least three years (paragraph 18).
+  Desk requirements apply at each consolidation level for which approval is sought (paragraph 7); in section 2.4, there is no risk-class partial use inside a desk and the ES and DRC models go together (paragraph 14), the ECB may ask for the SA against IMA difference to test out-of-scope nominations (paragraph 15), the 10% threshold is monitored at least at each quarter-end at each approval level and if the SA share exceeds 90% the SA is used for all desks (paragraph 16), and new desks need new permission with desk status history kept for at least three years (paragraph 18).
 - UK: from 1 January 2027 the Trading Book (CRR) Part Article 104b(2) requires at least one and no more than two head dealers per desk and forbids a desk structure "structured solely for the purpose of optimising own funds requirements"; banking book FX and commodity positions and, where no dedicated desk exists, GIRR internal hedges sit on notional desks exempt from the qualitative requirements (Article 104b(3) to (5)).
 - US proposal (27 March 2026): a trading desk is a unit that buys or sells market risk covered positions, structured for a well-defined business strategy, with appropriate limit setting and review, coordinated trading, common risk metrics and limits, joint compliance reporting and trades booked together (definitions); a model-eligible desk needs the agency's approval under section __.212(b)(2) and keeps it only while it remains eligible; the models-based measure adds a "PLA add-on" inside $\text{IMA}_{G,A}$ instead of a separate amber surcharge (section __.204(c)).
 
@@ -177,7 +177,7 @@ The engine's `rules.desk_eligibility.state_path` is checked against a transition
 - Counting a missing P&L or VaR day as no exception: it counts as an exception (MAR32.18(2)).
 - Changing the desk set mid-quarter so the 60-day averages mix desks (FAQ1 to MAR30.2).
 - Approving the market risk model on a credit desk and assuming the DRC model comes with it: it is a second stage (footnote 1 to MAR32.19).
-- Reading desk backtesting as a sensitive accuracy test: a model can understate volatility by 25% and pass 94.6% of the time.
+- Reading desk backtesting as a sensitive accuracy test: true volatility can be 25% above the model's (a 20% volatility understatement) and the desk still passes 94.6% of the time.
 
 ## Interview questions
 

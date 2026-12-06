@@ -238,12 +238,14 @@ def strictness() -> dict[str, float]:
     fail = ((a > 12) | (b > 30)).mean()
     se = math.sqrt(p15 * (1.0 - p15) / sims)
     assert abs(fail - p15) < 4.0 * se
+    assert f"{fail:.3f}" == "0.745" and f"{se:.4f}" == "0.0031"
+    assert round(1.0 - 1.0 / 1.25, 2) == 0.20
     print(f"  true volatility 25% above the model's: {p125:.2%}; 50% above: {p15:.1%} (simulation {fail:.3f}, SE {se:.4f})")
     lo, hi = 1.0, 3.0
     for _ in range(80):
         mid = 0.5 * (lo + hi)
         lo, hi = (mid, hi) if failure_probability(mid) < 0.5 else (lo, mid)
-    assert f"{lo:.4f}" == "1.4193"
+    assert f"{lo:.4f}" == "1.4193" and round(1.0 - 1.0 / lo, 2) == 0.30
     p99_half, _ = exception_probs(lo)
     assert f"{p99_half:.4f}" == "0.0506"
     print(f"  50% failure needs true volatility {lo:.4f} times the model's (daily 99% exception rate {p99_half:.4f})")

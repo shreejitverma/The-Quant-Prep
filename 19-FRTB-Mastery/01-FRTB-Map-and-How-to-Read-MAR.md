@@ -108,7 +108,7 @@ An IMA bank therefore feeds the floor with its standardised market risk number, 
 
 The changes from d352 to d457 that a practitioner sees every day:
 
-- The simplified standardised approach became a recalibrated Basel II standardised approach with scaling factors 1.30, 3.50, 1.90 and 1.20 for interest rate, equity, FX and commodity risk (MAR40.2), not the reduced SbM d408 had floated.
+- The simplified standardised approach became a recalibrated Basel II standardised approach with scaling factors 1.30, 3.50, 1.90 and 1.20 for interest rate, equity, commodity and FX risk (MAR40.2), not the reduced SbM d408 had floated.
 - GIRR, FX and some CSR risk weights were recalibrated, with the $\sqrt 2$ reduction for specified currencies and pairs (MAR21.44, MAR21.88).
 - The P&L attribution test was rebuilt on two metrics, Spearman correlation and the Kolmogorov-Smirnov distance, with an amber zone that keeps a desk on the IMA under a capital surcharge (MAR32.42 to MAR32.44, MAR33.45).
 - The risk factor eligibility test was clarified, including the 24 observations with no 90-day period of fewer than four, or 100 observations (MAR31.13).

@@ -139,7 +139,7 @@ def credit_irt() -> dict[str, float]:
     csr_hand = 0.03 * 30e6 * cs01_per_unit  # one risk factor: K_b = |WS| (MAR21.4)
     assert ext_leg(30e6).amount == 135_000_000
     assert close(tb_b.sbm.capital, csr_hand) and tb_b.drc.capital == 0.0  # a net short only: max(0, 0 - HBR x 0) (MAR22.25)
-    assert bb_b == 2_400_000 and money(csr_hand) == "4,050,000"
+    assert bb_b == 2_400_000 and money(csr_hand) == "4,050,000" and money(bb_b + csr_hand) == "6,450,000"
     print(f"  matched (25m + 15m external = 40m IRT): banking book 8% x 30% x 40m = {money(bb_a)}, trading book {money(tb_a.capital)}")
     print(f"  unmatched (30m external): banking book 8% x 75% x 40m = {money(bb_b)}, trading book CSR {money(csr_hand)}, DRC 0")
     print(f"  totals: matched {money(bb_a)} against unmatched {money(bb_b + csr_hand)}")
