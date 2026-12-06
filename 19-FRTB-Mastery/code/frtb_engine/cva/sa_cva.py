@@ -206,6 +206,11 @@ def _net_by_factor(items: list[CvaSensitivity]) -> list[tuple[CvaSensitivity, fl
     return [(v[0], v[1], v[2]) for _, v in sorted(net.items())]
 
 
+def _validate_multiplier(multiplier: float) -> None:
+    if not math.isfinite(multiplier) or multiplier < P.SA_MULTIPLIER:
+        raise ValueError("SA-CVA multiplier must be finite and at least 1 (MAR50.41)")
+
+
 def class_capital(
     sensitivities: Iterable[CvaSensitivity],
     risk_class: str,
@@ -214,6 +219,7 @@ def class_capital(
     multiplier: float = P.SA_MULTIPLIER,
 ) -> CvaClassResult:
     """MAR50.47 to MAR50.53 for one risk class and one measure."""
+    _validate_multiplier(multiplier)
     by_bucket: dict[str, list[CvaSensitivity]] = defaultdict(list)
     for s in sensitivities:
         if s.risk_class == risk_class and s.measure == measure:
@@ -237,7 +243,7 @@ def class_capital(
                 total += rho * ws[i] * ws[j]
         total += P.SA_HEDGING_DISALLOWANCE * sum(x * x for x in ws_hdg)  # MAR50.53(1)
         kb = math.sqrt(max(total, 0.0))
-        sb = max(min(sum(ws), kb), -kb)  # MAR50.53(2)
+        sb = max(min(sum(ws), kb), -kb)  # MAR50.53(3)
         keys = tuple(("/".join(_factor_key(s)).strip("/"), w, h) for (s, _, _), w, h in zip(factors, ws, ws_hdg, strict=True))
         buckets.append(CvaBucketResult(bucket, kb, sb, keys))
     inner = sum(b.kb**2 for b in buckets)
@@ -253,6 +259,7 @@ def sa_cva_capital(
     sensitivities: Iterable[CvaSensitivity], reporting_currency: str = "USD", multiplier: float = P.SA_MULTIPLIER
 ) -> SaCvaResult:
     """MAR50.42 to MAR50.45: the simple sum of delta and vega capital over the risk classes."""
+    _validate_multiplier(multiplier)
     items = list(sensitivities)
     present = sorted({(s.risk_class, s.measure) for s in items}, key=lambda x: (RISK_CLASSES.index(x[0]), MEASURES.index(x[1])))
     classes = tuple(class_capital(items, rc, m, reporting_currency, multiplier) for rc, m in present)

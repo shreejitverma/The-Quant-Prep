@@ -47,7 +47,8 @@ The calculation has five steps (MAR22.3): gross JTD per exposure, offsetting per
 - Securitisations non-CTP: tranches and positions decomposed into replicating tranches (MAR22.27, MAR22.28).
 - CTP: the correlation trading portfolio of MAR20.5, including its single-name and index hedges, which are removed from the non-securitisation class (MAR22.6).
 - Sovereign, public sector entity and multilateral development bank claims may get a zero risk weight at national discretion (MAR22.7).
-- An equity investment in a fund that cannot be looked through is an unrated equity, with the maximum risk weight the fund's mandate allows if it may invest mainly in high-yield or distressed names (MAR22.8 and its FAQ).
+- An equity investment in a fund that cannot be looked through is an unrated equity, with the maximum risk weight the fund's mandate allows if it may invest mainly in high-yield or distressed names (MAR22.8).
+  These generated exposures cannot offset or diversify other exposures.
 
 ### Gross JTD (MAR22.9 to MAR22.14)
 
@@ -88,7 +89,8 @@ Two FAQs widen the table:
 - a convertible bond is a vanilla bond plus a long equity option, and the option's P&L must be included (FAQ2 to MAR22.14);
 - for a multi-name product, the JTD of each name is the value with that name defaulted at zero recovery minus the value with no default (FAQ1 to MAR22.5).
 
-The engine generalises the second definition to single-name equity options: the JTD of a bought equity call is the premium it loses, and of a bought put the gain from receiving the strike.
+The engine uses the difference with the opposite sign from the FAQ, so a default loss is positive and a default gain is negative in line with MAR22.10 and MAR22.11.
+For a bought equity call it records the option value lost on default, and for a bought equity put it records the current option value less the strike received on default.
 That is a reading for single names, which MAR22.14 does not list.
 
 ### Maturity scaling (MAR22.15 to MAR22.18)
@@ -111,8 +113,8 @@ Put the stock at "more than one year" instead and the future hedges only a quart
 
 - Long and short gross JTDs to the same obligor may be offset where the short is of the same or lower seniority than the long (MAR22.19(1)).
   A short equity may offset a long bond; a short bond may not offset a long equity.
-- A guaranteed bond is an exposure to the obligor or the guarantor according to the credit risk mitigation rules of CRE22 (MAR22.19(1)(b)).
-- Exposures of more than one year offset fully; a short under one year offsets only its scaled amount (MAR22.19(2)).
+- A guaranteed bond is an exposure to the obligor or the guarantor according to the credit risk mitigation rules of CRE22 (MAR22.19(2)).
+- Exposures of more than one year offset fully; a short under one year offsets only its scaled amount (MAR22.19(3)).
 - The result can be a net long and a net short to the same obligor at once, aggregated separately (MAR22.21).
 
 With seniority ranks covered < senior < non-senior < equity, the engine uses each short against the eligible longs from the most senior short first.

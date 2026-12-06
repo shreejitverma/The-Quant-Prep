@@ -249,7 +249,7 @@ def section_3_desk() -> tuple[FactorPnL, np.ndarray]:
     runs = 3 * (len(es.LIQUIDITY_HORIZONS) + sum(distinct.values()))
     print(f"   distinct horizons per risk class: { {rc.value: n for rc, n in distinct.items()} }")
     print(f"   ES runs per day = 3 x (5 + {sum(distinct.values())}) = {runs} (the 'up to 63' of MAR33.15 FAQ1)")
-    assert sum(distinct.values()) == 16 and runs == 63
+    assert list(distinct.values()) == [3, 4, 3, 3, 3] and sum(distinct.values()) == 16 and runs == 63
 
     daily = desk_daily_pnl()
     ten_day = es.overlapping_sums(daily, 10)

@@ -318,6 +318,26 @@ def full_sa(mv: dict[str, float]) -> dict[str, float]:
     return out
 
 
+def check_interview_examples() -> None:
+    # MAR40.60 footnote 23: balance the currency book with a reporting-currency residual.
+    currencies = {"JPY": 50, "EUR": 100, "GBP": 150, "CAD": -20, "USD": -180}
+    residual = -sum(currencies.values())
+    fx = ssa.fx_capital(currencies, gold=-35)
+    assert close(fx, (sum(abs(v) for v in (*currencies.values(), residual)) / 2 + 35) * 0.08)
+    assert f"{fx:.1f}" == "26.8"
+
+    # MAR40.27: create matched weighted longs and shorts in the same 1-to-2-year band.
+    ir = ssa.interest_rate_general_risk([(1.5, 100 / 0.0125), (1.5, -90 / 0.0125)])
+    assert close(ir.vertical, 0.1 * (190 - 10) / 2) and close(ir.net_position, 10.0)
+    assert f"{ir.vertical:.0f}" == "9" and f"{ir.net_position:.0f}" == "10"
+
+    # MAR40.76: the equity underlying charge less the put's intrinsic value at spot.
+    equity_put = ssa.option_simplified_hedged(100 * 10, 0.16, 100 * (11 - 10))
+    assert close(equity_put, 100 * ((1 + 0.08 + 0.08) * 10 - 11))
+    assert f"{equity_put:.0f}" == "60"
+    print(f"  MAR40 interview examples: FX {fx:.1f}, vertical disallowance {ir.vertical:.0f}, hedged equity put {equity_put:.0f}")
+
+
 def main() -> None:
     _, mv = bond_sensitivities()
     for name, value in mv.items():
@@ -347,6 +367,7 @@ def main() -> None:
     assert round(f["sbm"], 6) == 16.740605 and round(f["drc_sov"], 6) == 0.610683 and round(f["drc_corp"], 6) == 1.636949
     assert round(rows[0][2], 6) == 6.199324 and round(rows[1][2], 6) == 5.6957 and round(f["sa_zero_sov"], 6) == 18.377553
     assert round(eu_ssa, 6) == 18.911021 and round(eu_sa, 6) == 17.314176
+    check_interview_examples()
     print("\nAll note 13 numbers verified.")
 
 

@@ -135,6 +135,16 @@ def bump(vec: np.ndarray, k: int, h: float = BP) -> np.ndarray:
 
 def sensitivities() -> tuple[list[CvaSensitivity], dict[str, float]]:
     base = {"BANKCO": cva1(), "INDCO": cva2()}
+    # Discrete integration by parts: weight changes rather than default probability increments.
+    for name, maturity, exposure in (
+        ("BANKCO", 5.0, lambda t: ee_swap(t, ZERO, SIGMA_N)),
+        ("INDCO", 3.0, lambda t: ee_fx(t, FX_SPOT, SIGMA_FX)),
+    ):
+        times = np.arange(DT, maturity + DT / 2, DT)
+        weights = np.array([df(t, ZERO) * exposure(t) for t in times])
+        probabilities = np.array([survival(t, SPREADS[name]) for t in times])
+        expected = LGD * (weights[0] + np.diff(weights) @ probabilities[:-1] - weights[-1] * probabilities[-1])
+        assert close(base[name], expected)
     hbase = {h: hedge_value(h) for h in HEDGES}
     out: list[CvaSensitivity] = []
     # Counterparty credit spread delta (MAR50.65): CVA of each counterparty, hedge of each reference name.

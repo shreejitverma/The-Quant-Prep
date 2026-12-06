@@ -128,8 +128,8 @@ The tables they generate are served, and the tests confirm that the formulas rep
 
 The IMA half of the engine (`frtb_engine/ima/`) imports the types in `core.py` and needs three things from the standardised side, all served by `sa/capital.py`:
 
-- the SA requirement of every desk as a standalone portfolio (`standardised_by_desk`), which MAR21.7(2)(b) defines with the scenario maximum taken desk by desk;
-- the SA requirement of the desks outside model scope as one portfolio (`standardised_capital(portfolio.for_desks(...))`);
+- the SA requirement of each IMA-eligible desk as a standalone portfolio (MAR11.8(2)) (`standardised_by_desk`), with the scenario maximum taken desk by desk (MAR21.7(2)(b));
+- the SA requirement of the desks outside model scope as one portfolio (`standardised_capital(portfolio.for_desks(...))`, MAR33.40);
 - the SA requirement of all desks together, which is calculated and reported monthly whatever the model status (MAR20.2).
 
 Nothing in `sa/` imports `ima/`, so the standardised engine runs alone.
@@ -274,7 +274,7 @@ A listed instrument is excluded only from the other-residual-risk category; with
 
 ### Example 7: the total and the desks
 
-$SA = 91{,}462{,}085 + 9{,}226{,}518 + 745{,}000 = 101{,}433{,}603$, and $RWA = 12.5 \times SA = 1{,}267{,}920{,}044$ (MAR20.1, MAR20.4).
+The SbM, DRC and RRAO components above give $SA = 101{,}433{,}603$ and $RWA = 1{,}267{,}920{,}044$, both calculated before rounding (MAR20.1, MAR20.4).
 
 | Desk | SbM | DRC | RRAO | SA standalone |
 | :--- | ---: | ---: | ---: | ---: |
@@ -421,7 +421,7 @@ The SA of the two in-model desks is 41,565,735, and the two portfolios together 
 > A test that compares the engine with itself, or two copies of one formula, proves nothing.
 
 > [!question]- frtb-cap-ima-hook | What does the internal models approach need from the standardised engine?
-> The standardised requirement of every desk as a standalone portfolio, the requirement of the desks outside model scope as one portfolio, and the requirement of all desks together, which is calculated and reported monthly regardless of model approval (MAR20.2, MAR21.7(2)).
+> The standardised requirement of each IMA-eligible desk as a standalone portfolio (MAR11.8(2)), the requirement of the desks outside model scope as one portfolio, and the requirement of all desks together, which is calculated and reported monthly regardless of model approval (MAR20.2, MAR21.7(2)).
 > In the sample, a split into in-model desks (RATES, FXO) and standardised desks gives 41,565,735 and 61,363,315, which is 1,495,446 more than the single SA portfolio.
 
 ## Further reading

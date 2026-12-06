@@ -5,7 +5,7 @@ tier: senior
 status: solid
 prereqs: [frtb-internal-model-approach-es, frtb-backtesting-and-pla-testing, var-and-expected-shortfall]
 est_hours: 7
-sources: [Basel Framework MAR33 Internal models approach capital requirements calculation (version effective 1 January 2023 last updated 5 June 2020) https://www.bis.org/basel_framework/chapter/MAR/33.htm, Basel Framework MAR32 Internal models approach backtesting and P&L attribution test requirements (version effective 1 January 2023) https://www.bis.org/basel_framework/chapter/MAR/32.htm, Basel Framework MAR31 Internal models approach model requirements (version effective 1 January 2023) https://www.bis.org/basel_framework/chapter/MAR/31.htm, BCBS d352 Minimum capital requirements for market risk (January 2016), BCBS d457 Minimum capital requirements for market risk (January 2019), EBA Report Results from the 2025 Market Risk Benchmarking Exercise Part 1 IMA EBA/REP/2026/11 (June 2026), Hull and White (1998) Incorporating volatility updating into the historical simulation method for value-at-risk. Journal of Risk 1(1), Barone-Adesi Giannopoulos and Vosper (1999) VaR without correlations for portfolios of derivative securities. Journal of Futures Markets 19(5) 583-602, Acerbi and Tasche (2002) Expected Shortfall a natural coherent alternative to Value at Risk. Economic Notes 31(2) 379-388, McNeil Frey and Embrechts (2015) Quantitative Risk Management revised edition Princeton University Press]
+sources: [Basel Framework MAR33 Internal models approach capital requirements calculation (version effective 1 January 2023 last updated 5 June 2020) https://www.bis.org/committees/bcbs/basel-framework/standard/mar/33/inforce/2023-01-01/published/2020-06-05, Basel Framework MAR32 Internal models approach backtesting and P&L attribution test requirements (version effective 1 January 2023) https://www.bis.org/committees/bcbs/basel-framework/standard/mar/32/inforce/2023-01-01/published/2020-03-27, Basel Framework MAR31 Internal models approach model requirements (version effective 1 January 2023) https://www.bis.org/committees/bcbs/basel-framework/standard/mar/31/inforce/2023-01-01/published/2020-06-05, BCBS d352 Minimum capital requirements for market risk (January 2016), BCBS d457 Minimum capital requirements for market risk (January 2019), EBA Report Results from the 2025 Market Risk Benchmarking Exercise Part 1 IMA EBA/REP/2026/11 (June 2026), Hull and White (1998) Incorporating volatility updating into the historical simulation method for value-at-risk. Journal of Risk 1(1), Barone-Adesi Giannopoulos and Vosper (1999) VaR without correlations for portfolios of derivative securities. Journal of Futures Markets 19(5) 583-602, Acerbi and Tasche (2002) Expected Shortfall a natural coherent alternative to Value at Risk. Economic Notes 31(2) 379-388, McNeil Frey and Embrechts (2015) Quantitative Risk Management revised edition Princeton University Press]
 ---
 
 # IMA: Expected Shortfall and Liquidity Horizons
@@ -17,7 +17,7 @@ The desk, its positions and its P&L history are hypothetical.
 
 ## TL;DR
 
-- Capital is a 97.5% one-tailed expected shortfall (MAR33.3); for a normal P&L it is $2.3378\sigma$ against $2.3263\sigma$ for the 99% VaR it replaced, a difference of 0.49%, so the change of measure moves capital only where tails are fat.
+- Capital is a 97.5% one-tailed expected shortfall (MAR33.3); for a normal P&L it is $2.3378\sigma$ against $2.3263\sigma$ for the 99% VaR it replaced, a difference of 0.49%, the difference depends on the loss distribution.
 - The base horizon is 10 days, computed from 10-day moves "without scaling from a shorter horizon" (MAR33.4), usually on overlapping windows; 250 overlapping windows carry the information of about 37 independent ones, not 250.
 - Each risk factor category has a liquidity horizon of 10, 20, 40, 60 or 120 days (MAR33.12 Table 2), a floor that a desk may raise and that is capped at the instrument's maturity.
 - The cascade $ES = \sqrt{\sum_j \left(ES_T(P,j)\sqrt{(LH_j - LH_{j-1})/T}\right)^2}$ needs five nested partial ES runs, with multipliers 1, 1, 2, 2 and 6 on the squared levels.
@@ -70,7 +70,7 @@ Two further consequences matter in practice.
 First, ES is subadditive and VaR is not, so desk-level ES numbers can be compared with the bank-wide number without the anomaly of a merged book showing more risk than its parts.
 Second, a 250-scenario historical simulation has $250 \times 2.5\% = 6.25$ scenarios in the ES tail, while the 99% VaR is the third worst scenario ($250 \times 1\% = 2.5$).
 The ES uses more observations than the VaR did, but it is still an average of about six numbers.
-Backtesting stays on one-day VaR at 97.5% and 99% (MAR32.18), which is why every IMA engine still produces VaR; see [Backtesting and PLA](../17-Regulatory-Capital-Basel-and-FRTB/12-FRTB-Backtesting-and-PLA-Testing.md).
+Desk-level regulatory backtesting uses one-day VaR at 97.5% and 99% (MAR32.18), which is why every IMA engine still produces VaR; see [Backtesting and PLA](../17-Regulatory-Capital-Basel-and-FRTB/12-FRTB-Backtesting-and-PLA-Testing.md).
 
 ### The 10-day base horizon and overlapping windows
 
@@ -127,11 +127,11 @@ The specified FX pairs are the 23 listed in the footnote to the table (19 agains
 The rules around the table decide many borderline cases.
 
 - The table is a floor: "on a desk-by-desk basis, n can be increased", but only to 20, 40, 60 or 120 days, with a documented rationale and supervisory approval (MAR33.12).
-- Horizons are "capped at the maturity of the related instrument"; FAQ4 makes the cap precise: use the next longer regulatory length compared with the maturity, so interest rate volatility (60 days) on an instrument maturing in 30 days gets 40 days.
+- Horizons are "capped at the maturity of the related instrument"; FAQ4 makes the cap precise: use the shortest regulatory length strictly longer than the maturity when that maturity is below the assigned horizon, so interest rate volatility (60 days) on an instrument maturing in 30 days gets 40 days.
 - Equity repo and dividend factors: 20 days for large cap, 60 days for all others (FAQ1).
 - Mono-currency and cross-currency basis: 10 days for specified currencies and 20 for unspecified, as for the rates themselves (FAQ2).
 - Inflation: consistent with the interest rate horizon of the currency (FAQ3).
-- Multi-sector credit and equity indices: the weighted average of the constituents' horizons, rounded up to the next regulatory length (FAQ5); an index that is 80% large cap and 20% small cap averages 12 days and gets 20.
+- Multi-sector credit and equity indices: the weighted average of the constituents' horizons, rounded up to the shortest regulatory length at least as long as the average (FAQ5); an index that is 80% large cap and 20% small cap averages 12 days and gets 20.
 
 Because the horizons differ by category inside a risk class, a single desk usually spans several of them.
 Counting the distinct horizons per class in the table gives 3 for interest rate, 4 for credit spread, 3 for equity, 3 for FX and 3 for commodity, 16 in total.
@@ -422,8 +422,8 @@ This is one reason the capital formula averages over 60 days and applies a multi
 
 ## Further reading
 
-- Basel Committee on Banking Supervision, Basel Framework, chapter MAR33 (version effective 1 January 2023, last updated 5 June 2020), paragraphs MAR33.1 to MAR33.12 and their FAQs, https://www.bis.org/basel_framework/chapter/MAR/33.htm.
-- Basel Framework, chapter MAR32, paragraph MAR32.18 and its FAQ on volatility scaling, https://www.bis.org/basel_framework/chapter/MAR/32.htm.
+- Basel Committee on Banking Supervision, Basel Framework, chapter MAR33 (version effective 1 January 2023, last updated 5 June 2020), paragraphs MAR33.1 to MAR33.12 and their FAQs, https://www.bis.org/committees/bcbs/basel-framework/standard/mar/33/inforce/2023-01-01/published/2020-06-05.
+- Basel Framework, chapter MAR32, paragraph MAR32.18 and its FAQ on volatility scaling, https://www.bis.org/committees/bcbs/basel-framework/standard/mar/32/inforce/2023-01-01/published/2020-03-27.
 - Basel Committee on Banking Supervision, *Minimum capital requirements for market risk*, BCBS d352, January 2016 (executive summary), and the revised standard BCBS d457, January 2019.
 - European Banking Authority, *Results from the 2025 market risk benchmarking exercise, Part 1: IMA*, EBA/REP/2026/11, June 2026.
 - Hull and White, "Incorporating volatility updating into the historical simulation method for value-at-risk", *Journal of Risk* 1(1), 1998.

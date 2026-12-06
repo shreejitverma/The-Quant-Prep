@@ -277,10 +277,19 @@ def securitisations() -> dict[str, float]:
     # With these inputs HBR_ctp = 1/2, so DRC_CDX = 100 and DRC_SOV = -1/2 x 100 = -50; total = max(100 - 25, 0) = 75.
     r_ctp = drc.drc_securitisation_ctp(ctp_example)
     assert close(r_ctp.capital, F(75))
-    # The paragraph's own +100 / -100 are bucket-level numbers: apply the aggregation directly.
-    agg = max(F(100) + F(1, 2) * F(-100), F(0))
-    assert agg == 50
-    print(f"  CTP aggregation (MAR22.45 example): buckets +100 and -100 -> {agg}; as positions with RW 100%: {r_ctp.capital:.0f}")
+    # Keep the gross long and short JTD equal so the HBR is exactly one half.
+    # These positions produce the paragraph's specified +100 and -100 bucket charges.
+    published = drc.drc_securitisation_ctp(
+        [
+            SecDrcPosition("D", "cdx", "CDX NA IG", "cdx", 200.0, 0.50),
+            SecDrcPosition("D", "sov", "Major Sovereign", "sov", -200.0, 1.0),
+        ]
+    )
+    assert published.bucket("CDX NA IG").capital == 100.0
+    assert published.bucket("Major Sovereign").capital == -100.0
+    agg = published.capital
+    assert agg == max(F(100) + F(1, 2) * F(-100), F(0)) == 50
+    print(f"  CTP aggregation (MAR22.45 example): buckets +100 and -100 -> {agg:.0f}; as positions with RW 100%: {r_ctp.capital:.0f}")
     return {"nonctp": float(expected), "hbr_nonctp": float(hbr), "ctp_positions": r_ctp.capital}
 
 

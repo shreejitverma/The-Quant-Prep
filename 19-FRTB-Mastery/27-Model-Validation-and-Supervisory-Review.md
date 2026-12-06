@@ -14,8 +14,8 @@ sources: [Basel Framework MAR21 MAR30 MAR32 MAR33 MAR99 (versions effective 1 Ja
 
 - Basel requires a validation unit separate from model development that validates every IMA model initially, after significant changes and at least annually, and that validation must include PLA and backtesting, tests of assumptions, an assessment of the HPL methodology and hypothetical portfolios (MAR30.8, MAR30.17).
 - Regulatory backtesting is a coarse pass or fail; validation adds statistical tests with power: Kupiec rejects 7 exceptions in 250 days at 99% (p = 0.0190), Christoffersen catches clustering that counting misses, and PIT p-values test the whole forecast distribution.
-- The ECB expects, as best practice, Kupiec and Christoffersen tests, a uniformity test of PIT p-values, an ES/VaR ratio check against a 0.9 threshold, a direct ES backtest and a split of results into modellable and non-modellable risk factors, for the bank and for every IMA desk (guide, June 2026, paragraph 76).
-- SA sensitivities are not an approved model but they are the fallback, the benchmark and the floor input, they must come from the independent risk control unit's pricing models (MAR21.17), and an independent challenger calculation is the cheapest control.
+- The ECB expects, as best practice, Kupiec and Christoffersen tests, a uniformity test of PIT p-values, an ES/VaR ratio check against a 0.9 threshold, a direct ES backtest and a split of results into modellable and non-modellable risk factors at bank level, with Kupiec, Christoffersen and PIT uniformity also applied to each IMA desk (guide, June 2026, paragraph 76).
+- SA sensitivities are not an approved model but they are the fallback, the benchmark and the floor input, they must come from the independent risk control unit's pricing models (MAR21.17), and an independent challenger can verify the aggregation.
 - Supervisors find the same weaknesses repeatedly: the ECB's TRIM recorded over 900 market risk findings in 31 banks, most on VaR methodology (240), regulatory backtesting (159) and IMA scope (152), with P&L definitions the most common backtesting failure.
 
 ## Learning objectives
@@ -38,7 +38,7 @@ sources: [Basel Framework MAR21 MAR30 MAR32 MAR33 MAR99 (versions effective 1 Ja
 | Independent review | Internal audit or external auditor reviews the whole system annually, including data, pricing model approval, volatility and correlation assumptions, valuation and risk transformation, backtesting and PLA, and the alignment of the capital and internal models | MAR30.16 |
 | External validation | Auditors or supervisors confirm internal validation works, formulas and pricing are validated by a unit independent of trading, the model structure fits the business, and backtesting and PLA results and inputs are available | MAR30.18 |
 | Change control | Prior supervisory approval of significant model changes | MAR30.14 |
-| PLA data | RTPL input data may be aligned to HPL data only for documented, justified provider or snapshot differences; HPL may never be aligned to RTPL, and residual operational noise may not be adjusted away | MAR32.30 to MAR32.33 |
+| PLA data | RTPL input data may be aligned to HPL data only for documented, justified differences in provider, snapshot or input-data transformation, while each engine retains its own valuation methodology; HPL may never be aligned to RTPL, and residual operational noise may not be adjusted away | MAR32.30 to MAR32.33 |
 
 ### FRTB-specific validation areas
 
@@ -47,7 +47,7 @@ sources: [Basel Framework MAR21 MAR30 MAR32 MAR33 MAR99 (versions effective 1 Ja
 - NMRF: that the stress scenario reaches the required severity and that the aggregation follows MAR33.17 ([note 17](17-NMRF-Stress-Scenario-Capital.md)).
 - PLA: that HPL, RTPL and APL definitions match MAR10.31 to MAR10.33 and MAR32.22 to MAR32.29, and that any RTPL data alignment meets MAR32.30 to MAR32.33 ([note 19](19-PLA-Test-in-Practice.md)).
 - Default risk model: PD and LGD sources, the two-factor structure, the 99.9% one-year horizon and constant positions ([note 18](18-IMA-Default-Risk-Charge-Model.md)).
-- Pricing models: the same models drive HPL, sensitivities and the ES revaluation, or the differences are measured; MAR30.10 requires the capital and internal models to share risk factors and valuation models.
+- Pricing models: the same models drive HPL, sensitivities and the ES revaluation, or the differences are measured; MAR30.10 calls for the capital and internal risk models to cover the same risk factors and use similar valuation models where both use them.
 
 ### Statistical tests on exceptions
 
@@ -88,12 +88,13 @@ The KS distance weighs the whole distribution, so it can miss a tail problem tha
 For a normal P&L the population ratio $\text{ES}_{97.5\%}/\text{VaR}_{99\%}$ is $\phi(z_{0.975})/(0.025\,z_{0.99}) = 1.0049$, which is why the Committee chose 97.5% ES as the counterpart of 99% VaR; for a Student $t$ with 5 degrees of freedom it is 1.0466.
 Footnote 19 of the guide says the 0.9 threshold is the one-sided lower 95% confidence bound assuming $t_5$ P&L and 250 scenarios, averaged over 250 days.
 Simulating one day's estimate from 250 $t_5$ scenarios gives a 5% quantile of about 0.900, which reproduces the threshold.
-An average over 250 days of such estimates would have a much tighter lower bound if the days were independent, so the 0.9 matches the single-day bound; consecutive days share most of their historical scenarios, so the true bound for the average lies between the two.
-The practical reading: a ratio persistently below 0.9 says the model's tail beyond the 99% VaR is thinner than any reasonable fat-tailed P&L, a sign of over-smoothed or truncated scenarios.
+The lower bound for an average of daily ratios depends on their joint distribution, including the overlap between historical scenario windows.
+The single-day simulation checks the scale of the threshold.
+A ratio persistently below 0.9 warrants investigation of the scenario distribution and the model's tail estimates.
 
 ### Validating SA sensitivities and the engine
 
-The SA has no model approval, but it is the fallback for failing desks, the benchmark in MAR11.8, the cap in MAR33.43 and the output floor input, and the supervisor can demand it at any time (MAR20.3).
+The SA has no model approval, but it is the fallback for failing desks, the benchmark in MAR11.8, the all-desk comparator for the PLA surcharge cap in MAR33.43 and the output floor input, and the supervisor can demand it at any time (MAR20.3).
 Its inputs come from the bank's own pricing models used by the independent risk control unit (MAR21.17) within a CAP50 prudent valuation framework (MAR21.18), and an alternative formulation of a sensitivity is acceptable only if the bank shows it is very close to the prescribed one (FAQ1 to MAR21.16).
 A practical control set:
 
@@ -121,7 +122,7 @@ Simulations use numpy's default generator with seed 27 (PIT) and 76 (ES/VaR rati
 
 A desk has 7 exceptions at 99% in 250 days.
 $\hat p = 0.028$, $\text{LR} = 5.4970$, the $\chi^2_1$ p-value is 0.0190 and the exact binomial $P(X \ge 7) = 0.0137$: reject at 5%.
-At 250 days the test starts rejecting at 7 exceptions, where the Basel bank-wide traffic light is amber with multiplier 1.83 (MAR32.9).
+At 250 days the test rejects for excess exceptions starting at 7, where the Basel bank-wide traffic light is amber with multiplier 1.83 (MAR32.9).
 Zero exceptions also give $\text{LR} = 5.0252$, a rejection: the model is too conservative to be informative.
 
 ### Example 2: clustered exceptions

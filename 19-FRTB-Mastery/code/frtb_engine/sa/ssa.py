@@ -33,8 +33,8 @@ SSA_SPECIFIC_BY_MATURITY = ((0.5, 0.0025), (2.0, 0.0100), (math.inf, 0.0160))
 SSA_SPECIFIC_GOVERNMENT = {"AAA_TO_AA-": 0.0, "BB+_TO_B-": 0.08, "BELOW_B-": 0.12, "UNRATED": 0.08}
 SSA_SPECIFIC_OTHER = {"BB+_TO_BB-": 0.08, "BELOW_BB-": 0.12, "UNRATED": 0.08}
 SSA_EQUITY_INDEX_ADDON = 0.02  # MAR40.47: net position in a diversified index contract
-SSA_VEGA_SHIFT = 0.25  # MAR40.80(3): proportional shift in volatility of +/- 25%
-# MAR40.76 footnote 32 and MAR40.80(1): charge per unit of underlying value for options.
+SSA_VEGA_SHIFT = 0.25  # MAR40.80(6): proportional shift in volatility of +/- 25%
+# MAR40.76 footnote 32 and MAR40.80(2): charge per unit of underlying value for options.
 SSA_OPTION_CHARGE = {"equity": 0.16, "fx": 0.08, "commodity": 0.15}  # equity: 8% specific + 8% general (MAR40.76 example)
 
 
@@ -207,7 +207,7 @@ def gamma_impact(gamma: float, variation_of_underlying: float) -> float:
 def delta_plus_gamma_vega(options_by_underlying: Mapping[str, Sequence[tuple[float, float, float]]]) -> tuple[float, float]:
     """MAR40.80: gamma and vega capital of the delta-plus method.
 
-    `options_by_underlying` maps an underlying (as defined in MAR40.80(2)) to its options as
+    `options_by_underlying` maps an underlying (as defined in MAR40.80(3)) to its options as
     (gamma, VU, vega x implied volatility). Gamma: sum the gamma impacts per underlying and charge the absolute
     value of each negative net. Vega: per underlying, |sum of vega x 25% of volatility|, summed over underlyings.
     """

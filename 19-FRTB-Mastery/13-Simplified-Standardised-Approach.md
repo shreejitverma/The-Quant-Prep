@@ -89,9 +89,9 @@ A duration method with a 5% vertical disallowance is available with supervisory 
 ### Equity, FX and commodities
 
 - Equity (MAR40.41 to MAR40.52): per national market, 8% of the gross position (specific) plus 8% of the net position (general); 2% on the net position in a diversified index contract (MAR40.47); 4% on index arbitrage carved out under MAR40.49 and MAR40.50.
-- FX (MAR40.53 to MAR40.62): the shorthand method takes 8% of the larger of the summed net longs and summed net shorts, plus the absolute net gold position; the Table 9 example is $8\% \times (300 + 35) = 26.8$.
+- FX (MAR40.53 to MAR40.62): the shorthand method takes 8% of the sum of two amounts: the larger of the summed net longs and summed net shorts, and the absolute net gold position; the Table 9 example is $8\% \times (300 + 35) = 26.8$.
   Gold is FX, not commodity (MAR40.53 footnote 19).
-  A bank with insignificant FX business may be exempt if gross FX business is at most 100% and the net open position at most 2% of eligible capital (MAR40.62).
+  A national authority may exempt a bank with insignificant FX business that takes no FX positions for its own account, provided gross FX business is at most 100% and the net open position is at most 2% of eligible capital (MAR40.62).
 - Commodities (MAR40.63 to MAR40.73): the simplified approach charges 15% of the net and 3% of the gross position per commodity; the maturity ladder charges 1.5% on matched positions per band, 0.6% per band a net position is carried forward and 15% on the residual.
 
 ### Options (MAR40.74 to MAR40.86)

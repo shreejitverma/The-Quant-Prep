@@ -33,7 +33,7 @@ sources: [Basel Framework MAR23 Standardised approach residual risk add-on (vers
 The sensitivities-based method prices risk through a fixed set of risk factors and a second-order curvature term.
 Anything else, such as the jump of a barrier option's delta near the barrier, the correlation inside a basket option or the behaviour of retail borrowers, is invisible to it.
 The committee's answer was not more risk factors but a crude, conservative, model-free charge on notional, computed separately and added to the rest of the standardised requirement (MAR23.1, MAR23.8).
-The scope of the RRAO does not change the risk factors of the sensitivities-based method or the DRC: an instrument in the RRAO still gets its delta, vega, curvature and DRC (MAR23.8(1)).
+The scope of the RRAO does not change the risk factors of the sensitivities-based method or the DRC: an instrument in the RRAO still gets any applicable delta, vega, curvature and DRC charges (MAR23.8(1)).
 
 ### Exotic underlyings (MAR23.3)
 
@@ -108,7 +108,7 @@ The independent route in the script is a classification table typed from the MAR
 ### Why the RRAO drives exotics decisions
 
 - It ignores hedging: a barrier hedged by a near-matching barrier from another dealer pays twice, 300,000 instead of 150,000 on 150 million; only an exact back-to-back removes both.
-- It rewards replication: a digital charged 50,000 on 50 million can be restructured as a tight call spread, two vanillas, with no add-on.
+- Replacing a digital charged 50,000 on 50 million with a tight call spread removes that add-on and changes the payoff near the strike.
 - It is a running cost proportional to notional: at a 10% cost of capital, 0.1% of notional is 1 basis point of notional a year and 1.0% is 10 basis points, which is a large share of the margin on long-dated, high-notional products such as Bermudan swaptions or callable notes.
 - It makes listing or clearing valuable for other residual risks but not for exotic underlyings.
 
@@ -178,7 +178,7 @@ A bond callable on several fixed dates is arguably also an option exercisable on
 ### Example 3: decisions
 
 - Hedging the 150 million client barrier with a dealer barrier at a slightly different strike raises the add-on from 150,000 to 300,000; an exact back-to-back takes it to zero.
-- A 50 million digital costs 50,000; the same exposure as a call spread costs nothing.
+- A 50 million digital costs 50,000; a replacement vanilla call spread approximates the digital payoff and incurs no RRAO.
 - The variance swap convention changes its add-on between 10,000 and 100,000.
 - At a 10% cost of capital the add-on costs 1 basis point of notional a year for other residual risks and 10 basis points for exotic underlyings.
 
@@ -238,7 +238,8 @@ A bond callable on several fixed dates is arguably also an option exercisable on
 > Hedging a 150 million barrier with a near-matching barrier from another dealer puts both in the add-on: 300,000 instead of 150,000.
 
 > [!question]- frtb-rrao-replication | How can a desk legitimately reduce the RRAO on a digital option?
-> Replace or hedge it with a call spread, which is a linear combination of two vanilla options and so outside MAR23.4(1).
+> Replacing it with a vanilla call spread removes the charge under MAR23.4(1) at the cost of changing the payoff near the strike.
+> Adding the spread as a hedge leaves the digital subject to its gross-notional charge (MAR23.7, MAR23.8).
 > Or hedge it exactly back-to-back with a third party, which removes both legs (MAR23.7).
 
 > [!question]- frtb-rrao-notional-convention | Why is the notional convention for a variance swap material?
