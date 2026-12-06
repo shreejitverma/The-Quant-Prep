@@ -215,7 +215,7 @@ An implementation that compares a floating-point $30 \times 0.004$ with $0.12$ c
 
 ## Interview questions
 
-> [!question]- frtb-ps-girr-steepener | P1. USD PV01 is +50,000 at 2y and -30,000 at 5y on one curve, with the sqrt(2) election. What is GIRR delta capital and which scenario binds?
+> [!question]- frtb-ps-girr-flattener | P1. USD PV01 is +50,000 at 2y and -30,000 at 5y on one curve, with the sqrt(2) election. What is GIRR delta capital and which scenario binds?
 > $2{,}647{,}207.59$, in the low scenario.
 > $WS = 4{,}596{,}194.08$ and $-2{,}333{,}452.38$ with $\rho = e^{-0.045} = 0.955997$ (MAR21.46); $K_b$ is 2,462,489.39 medium, 2,262,741.70 high (correlation capped at 1) and 2,647,207.59 low ($\rho = 0.911995$).
 > A hedged book binds in low; the hedge leaves 57.6% of the 2-year leg's capital.
