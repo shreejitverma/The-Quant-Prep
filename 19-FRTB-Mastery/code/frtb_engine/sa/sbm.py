@@ -513,6 +513,13 @@ def _bucket_sort_key(bucket: str) -> tuple[int, int, str]:
 # ---------------------------------------------------------------------------
 
 
+def _require_finite(value: float, what: str) -> float:
+    """Raise on NaN or infinity: max(x, nan) is x in Python, so a non-finite term would otherwise vanish silently."""
+    if not math.isfinite(value):
+        raise ValueError(f"{what} is not finite ({value!r}): a NaN input or a floating-point overflow")
+    return value
+
+
 def _psi(a: float, b: float) -> float:
     """MAR21.5(3)(b), (4)(b): 0 if both arguments are negative, 1 otherwise."""
     return 0.0 if a < 0.0 and b < 0.0 else 1.0
@@ -524,12 +531,12 @@ def _delta_vega_bucket(
     ws = np.array([f.weighted for f in factors])
     sb = float(ws.sum())
     if is_other_bucket(risk_class, bucket):
-        kb = float(np.abs(ws).sum())  # MAR21.56(1), MAR21.69(1), MAR21.79(1)
+        kb = _require_finite(float(np.abs(ws).sum()), f"K_b of bucket {bucket}")  # MAR21.56(1), MAR21.69(1), MAR21.79(1)
     else:
         keys = [(f.qualifier, f.label1, f.label2) for f in factors]
         rho = correlation_matrix(risk_class, measure, bucket, keys, scenario)
-        kb = math.sqrt(max(float(ws @ rho @ ws), 0.0))  # MAR21.4(4)
-    return BucketResult(bucket, kb, sb, tuple(factors))
+        kb = math.sqrt(max(_require_finite(float(ws @ rho @ ws), f"K_b^2 of bucket {bucket}"), 0.0))  # MAR21.4(4)
+    return BucketResult(bucket, kb, _require_finite(sb, f"S_b of bucket {bucket}"), tuple(factors))
 
 
 def _curvature_side(cvr: np.ndarray, rho: np.ndarray) -> float:
@@ -540,14 +547,15 @@ def _curvature_side(cvr: np.ndarray, rho: np.ndarray) -> float:
         for j in range(n):
             if i != j:
                 total += rho[i, j] * cvr[i] * cvr[j] * _psi(cvr[i], cvr[j])
-    return math.sqrt(max(total, 0.0))
+    return math.sqrt(max(_require_finite(total, "curvature K_b^2"), 0.0))
 
 
 def _curvature_bucket(risk_class: RiskClass, bucket: str, factors: Sequence[FactorResult], scenario: Scenario) -> BucketResult:
     up = np.array([f.cvr_up for f in factors])
     down = np.array([f.cvr_down for f in factors])
     if is_other_bucket(risk_class, bucket):
-        kb_up, kb_down = float(np.maximum(up, 0.0).sum()), float(np.maximum(down, 0.0).sum())  # MAR21.56(2), .69(2), .79(2)
+        kb_up = _require_finite(float(np.maximum(up, 0.0).sum()), f"K_b+ of bucket {bucket}")  # MAR21.56(2), .69(2), .79(2)
+        kb_down = _require_finite(float(np.maximum(down, 0.0).sum()), f"K_b- of bucket {bucket}")
     else:
         keys = [(f.qualifier, f.label1, f.label2) for f in factors]
         rho = correlation_matrix(risk_class, RiskMeasure.CURVATURE, bucket, keys, scenario)
@@ -556,7 +564,7 @@ def _curvature_bucket(risk_class: RiskClass, bucket: str, factors: Sequence[Fact
         select_up = kb_up > kb_down
     else:
         select_up = float(up.sum()) > float(down.sum())  # MAR21.5(3)(a)(iii)
-    sb = float(up.sum()) if select_up else float(down.sum())  # MAR21.5(4)(a)
+    sb = _require_finite(float(up.sum()) if select_up else float(down.sum()), f"S_b of bucket {bucket}")  # MAR21.5(4)(a)
     return BucketResult(bucket, max(kb_up, kb_down), sb, tuple(factors), kb_up, kb_down, "up" if select_up else "down")
 
 
@@ -569,17 +577,17 @@ def _across_buckets(risk_class: RiskClass, measure: RiskMeasure, buckets: list[B
     alternative = floored = False
     if measure is RiskMeasure.CURVATURE:
         cross = sum(gamma[i, j] * sb[i] * sb[j] * _psi(sb[i], sb[j]) for i in range(len(core)) for j in range(len(core)) if i != j)
-        arg = float((kb**2).sum() + cross)  # MAR21.5(4), floored at zero by the formula itself
+        arg = _require_finite(float((kb**2).sum() + cross), "across-bucket argument")  # MAR21.5(4), floored at zero by the formula
     else:
-        arg = float((kb**2).sum() + sb @ gamma @ sb)  # MAR21.4(5)
+        arg = _require_finite(float((kb**2).sum() + sb @ gamma @ sb), "across-bucket argument")  # MAR21.4(5)
         if arg < 0.0:
             sb = np.clip(sb, -kb, kb)  # MAR21.4(5)(b): S_b = max(min(sum WS_k, K_b), -K_b)
-            arg = float((kb**2).sum() + sb @ gamma @ sb)
+            arg = _require_finite(float((kb**2).sum() + sb @ gamma @ sb), "across-bucket argument")
             alternative = True
             core = [BucketResult(b.bucket, b.kb, float(s), b.factors) for b, s in zip(core, sb, strict=True)]
         if arg < 0.0:
             floored = True  # not prescribed by the text: reported, never silent
-    capital = math.sqrt(max(arg, 0.0)) + sum(b.kb for b in additive)
+    capital = _require_finite(math.sqrt(max(arg, 0.0)) + sum(b.kb for b in additive), "capital")
     return MeasureResult(risk_class, measure, scenario, capital, tuple(core + additive), alternative, floored)
 
 
@@ -604,7 +612,15 @@ def measure_capital(
     scenario: Scenario,
     config: SbmConfig = DEFAULT_CONFIG,
 ) -> MeasureResult:
-    """Capital of one (risk class, measure) under one scenario from netted risk factors."""
+    """Capital of one (risk class, measure) under one scenario from netted risk factors.
+
+    Every net amount, CVR+ and CVR- must be finite, and so must every intermediate quadratic form: a NaN CVR-
+    would otherwise lose the max(K_b+, K_b-) comparison and leave a finite, wrong capital.
+    """
+    for bucket, factors in net.items():
+        for key, values in factors.items():
+            for value in values:
+                _require_finite(value, f"net sensitivity {risk_class.value} {measure.value} bucket {bucket} factor {key}")
     buckets = []
     for bucket in sorted(net, key=_bucket_sort_key):
         factors = _factor_results(risk_class, measure, bucket, net[bucket], config)
@@ -626,7 +642,8 @@ def sbm_capital(sensitivities: Iterable[Sensitivity], config: SbmConfig = DEFAUL
     scenarios = []
     for scenario in SCENARIOS:
         measures = tuple(measure_capital(rc, m, net[(rc, m)], scenario, config) for rc, m in order)
-        scenarios.append(ScenarioResult(scenario, sum(r.capital for r in measures), measures))
+        total = _require_finite(sum(r.capital for r in measures), f"{scenario.value} scenario total")
+        scenarios.append(ScenarioResult(scenario, total, measures))
     binding = max(scenarios, key=lambda s: s.total)  # max keeps the first of equal totals
     return SbmResult(binding.total, binding.scenario, tuple(scenarios))
 

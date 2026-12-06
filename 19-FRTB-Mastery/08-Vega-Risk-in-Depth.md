@@ -65,7 +65,7 @@ A bank that switches a currency from log-normal to normal vega changes long-date
 
 | Risk class | Vega risk factor | Dimensions | Paragraph |
 | :--- | :--- | :--- | :--- |
-| GIRR | Implied volatility of options on rate-sensitive underlyings per currency | Option maturity and residual maturity of the underlying at expiry: each 0.5, 1, 3, 5 and 10 years | MAR21.8(2) |
+| GIRR | Implied volatility of options on rate-sensitive underlyings per currency | Option maturity and residual maturity of the underlying at expiry: each 0.5, 1, 3, 5 and 10 years | MAR21.8(4) |
 | GIRR inflation and cross-currency basis | Implied volatility per currency | Option maturity only | FAQ4 to MAR21.8 |
 | CSR (all three) | Implied volatility of options on the issuer or tranche spread | Option maturity | MAR21.9 to MAR21.11 |
 | Equity | Implied volatility of options on the spot price | Option maturity | MAR21.12(2) |
@@ -74,7 +74,7 @@ A bank that switches a currency from log-normal to normal vega changes long-date
 
 Details that decide the mapping:
 
-- The option maturity maps to one or several vertices; the underlying maturity maps to two or one (MAR21.8(2)).
+- The option maturity maps to one or several vertices; the underlying maturity maps to two or one (MAR21.8(4)).
 - A cap is a strip of caplets, each its own option: a 12-month cap starting in a year on a 3-month rate has option maturities of 12, 15, 18 and 21 months and an underlying residual maturity of 3 months (footnote 5 to MAR21.8).
 - There is no vega requirement for equity repo rates (MAR21.12).
 - FX vega is defined on the pair, so EUR/JPY volatility is one risk factor even though the delta and curvature of the same option split into EUR and JPY against the reporting currency.
@@ -303,7 +303,7 @@ Reporting this trade as one vega number at 3 years understates capital only slig
 > The cap also means a long vega position is charged its entire $s_k$, as if volatility could go to zero.
 
 > [!question]- frtb-vega-girr-dimensions | How many GIRR vega risk factors does one currency have, and how is a 2y into 7y swaption mapped?
-> 25: five option maturities times five residual maturities of the underlying, each on 0.5, 1, 3, 5 and 10 years (MAR21.8(2)).
+> 25: five option maturities times five residual maturities of the underlying, each on 0.5, 1, 3, 5 and 10 years (MAR21.8(4)).
 > With linear interpolation the expiry splits 50/50 between 1y and 3y and the tenor 60/40 between 5y and 10y.
 > A sensitivity of 800,000 becomes 240,000, 160,000, 240,000 and 160,000 at 1x5, 1x10, 3x5 and 3x10.
 

@@ -71,17 +71,37 @@ def bs_gamma(spot: float, strike: float, t: float, vol: float, r: float, q: floa
 
 
 def bs_by_integration(spot: float, strike: float, t: float, vol: float, r: float, q: float, call: bool = True) -> float:
-    """The same price as the discounted expected payoff under the log-normal density (Simpson, 20000 panels)."""
-    n, lo, hi = 20_000, -10.0, 10.0
-    h = (hi - lo) / n
+    """The same price as the discounted expected payoff under the log-normal density.
+
+    Simpson's rule (20000 panels) over the exercise region only, where the integrand is smooth, so the price is
+    accurate to about 1e-12 relative and differences of these prices reproduce s and CVR at the quoted rounding.
+    """
+    n = 20_000
     drift, sd = (r - q - 0.5 * vol * vol) * t, vol * math.sqrt(t)
+    kink = (math.log(strike / spot) - drift) / sd  # standard normal value at which the option is at the money at expiry
+    lo, hi = (kink, max(kink, sd) + 12.0) if call else (min(kink, 0.0) - 12.0, kink)
+    h = (hi - lo) / n
     total = 0.0
     for i in range(n + 1):
         z = lo + i * h
         terminal = spot * math.exp(drift + sd * z)
-        payoff = max(terminal - strike, 0.0) if call else max(strike - terminal, 0.0)
+        payoff = terminal - strike if call else strike - terminal
         total += (1 if i in (0, n) else 4 if i % 2 else 2) * payoff * norm_pdf(z)
     return math.exp(-r * t) * total * h / 3.0
+
+
+def second_derivative(value, x: float, h: float) -> float:
+    """Richardson-extrapolated central second difference: an O(h^4) gamma that does not use the closed-form gamma."""
+
+    def d2(step: float) -> float:
+        return (value(x + step) - 2.0 * value(x) + value(x - step)) / (step * step)
+
+    return (4.0 * d2(h / 2.0) - d2(h)) / 3.0
+
+
+def same_cvr(a: tuple[float, float, float], b: tuple[float, float, float], abs_tol: float) -> bool:
+    """(s, CVR+, CVR-) from the closed-form prices against the same triple from the integrated prices."""
+    return all(math.isclose(x, y, rel_tol=1e-9, abs_tol=abs_tol) for x, y in zip(a, b, strict=True))
 
 
 def cvr(value, x: float, rw: float) -> tuple[float, float, float]:
@@ -123,7 +143,14 @@ def single_options() -> dict[str, dict[str, float]]:
             return sign * n * unit
 
         s, up, down = cvr(value, EQ["spot"], RW8)
+
+        def value_int(spot: float, sign=sign, strike=strike, call=call) -> float:
+            legs = (True, False) if call is None else (call,)
+            return sign * n * sum(bs_by_integration(spot, strike, EQ["t"], EQ["vol"], EQ["r"], EQ["q"], c) for c in legs)
+
+        assert same_cvr((s, up, down), cvr(value_int, EQ["spot"], RW8), abs_tol=0.01)
         gamma = sign * n * bs_gamma(EQ["spot"], strike, EQ["t"], EQ["vol"], EQ["r"], EQ["q"]) * (2.0 if call is None else 1.0)
+        assert close(gamma, second_derivative(value, EQ["spot"], 0.5), rel=1e-9)
         # Taylor: V(x(1 + RW)) - V = Delta x RW + Gamma x^2 RW^2 / 2 + ..., and the bumped delta is s = Delta x + Gamma x^2 / 200 + ...
         proxy = -0.5 * gamma * EQ["spot"] ** 2 * RW8 * (RW8 - PCT)
         proxy_down = -0.5 * gamma * EQ["spot"] ** 2 * RW8 * (RW8 + PCT)
@@ -275,6 +302,16 @@ def fx_scalar() -> dict[str, float]:
     s_single, up_single, down_single = cvr(eurusd, e, rw)
     s_e, up_e, down_e = cvr(lambda x: eurjpy(x, j), e, rw)
     s_j, up_j, down_j = cvr(lambda x: eurjpy(e, x), j, rw)
+
+    def eurusd_int(x: float) -> float:
+        return -notional * bs_by_integration(x, strike_eurusd, t, vol, r_usd, r_eur)
+
+    def eurjpy_int(x_e: float, x_j: float) -> float:
+        return -notional * x_j * bs_by_integration(x_e / x_j, strike_eurjpy, t, vol, r_jpy, r_eur)
+
+    assert same_cvr((s_single, up_single, down_single), cvr(eurusd_int, e, rw), abs_tol=0.01)
+    assert same_cvr((s_e, up_e, down_e), cvr(lambda x: eurjpy_int(x, j), e, rw), abs_tol=0.01)
+    assert same_cvr((s_j, up_j, down_j), cvr(lambda x: eurjpy_int(e, x), j, rw), abs_tol=0.01)
     # Homogeneity: the USD value is homogeneous of degree one in (USD per EUR, USD per JPY), so a joint relative move
     # of both rates is exactly linear and the two analytic deltas sum to the value (Euler).
     assert close(eurjpy(e * 1.1, j * 1.1), 1.1 * eurjpy(e, j), rel=1e-12)
@@ -412,10 +449,12 @@ def short_gamma_book() -> dict[str, float]:
             return sum(qty * bs(x, strike, t, vol, r, q, call) for qty, strike, call in legs)
 
         s, up, down = cvr(value, spot, rw)
-        # Independent revaluation of the three points by numerical integration of each leg's payoff.
-        for shock in (0.0, rw, -rw):
-            direct = sum(qty * bs_by_integration(spot * (1 + shock), strike, t, vol, r, q, call) for qty, strike, call in legs)
-            assert close(direct, value(spot * (1 + shock)), rel=2e-5, abs_tol=5.0)
+
+        # Independent revaluation of all four points (spot, 1% bump, both shocks) by integrating each leg's payoff.
+        def value_int(x: float, legs=legs, vol=vol) -> float:
+            return sum(qty * bs_by_integration(x, strike, t, vol, r, q, call) for qty, strike, call in legs)
+
+        assert same_cvr((s, up, down), cvr(value_int, spot, rw), abs_tol=0.01)
         per_bucket[bucket].append((up, down))
         book.append(Sensitivity("EQ-VOL", f"{name}-OPT", RiskClass.EQUITY, D, bucket, name, "", "SPOT", s))
         book.append(Sensitivity("EQ-VOL", f"{name}-HEDGE", RiskClass.EQUITY, D, bucket, name, "", "SPOT", -s))  # stock or futures hedge
@@ -512,7 +551,22 @@ def girr_swaption() -> dict[str, float]:
         integrated = bs_by_integration(f0, strike, expiry, vol, 0.0, 0.0, True) + bs_by_integration(
             f0, strike, expiry, vol, 0.0, 0.0, False
         )
-        assert close(integrated, black_straddle(f0, strike, expiry, vol), rel=2e-5)
+        assert close(integrated, black_straddle(f0, strike, expiry, vol), rel=1e-10)
+
+        def value_int(r: float, strike=strike) -> float:
+            f, annuity = forward_and_annuity(r)
+            straddle = bs_by_integration(f, strike, expiry, vol, 0.0, 0.0, True) + bs_by_integration(
+                f, strike, expiry, vol, 0.0, 0.0, False
+            )
+            return -notional * annuity * straddle
+
+        base_i = value_int(r0)
+        s_i = (value_int(r0 + 1e-4) - base_i) / 1e-4
+        up_i, down_i = -(value_int(r0 + rw) - base_i - rw * s_i), -(value_int(r0 - rw) - base_i + rw * s_i)
+        convexity_i = (value_int(r0 + h) - 2.0 * base_i + value_int(r0 - h)) / (h * h)
+        assert same_cvr((s, up, down), (s_i, up_i, down_i), abs_tol=0.5)
+        assert close(proxy_up, -0.5 * convexity_i * rw * (rw - 1e-4), rel=0.0, abs_tol=0.5)
+        assert close(proxy_down, -0.5 * convexity_i * rw * (rw + 1e-4), rel=0.0, abs_tol=0.5)
         book = [Sensitivity("RATES-OPT", "STRADDLE", RiskClass.GIRR, C, "USD", "USD", cvr_up=up, cvr_down=down)]
         capital = sbm_capital(book, CONFIG).capital
         assert close(capital, max(up, down), rel=1e-12)
@@ -570,6 +624,19 @@ def failures() -> dict[str, float]:
     assert close(loss(spot * (1 + rw)), up, rel=1e-9) and close(loss(spot * (1 - rw)), down, rel=1e-9)  # hedged loss = CVR
     assert capital == 0.0
     assert 100_000.0 < worst < n * 150.0 and 0.05 < abs(worst_at) < 0.09  # bounded by one butterfly's maximum payoff
+
+    def butterfly_int(x: float) -> float:
+        return -n * sum(
+            bs_by_integration(x, lo, t, vol, r, q) - 2.0 * bs_by_integration(x, body, t, vol, r, q) + bs_by_integration(x, hi, t, vol, r, q)
+            for lo, body, hi in flies
+        )
+
+    assert same_cvr((s, up, down), cvr(butterfly_int, spot, rw), abs_tol=0.01)
+    i_worst = losses.index(worst)
+    base_int = butterfly_int(spot)
+    for i in (i_worst - 1, i_worst, i_worst + 1):
+        loss_int = -(butterfly_int(grid[i]) - base_int + hedge * (grid[i] / spot - 1.0))
+        assert close(loss_int, losses[i], rel=1e-9, abs_tol=0.01)
     out = {"fly_s": s, "fly_up": up, "fly_down": down, "fly_capital": capital, "fly_worst": worst, "fly_worst_at": worst_at}
     print(f"   option delta s {money(s)} hedged with futures; CVR+ {money(up)}  CVR- {money(down)}")
     print(f"   delta plus curvature capital {money(capital)}")
@@ -588,6 +655,14 @@ def failures() -> dict[str, float]:
     sb, up_b, down_b = cvr(lambda x: exchange(s1, x), s2, RW8)
     base = exchange(s1, s2)
     assert close(exchange(1.5 * s1, 1.5 * s2), 1.5 * base, rel=1e-12)  # homogeneous: a joint move is linear
+
+    def exchange_int(a: float, b: float) -> float:
+        # Under BETA as numeraire the exchange option is a call on ALPHA struck at BETA with r = q2 and q = q1.
+        return -units * bs_by_integration(a, b, tm, sigma, q2, q1)
+
+    assert close(base, exchange_int(s1, s2), rel=1e-10)
+    assert same_cvr((sa, up_a, down_a), cvr(lambda x: exchange_int(x, s2), s1, RW8), abs_tol=0.01)
+    assert same_cvr((sb, up_b, down_b), cvr(lambda x: exchange_int(s1, x), s2, RW8), abs_tol=0.01)
     book = [
         Sensitivity("EQD", "XCH", RiskClass.EQUITY, D, "8", "ALPHA", "", "SPOT", sa),
         Sensitivity("EQD", "XCH", RiskClass.EQUITY, D, "8", "BETA", "", "SPOT", sb),
@@ -604,6 +679,7 @@ def failures() -> dict[str, float]:
     loss_split = -(exchange(s1 * (1 + RW8), s2 * (1 - RW8)) - base)
     assert close(up_a, up_b, rel=1e-10) and close(down_a, down_b, rel=1e-10)  # put-call parity makes both single-factor CVRs equal
     assert close(loss_joint, -RW8 * base, rel=1e-12)
+    assert close(loss_split, -(exchange_int(s1 * (1 + RW8), s2 * (1 - RW8)) - exchange_int(s1, s2)), rel=1e-9, abs_tol=0.01)
     out.update({
         "xch_sa": sa, "xch_sb": sb, "xch_up_a": up_a, "xch_down_a": down_a, "xch_up_b": up_b, "xch_down_b": down_b,
         "xch_delta": delta_cap, "xch_curv": curv_cap, "xch_total": delta_cap + curv_cap,
