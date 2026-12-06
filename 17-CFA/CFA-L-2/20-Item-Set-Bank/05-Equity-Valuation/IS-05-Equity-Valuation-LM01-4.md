@@ -110,7 +110,7 @@ He also asks what the firm would be doing, in terms of the recognised uses of va
 > 4. **A.** Against peers: $12.6 / 14.0 - 1 = -0.100$, so the price is 10.0% below the peer benchmark (Duarte would be sold cheaply relative to peers).
 > Against small caps: $12.6 / 11.2 - 1 = 0.125$, so the price is 12.5% above that benchmark.
 > Both are relative statements against different benchmarks and can be simultaneously true if listed tile producers trade at a premium to small-cap industrials.
-> B is wrong because it uses the benchmark as the base ($14.0 / 12.6 - 1 = 0.1111$ and $11.2 / 12.6 - 1 = -0.1111$) rather than the subject's multiple.
+> B is wrong because it uses the subject's multiple as the base ($(12.6 - 14.0) / 12.6 = -0.1111$ and $(12.6 - 11.2) / 12.6 = 0.1111$) rather than the benchmark.
 > C is wrong because two relative valuations with different benchmarks do not contradict each other; neither establishes intrinsic value unless its benchmark is fairly valued.
 > 5. **A.** A third party's opinion to a board on whether merger terms are fair is a fairness opinion.
 > Setting the buy-sell price for unlisted shares is appraisal of a private business, a transaction-related valuation with no market price available.
@@ -126,6 +126,6 @@ He also asks what the firm would be doing, in terms of the recognised uses of va
 1. B: fair value and fair market value swapped (reporting versus transaction concept); C: going-concern value substituted for a specific buyer's investment value.
 2. A: prior-period market share used (period error); B: price growth omitted (partial forecast).
 3. A: asset-based model chosen despite specialised operating assets; C: DDM chosen despite irregular dividends and a control buyer.
-4. B: percentage computed on the benchmark as base; C: relative conclusions against different benchmarks treated as mutually exclusive.
+4. B: percentage computed on the subject's multiple as base instead of the benchmark; C: relative conclusions against different benchmarks treated as mutually exclusive.
 5. B: corporate event and share-based payment confused with a fairness opinion and a private appraisal; C: inferring market expectations assumed possible without a market price.
 6. A: forced rather than orderly liquidation value used; C: closure costs omitted (gross versus net liquidation value).

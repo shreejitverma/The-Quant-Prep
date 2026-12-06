@@ -55,7 +55,7 @@ Exhibit 2: Capital structure and cost of capital inputs
 
 Achterberg values Karuna with a two-stage FCFF model, with a terminal value at the end of year 3 based on the capitalized cash flow method.
 
-As a cross-check, she applies the guideline public company method using listed veterinary groups, which trade at a median EV/EBITDA of 8.0 and a mean of 8.9.
+As a cross-check, she applies the guideline public company method using the median EV/EBITDA of listed veterinary groups, which trade at a median of 8.0 and a mean of 8.9.
 Because the trading multiples reflect marketable minority interests, she adjusts the resulting equity value to a controlling basis using acquisition data.
 She does not apply a marketability discount to a 100% interest being acquired through an active sale process.
 

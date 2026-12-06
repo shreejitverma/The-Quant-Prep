@@ -1062,7 +1062,7 @@ Exhibit 2: Capital structure and cost of capital inputs
 
 Achterberg values Karuna with a two-stage FCFF model, with a terminal value at the end of year 3 based on the capitalized cash flow method.
 
-As a cross-check, she applies the guideline public company method using listed veterinary groups, which trade at a median EV/EBITDA of 8.0 and a mean of 8.9.
+As a cross-check, she applies the guideline public company method using the median EV/EBITDA of listed veterinary groups, which trade at a median of 8.0 and a mean of 8.9.
 Because the trading multiples reflect marketable minority interests, she adjusts the resulting equity value to a controlling basis using acquisition data.
 She does not apply a marketability discount to a 100% interest being acquired through an active sale process.
 
@@ -1725,7 +1725,7 @@ The jump in $R^2$ from 0.0341 to 0.5124 is in-sample fit, so the out-of-sample r
 > PV of 2026 to 2028 $= 101.2453 + 104.2184 + 107.2787 = 312.7424$.
 > $TV_{2028} = 336.0869/(0.08805 - 0.04) = 6{,}994.5240$; PV $= 6{,}994.5240/1.08805^3 = 5{,}430.1472$.
 > Operating assets $= 5{,}742.8896$; per share $= (5{,}742.8896 + 180 - 1{,}150)/100 = 47.73$, a fall of 9.33 that takes value well below the price.
-> Almost all of the change comes through the terminal value, whose denominator falls from 4.175% to 4.805%.
+> Almost all of the change comes through the terminal value, whose denominator rises from 4.175% to 4.805%.
 > A is wrong because it adds the full 0.90 percentage points to WACC instead of to the cost of equity: $WACC = 9.075\%$, operating assets $= 5{,}414.3495$, and per share $= 44.44$.
 > C is wrong because it applies the new WACC to the discount factors but leaves the base terminal value of 8,049.9851 unchanged: operating assets $= 312.7424 + 8{,}049.9851/1.08805^3 = 6{,}562.2890$, and per share $= 55.92$.
 >

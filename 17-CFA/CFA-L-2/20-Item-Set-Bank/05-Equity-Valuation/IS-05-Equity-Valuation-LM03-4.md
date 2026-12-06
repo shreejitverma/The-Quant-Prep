@@ -54,7 +54,6 @@ Exhibit 2: Pinecrest cash flow items, 2025 (USD millions)
 | Working capital investment (excluding cash and debt) | 16 |
 | Net repayment of long-term debt | 40 |
 | Dividends paid | 110 |
-| Increase in cash and equivalents | 107.6 |
 
 Brooks forecasts 2026 FCFF with the sales-based method.
 She estimates the incremental fixed capital investment rate as 2025 capital expenditures minus depreciation per dollar of the 2025 increase in sales, treating the sale of the restaurant sites as non-recurring and excluding its proceeds from that rate.
@@ -97,7 +96,7 @@ Ferreira drafts a comment on the cross-check for the committee.
 > $NCC = 90 + 40 - 18 - 12 = 100$.
 > FCInv is capital expenditures net of sale proceeds: $150 - 50 = 100$; net borrowing $= -40$.
 > $FCFE = NI + NCC - FCInv - WCInv + \text{Net borrowing} = 273.6 + 100 - 100 - 16 - 40 = 217.6$.
-> Check from uses: $\Delta \text{Cash} + \text{Dividends} = 107.6 + 110 = 217.6$.
+> Because the deferred tax charge of 9 is noncash in 2025, actual GAAP cash balances rose by $217.6 + 9 - 110 = 116.6$, but reversing deferred taxes are excluded from sustainable FCFE.
 > B is wrong because it adds back the deferred tax charge of 9 even though the differences reverse within two years: $217.6 + 9 = 226.6$.
 > C is wrong because it adds back the gain and the reversal instead of subtracting them: $273.6 + (90 + 40 + 18 + 12) - 100 - 16 - 40 = 277.6$.
 > 2. **B.** Incremental fixed capital rate $= (\text{Capex} - \text{Dep})/\Delta \text{Sales} = (150 - 90)/200 = 30\%$; incremental working capital rate $= 16/200 = 8\%$.
