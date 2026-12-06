@@ -82,6 +82,15 @@ def kb_oracle(ws: list[float], rho: np.ndarray, ws_hdg: list[float]) -> float:
 
 
 class SaCva(unittest.TestCase):
+    def test_multiplier_cannot_reduce_capital(self) -> None:
+        sensitivities = [CvaSensitivity("FX", "DELTA", "EUR", cva=100.0)]
+        for multiplier in (0.99, float("nan"), float("inf")):
+            with self.subTest(multiplier=multiplier), self.assertRaises(ValueError):
+                class_capital(sensitivities, "FX", "DELTA", multiplier=multiplier)
+            with self.subTest(multiplier=multiplier), self.assertRaises(ValueError):
+                sa_cva_capital([], multiplier=multiplier)
+        self.assertAlmostEqual(sa_cva_capital(sensitivities, multiplier=1.5).capital, 16.5)
+
     def test_fx_perfect_hedge_keeps_the_disallowance(self) -> None:
         s = [CvaSensitivity("FX", "DELTA", "EUR", cva=100.0, hedge=100.0)]
         r = class_capital(s, "FX", "DELTA")

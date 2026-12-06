@@ -73,7 +73,7 @@ $$
 K_b = \sqrt{\sum_k WS_k^2 + \sum_k \sum_{l \ne k} \rho_{kl} WS_k WS_l + R \sum_k \left(WS_k^{Hdg}\right)^2}, \qquad K = m_{CVA} \sqrt{\sum_b K_b^2 + \sum_b \sum_{c \ne b} \gamma_{bc} S_b S_c}
 $$
 
-with $S_b = \max(-K_b, \min(\sum_k WS_k, K_b))$ always, not only when the square root would be negative as in MAR21.4(5).
+MAR50.53(3) always clips the bucket sum to $S_b = \max(-K_b, \min(\sum_k WS_k, K_b))$.
 
 Risk factors are coarser than in FRTB:
 
@@ -123,8 +123,12 @@ The example below has SA-CVA above full BA-CVA, because the vega terms are large
 
 - EU: CRR Article 382(4) keeps exemptions Basel does not have, including transactions with non-financial counterparties below the EMIR clearing threshold, certain intragroup transactions and transactions with counterparties given a 0% risk weight, with the CVA charge for them still reported.
   The simplified approach of Article 385 sets CVA capital equal to CCR risk-weighted exposure amounts divided by 12.5, but only for banks within Article 273a(2): derivative business of at most 5% of total assets and EUR 100 million, far below Basel's EUR 100 billion of notional.
-- UK: PS17/23 removed the exemptions for sovereigns and non-financial counterparties, removed the pension fund exemption with a lower risk weight instead, kept the client clearing and intragroup exemptions, and offers an alternative approach of 100% of CCR capital to firms with at most GBP 88 billion of non-cleared notional.
-- US: the March 2026 proposal (91 FR 14952) has a basic measure with BA-CVA and a standardised measure with SA-CVA, and applies the CVA framework to Category I and II holding companies, their depository institution subsidiaries with significant trading activity, and other banking organisations with significant trading activity and at least USD 1 trillion of notional derivative exposure; it was not final on 4 December 2026.
+- UK: PS17/23 removes exemptions for sovereigns, non-financial counterparties and pension funds, introduces a lower risk weight for pension funds and retains exemptions for client clearing and intragroup trades.
+  The alternative approach is available at or below GBP 88 billion of non-centrally cleared derivatives notional, subject to prior notification to the PRA. [PS17/23, paragraphs 4.27 to 4.29](https://www.bankofengland.co.uk/prudential-regulation/publication/2023/december/implementation-of-the-basel-3-1-standards-near-final-policy-statement-part-1)
+- US: the March 2026 proposal provides a basic measure using BA-CVA and a standardised measure that includes SA-CVA and BA-CVA.
+  It covers Category I and II depository institution holding companies and their depository institution subsidiaries subject to the proposed market risk framework.
+  It also covers other banks subject to that framework whose four-quarter average aggregate OTC derivatives gross notional reaches the USD 1 trillion threshold, adjusted for CPI-W.
+  Supervisors may make case-by-case scope determinations. [91 FR 14952, section V.B.2](https://public-inspection.federalregister.gov/2026-05959.pdf#page=390)
 
 ### How banks organise it
 
@@ -146,7 +150,7 @@ The trades, curves, volatilities and index composition are hypothetical; the rep
 | Hedge 1 | Bought 5-year CDS protection on BANKCO, notional 10 million, coupon 100 bp |
 | Hedge 2 | Bought 5-year index CDS on a 125-name IG index (bucket 8, qualified index), notional 10 million, coupon 60 bp |
 
-Regulatory CVA is $LGD \sum_i DF(t_i)\,EE(t_i)\,(Q(t_{i-1}) - Q(t_i))$ on a quarterly grid with $LGD = 60\%$ and survival from the credit triangle, $Q(t) = e^{-s(t)t/LGD}$.
+The example approximates regulatory CVA as $LGD \sum_i DF(t_i)\,EE(t_i)\,(Q(t_{i-1}) - Q(t_i))$ on a quarterly grid with $LGD = 60\%$ and survival from the credit triangle, $Q(t) = e^{-s(t)t/LGD}$.
 CVA is 470,749 for BANKCO and 546,761 for INDCO.
 The model's exposures are linear in FX spot and in volatility, so the FX delta and both vegas equal the CVA itself, which the script checks.
 
@@ -190,15 +194,15 @@ Here SA-CVA (3,151,315) is above both, because its vega terms add 1,017,509 that
 If the two CDS were ineligible, for example because the bank cannot show they are managed as CVA hedges (MAR50.37), MAR50.11 sends them to the trading book.
 SA-CVA then rises to 4,380,137, and the hedges attract FRTB-SA credit spread delta of 2,569,266 (BANKCO CDS in bucket 3 at 5%, the index CDS in bucket 17 at 1.5%, correlated at 45%).
 Their DRC is zero on their own because bought protection is a short JTD and a bucket with no long has no charge (MAR22.25).
-Total: 6,949,402 against 3,151,315 when the hedges are eligible.
-Hedging CVA with instruments that do not qualify doubles the capital it was meant to reduce.
+Summing the unrounded components gives 6,949,402 to the nearest unit, against 3,151,315 when the hedges are eligible.
+In this example, losing hedge recognition more than doubles the combined capital for the CVA portfolio and the two CDS.
 
 ## Pitfalls
 
 - Capitalising an eligible external CVA hedge twice, in SA-CVA and in FRTB-SA (MAR50.11 excludes it from market risk).
 - Signing the hedge sensitivity like the CVA's: with CVA positive, bought protection has a positive spread sensitivity and offsets through the minus sign of MAR50.52 (footnote 5).
 - Splitting one hedge between counterparty and reference credit spread (MAR50.44) or across eligible and ineligible parts (MAR50.37).
-- Treating an internal CVA hedge on an option or a credit default instrument as eligible without the external back-to-back (MAR50.11).
+- Treating an internal CVA hedge that attracts curvature, DRC or RRAO as eligible without the external back-to-back (MAR50.11).
 - Using tranched credit derivatives as SA-CVA hedges (MAR50.39).
 - Forgetting vega when the portfolio has no options: MAR50.48 makes it always material.
 - Applying the market risk low and high correlation scenarios to SA-CVA, or omitting $R$ and $m_{CVA}$.
@@ -265,7 +269,7 @@ Hedging CVA with instruments that do not qualify doubles the capital it was mean
 
 > [!question]- frtb-cva-eu-uk-exemptions | How do the EU and UK differ on CVA exemptions?
 > The EU keeps CRR Article 382(4) exemptions, such as non-financial counterparties below the EMIR clearing threshold, certain intragroup trades and counterparties with a 0% risk weight.
-> The UK removed the sovereign, non-financial counterparty and pension fund exemptions in PS17/23, kept client clearing and intragroup ones, and allows 100% of CCR capital below GBP 88 billion of non-cleared notional.
+> The UK removed the sovereign, non-financial counterparty and pension fund exemptions in PS17/23, kept client clearing and intragroup ones, and allows 100% of CCR capital at or below GBP 88 billion of non-cleared notional with prior PRA notification (PS17/23, paragraph 4.27).
 
 > [!question]- frtb-cva-split-hedge | Can one CDS be split between the counterparty and reference credit spread risk classes?
 > No.

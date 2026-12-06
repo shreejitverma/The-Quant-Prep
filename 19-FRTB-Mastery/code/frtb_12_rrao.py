@@ -98,12 +98,19 @@ def decisions() -> dict[str, float]:
     hedge = RraoPosition("D", "dealer barrier, different strike", OTHER, 150 * M)
     unhedged, hedged = rrao_capital([barrier]).capital, rrao_capital([barrier, hedge]).capital
     assert unhedged == 150_000 and hedged == 300_000
-    print(f"  unhedged barrier {unhedged:,.0f}; plus a near-matching dealer barrier {hedged:,.0f}; an exact back-to-back: 0")
+    matched = rrao_capital(
+        [
+            RraoPosition("D", "client barrier", OTHER, 150 * M, back_to_back=True),
+            RraoPosition("D", "exact dealer barrier", OTHER, 150 * M, back_to_back=True),
+        ]
+    ).capital
+    assert matched == 0
+    print(f"  unhedged barrier {unhedged:,.0f}; plus a near-matching dealer barrier {hedged:,.0f}; an exact back-to-back: {matched:.0f}")
     out["hedge_doubles"] = hedged
-    # (b) A digital replicated by a tight call spread: the spread is two vanillas (MAR23.4(1)), no RRAO.
+    # (b) A digital replaced with a tight call spread: the spread is two vanillas (MAR23.4(1)), no RRAO.
     digital = rrao_capital([RraoPosition("D", "digital", OTHER, 50 * M)]).capital
     assert digital == 50_000 and classify(RraoTraits(**OPT)) == ""
-    print(f"  digital 50m: {digital:,.0f}; the same exposure as a call spread: 0")
+    print(f"  digital 50m: {digital:,.0f}; a replacement vanilla call spread: 0")
     out["digital"] = digital
     # (c) Variance swap notional convention: vega notional 1m at a 20 vol strike.
     vega_notional, strike = F(1 * M), F(20)
@@ -111,6 +118,7 @@ def decisions() -> dict[str, float]:
     conventions = {"vega notional": vega_notional, "variance notional x strike^2": variance_notional * strike**2}
     for k, v in conventions.items():
         print(f"  variance swap, 'gross notional' = {k}: {float(v):,.0f} -> RRAO {float(v * RW[EXOTIC]):,.0f}")
+    assert variance_notional == 25_000
     assert conventions["variance notional x strike^2"] == 10 * conventions["vega notional"]
     out["var_vega"] = float(vega_notional * RW[EXOTIC])
     out["var_varnot"] = float(variance_notional * strike**2 * RW[EXOTIC])

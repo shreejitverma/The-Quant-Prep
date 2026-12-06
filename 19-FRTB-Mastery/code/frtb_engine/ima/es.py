@@ -144,7 +144,9 @@ def liquidity_horizon(category: str, maturity_days: float | None = None, desk_ho
             raise ValueError(f"the Table 2 horizon of {lh} days is a floor; {desk_horizon} is shorter")
         lh = desk_horizon
     if maturity_days is not None and maturity_days < lh:
-        return next_liquidity_horizon(maturity_days)
+        if maturity_days <= 0.0:
+            raise ValueError("maturity days must be positive")
+        return next(horizon for horizon in LIQUIDITY_HORIZONS if maturity_days < horizon)
     return lh
 
 

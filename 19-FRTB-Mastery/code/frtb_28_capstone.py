@@ -127,11 +127,13 @@ def scenario_adjust(rho: float, scenario: Scenario) -> float:
     return rho
 
 
-def reaggregate_from_csv() -> dict[tuple[RiskClass, RiskMeasure, Scenario], float]:
+def reaggregate_from_csv(desks: tuple[str, ...] | None = None) -> dict[tuple[RiskClass, RiskMeasure, Scenario], float]:
     """Net the CSV rows and apply MAR21.4 and MAR21.5 with plain loops. Parameters come from the tables in params.py."""
     net: dict[tuple[RiskClass, RiskMeasure], dict[str, dict[tuple[str, str, str], list[float]]]] = defaultdict(lambda: defaultdict(dict))
     with open(CRIF_PATH, newline="", encoding="utf-8") as handle:
         for r in csv.DictReader(handle):
+            if desks is not None and r["Desk"] not in desks:
+                continue
             head, _, tail = r["RiskType"].rpartition("_")
             if head not in CLASS_OF:
                 continue
@@ -502,7 +504,7 @@ def drc_and_rrao(result: CapitalResult) -> dict[str, float]:
 # ---------------------------------------------------------------------------
 
 
-def totals_and_desks(portfolio: SaPortfolio, result: CapitalResult) -> dict[str, float]:
+def totals_and_desks(portfolio: SaPortfolio, result: CapitalResult, charges: dict[str, float]) -> dict[str, float]:
     print("\n[7] Standardised approach total (MAR20.4) and desks as standalone portfolios (MAR21.7(2)(b))")
     assert close(result.capital, result.sbm.capital + result.drc.capital + result.rrao.capital, rel=1e-12)
     assert close(result.rwa, 12.5 * result.capital, rel=1e-12)
@@ -514,7 +516,24 @@ def totals_and_desks(portfolio: SaPortfolio, result: CapitalResult) -> dict[str,
     desks = standardised_by_desk(portfolio, CONFIG)
     out = {"sa": result.capital, "rwa": result.rwa}
     print(f"  {'desk':<8}{'SbM':>13}{'binding':>9}{'DRC':>12}{'RRAO':>10}{'SA':>13}")
+    # Separate corporate hedge benefits for the two desks from the standalone net JTDs (MAR22.23 to MAR22.25).
+    credit_long = 2.95 + 9.0 + 13.0 + 8.3
+    credit_hbr = credit_long / (credit_long + 9.6)
+    eqd_hbr = 23.0 / (23.0 + 19.0)
+    drc_by_desk = {
+        "CREDIT": (2.95 * 0.03 + (9 + 13) * 0.06 + 8.3 * 0.15 - credit_hbr * 2.88) * 1e6 + charges["sec_drc"] + charges["ctp_drc"],
+        "EQD": (1.92 - eqd_hbr * 0.38) * 1e6,
+        "RATES": charges["sov_drc"],
+    }
+    rrao_by_desk = {"EQD": (120e6 + 75e6) / 1000 + 30e6 / 100, "RATES": 25e6 / 100}
     for desk, r in desks.items():
+        reference = reaggregate_from_csv((desk,))
+        scenario_totals = {sc: sum(v for (_, _, scenario), v in reference.items() if scenario == sc) for sc in SCENARIOS}
+        binding = max(scenario_totals, key=scenario_totals.__getitem__)
+        assert r.sbm.binding is binding and close(r.sbm.capital, scenario_totals[binding])
+        assert close(r.drc.capital, drc_by_desk.get(desk, 0.0))
+        assert close(r.rrao.capital, rrao_by_desk.get(desk, 0.0))
+        assert close(r.capital, scenario_totals[binding] + drc_by_desk.get(desk, 0.0) + rrao_by_desk.get(desk, 0.0))
         print(
             f"  {desk:<8}{money(r.sbm.capital):>13}{r.sbm.binding.value:>9}"
             f"{money(r.drc.capital):>12}{money(r.rrao.capital):>10}{money(r.capital):>13}"
@@ -543,6 +562,7 @@ def totals_and_desks(portfolio: SaPortfolio, result: CapitalResult) -> dict[str,
     out["hbr_credit"] = desks["CREDIT"].drc.non_securitisation.bucket("corporates").hbr
     out["hbr_eqd"] = desks["EQD"].drc.non_securitisation.bucket("corporates").hbr
     bank_hbr = result.drc.non_securitisation.bucket("corporates").hbr
+    assert close(out["hbr_credit"], credit_hbr) and close(out["hbr_eqd"], eqd_hbr)
     assert out["hbr_eqd"] < bank_hbr < out["hbr_credit"]
     # The whole DRC gap is the change in hedge benefit on the two short names: HYBANK (CREDIT) loses, TECHA (EQD) gains.
     gap = (out["hbr_credit"] - bank_hbr) * 0.30 * 9.6e6 - (bank_hbr - out["hbr_eqd"]) * 0.02 * 19e6
@@ -816,7 +836,7 @@ def main() -> dict[str, float]:
     values.update(trace_girr(result))
     values.update(trace_fx_equity(result))
     values.update(drc_and_rrao(result))
-    values.update(totals_and_desks(portfolio, result))
+    values.update(totals_and_desks(portfolio, result, values))
     values.update(what_ifs(portfolio, result))
     values.update(ima_hook(portfolio, result))
     assert_quoted(values)
