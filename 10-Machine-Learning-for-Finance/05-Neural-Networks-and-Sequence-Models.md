@@ -184,7 +184,9 @@ The ridge random-feature net, each MLP run and the ensemble beat the linear orac
 The ensemble's advantage persists when test noise is integrated out, with a reduction in squared error more than four standard errors above zero over the sampled features.
 The five seeds of the small MLP range from about 0.0125 to 0.0221: the seed alone moves the result by a factor of about 1.8, which is why a single run proves little.
 Averaging the five seeds' forecasts gives about 0.027, more than any single seed.
-The random-feature net's output layer is a convex least-squares fit, so its numbers do not depend on the optimiser or the starting point; the normal equations and an orthogonal least-squares solve agree on test $R^2$ to within $10^{-10}$.
+The random-feature net's output layer is a convex fit, so its scores are independent of initial weights in that layer.
+For the unregularised random-feature row and both ridge rows, the normal equations and least-squares reference agree on train and test $R^2$ to within $10^{-10}$.
+The reference augments the design with the square root of the stated penalty times the identity for each ridge fit.
 
 ### Example 3: vanishing gradients, RNN against LSTM
 
@@ -200,7 +202,9 @@ These derivatives are computed by complex-step differentiation, which has no sub
 ### Example 4: why divide by $\sqrt{d_k}$
 
 With $d_k = 64$ and unit-variance entries, the simulated standard deviation of $q \cdot k$ is about 8.0, as theory says.
-Over 16 keys (1,000 rows of independent logits) the largest softmax weight averages about 0.853 with raw logits and about 0.245 after dividing by $\sqrt{64}$; a separate 200,000-row simulation gives 0.847 and 0.249, within two standard errors.
+In a toy with 16 independent logits per row and 1,000 seeded rows, the largest softmax weight averages about 0.853 with raw logits and about 0.245 after dividing by $\sqrt{64}$.
+A reference that draws Gaussian logits conditional on independent chi-square squared query norms gives about 0.848 and 0.249 over 200,000 rows, within two standard errors of the toy results.
+In a standard attention row, all keys share one query, so the logits for independent Gaussian keys share the same conditional variance $\lVert q\rVert^2$.
 Unscaled attention is close to a hard argmax with near-zero gradients for the other keys.
 
 ### Example 5: proving a model is causal
@@ -320,7 +324,8 @@ The 193-parameter MLP in Example 2 already spreads across seeds by a factor of a
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [ml_05_sequence_models.py](code/ml_05_sequence_models.py) prints and asserts every computed number in this note (hand backprop, MLP and LSTM gradient checks, Adam's first step against its closed form, the low signal-to-noise study against its linear oracle and noise-integrated MSE, RNN and LSTM gradient decay with their controls, attention scaling against an independent simulation, the causal-mask test against a loop implementation, permutation equivariance and parameter counts); the Gu, Kelly and Xiu figures are quoted from their Table 1.
+- Code: [ml_05_sequence_models.py](code/ml_05_sequence_models.py) prints and asserts every computed number in this note (hand backprop, MLP and LSTM gradient checks, Adam's first step against its closed form, the low signal-to-noise study against its linear oracle and noise-integrated MSE, RNN and LSTM gradient decay with their controls, independent-logit scaling against a conditional Gaussian simulation, the causal-mask test against a loop implementation, permutation equivariance and parameter counts).
+  The Gu, Kelly and Xiu figures are quoted from their Table 1.
 - Code: [lstm_price_prediction.ipynb](code/lstm_price_prediction.ipynb) is a PyTorch LSTM on a noiseless sine wave; it shows the mechanics, not a realistic financial result (a deterministic periodic series is perfectly predictable).
 - Related: [Tree Ensembles and Gradient Boosting](03-Tree-Ensembles-and-Gradient-Boosting.md), [Time-Series Cross-Validation: Purging and Embargo](02-Time-Series-Cross-Validation-Purging-Embargo.md).
 - The-Distinguished-Engineer: [Perceptron](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/03-Data-Structures-Algorithms/01-Topics/Machine-Learning-Basics/Perceptron/README.md), [The Transformer From Scratch](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/13-Agentic-AI/Agentic_AI_Zero_to_Godhood/Volume_01_LLM_Foundations/Chapter_02_The_Transformer_From_Scratch.md).

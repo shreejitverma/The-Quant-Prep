@@ -16,7 +16,8 @@ sources: [Cormen Leiserson Rivest and Stein - Introduction to Algorithms 4th ed 
 - State the complexity before coding, and say why the structure achieves it: a heap of size $k$ makes top-$k$ O(n log k); a monotonic deque makes sliding max O(n) because each index enters and leaves once.
 - Streams are the quant twist: you see each tick once, so the answer must update in O(log n) or O(1) per event with bounded memory (running median, rolling max, Welford variance).
 - Numerical care is part of correctness: the naive one-pass variance of 1e9 + (4, 7, 13, 16) returns -128.0 (a negative variance) in float64 while Welford's update returns the exact 22.5.
-- Test against brute force on random inputs before claiming correctness, and count operations before claiming a complexity; every routine here is cross-checked both ways in [qd_05_dsa_patterns.py](code/python/qd_05_dsa_patterns.py).
+- Test against brute force on random inputs and count the operations relevant to the complexity claim.
+  For Kahn's algorithm, the edge count is separate from the worklist cost in [qd_05_dsa_patterns.py](code/python/qd_05_dsa_patterns.py).
 
 ## Learning objectives
 
@@ -42,7 +43,7 @@ sources: [Cormen Leiserson Rivest and Stein - Introduction to Algorithms 4th ed 
 | Sort | Comparison sort | O(n log n) | Lower bound for comparison sorting |
 | Quickselect | k-th smallest | O(n) expected, O(n^2) worst | Median of medians gives O(n) worst case |
 | BFS, DFS | Traversal | O(V + E) | BFS gives fewest-edge paths |
-| Topological sort (Kahn) | Order a DAG | O(V + E) | Fails if and only if there is a cycle |
+| Topological sort (Kahn) | Order a DAG | O(V + E) with FIFO, O(E + V log V) with an alphabetical min-heap | Fails if and only if there is a cycle |
 | Dijkstra (binary heap) | Shortest paths, non-negative weights | O((V + E) log V) | Not valid with negative edges |
 | Bellman-Ford | Shortest paths, negative cycle detection | O(V E) | Finds currency arbitrage on $-\ln(\text{rate})$ weights |
 
@@ -188,7 +189,9 @@ A complexity claim is a claim about an operation count, so the script counts the
 The monotonic deque for a sliding max over 5,000 values makes exactly 5,000 pushes and at most 5,000 pops, including the worst case where one new value clears the whole deque.
 The top-16 heap over a random permutation of 4,096 values replaces its root only when a value beats the current 16th largest, which for the $i$-th arrival happens with probability $16/i$; the expected count $16(H_{4096} - H_{16})$ is 88.2, and 200 seeded runs average about 88.2, so almost all of the $n$ arrivals cost one comparison and the $\log k$ term is rare.
 Quickselect for the median of 101 distinct values partitions 318.0 elements in expectation (exactly, from the recursion over the pivot's rank), about $3.15n$; 2,000 seeded runs average about 314.5, while always picking the largest element as pivot partitions $n(n+1)/2 - 1 = 5{,}150$, the quadratic worst case.
-Kahn's algorithm on a random 200-node DAG visits each of its 2,016 edges exactly once.
+Kahn's algorithm on a seeded 200-node DAG visits each of its 2,016 edges exactly once.
+This count covers in-degree decrements.
+The alphabetical min-heap adds up to $O(V \log V)$ work for insertions and removals.
 
 ## Pitfalls
 
@@ -242,7 +245,9 @@ Kahn's algorithm on a random 200-node DAG visits each of its 2,016 edges exactly
 > Maintains disjoint sets under union and find. With path compression and union by size or rank, $m$ operations cost $O(m\,\alpha(n))$, effectively constant per operation.
 
 > [!question]- qd-dsa-topo-sort | How do you order the evaluation of a pricing dependency graph, and detect a cycle?
-> Kahn's algorithm: repeatedly take nodes with no unprocessed dependencies, O(V + E). If some nodes are never taken, the graph has a cycle.
+> Kahn's algorithm repeatedly takes nodes with no unprocessed dependencies.
+> A FIFO queue takes $O(V + E)$ time, while the alphabetical min-heap takes $O(E + V \log V)$ time.
+> If some nodes are never taken, the graph has a cycle.
 
 > [!question]- qd-dsa-fx-arbitrage | How do you detect a currency arbitrage loop?
 > Weight each conversion by $-\ln(\text{rate})$; a loop with rate product above 1 has negative total weight, so run Bellman-Ford and look for a relaxation in the $V$-th pass. USD to EUR 0.9, EUR to GBP 0.8, GBP to USD 1.4 multiply to 1.008.

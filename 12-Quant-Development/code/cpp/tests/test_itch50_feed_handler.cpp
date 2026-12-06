@@ -351,8 +351,9 @@ void test_mold_builder_rejects_what_the_length_fields_cannot_carry() {
     EXPECT(parse_mold_packet(hb.data(), hb.size(), h, [](std::uint64_t, const std::uint8_t*, std::size_t) {}) == MoldStatus::Ok);
     EXPECT(throws<std::invalid_argument>([&] { (void)build_mold_packet(kSession, 5, {}, 1); }));
     EXPECT(throws<std::invalid_argument>([&] { (void)build_mold_packet(kSession, 5, {}, 0xFFFE); }));
-    EXPECT(throws<std::invalid_argument>([&] { (void)build_mold_packet(kSession, 5, {one_byte}, kMoldEndOfSession); }));
-    EXPECT(throws<std::invalid_argument>([&] { (void)build_mold_packet(kSession, 5, {one_byte}, 1); }));
+    const auto data = build_mold_packet(kSession, 5, {one_byte});
+    EXPECT(build_mold_packet(kSession, 5, {one_byte}, kMoldEndOfSession) == data);
+    EXPECT(build_mold_packet(kSession, 5, {one_byte}, 1) == data);
 }
 
 void test_mold_malformed_delivers_nothing() {

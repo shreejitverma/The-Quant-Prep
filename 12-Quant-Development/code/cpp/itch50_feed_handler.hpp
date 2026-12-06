@@ -327,7 +327,7 @@ inline constexpr std::size_t kMoldMaxMessages = 0xFFFE;
 // Largest Message Data a 2-byte Message Length can describe.
 inline constexpr std::size_t kMoldMaxMessageLength = 0xFFFF;
 
-// Builds a downstream packet. With messages, Message Count is their number.
+// Builds a downstream packet. With messages, Message Count is their number and empty_count is ignored.
 // With no messages, empty_count says which of the two message-less packets
 // is meant: kMoldHeartbeat (the default) or kMoldEndOfSession.
 //
@@ -337,17 +337,14 @@ inline constexpr std::size_t kMoldMaxMessageLength = 0xFFFF;
 //                          of session), or a message longer than
 //                          kMoldMaxMessageLength (its length would wrap)
 //   std::invalid_argument  empty_count that is neither heartbeat nor end of
-//                          session, or one passed along with messages
+//                          session on an empty batch
 // It does not enforce a datagram size: the spec leaves the maximum payload
 // to the sender (a UDP datagram over IPv4 carries at most 65,507 bytes).
 inline std::vector<std::uint8_t> build_mold_packet(const Session& session, std::uint64_t first_seq,
                                                    const std::vector<std::vector<std::uint8_t>>& msgs,
                                                    std::uint16_t empty_count = kMoldHeartbeat) {
-    if (empty_count != kMoldHeartbeat && empty_count != kMoldEndOfSession) {
+    if (msgs.empty() && empty_count != kMoldHeartbeat && empty_count != kMoldEndOfSession) {
         throw std::invalid_argument("build_mold_packet: empty_count must be kMoldHeartbeat or kMoldEndOfSession");
-    }
-    if (!msgs.empty() && empty_count != kMoldHeartbeat) {
-        throw std::invalid_argument("build_mold_packet: an end-of-session packet carries no messages");
     }
     if (msgs.size() > kMoldMaxMessages) {
         throw std::length_error("build_mold_packet: more than 65534 messages do not fit the 2-byte Message Count");

@@ -87,10 +87,15 @@ def capacity() -> None:
     snapshot_interval_s = 300
     events_since_snapshot = peak_msgs_per_s * snapshot_interval_s
     replay_rate = 20_000_000  # events/s a single-threaded replay can apply (assumption)
-    print(f"   worst case {events_since_snapshot:,} events to replay, {events_since_snapshot / replay_rate:.0f} s at {replay_rate:,}/s")
+    fixed_replay_s = events_since_snapshot / replay_rate
+    net_drain = replay_rate - peak_msgs_per_s
+    catch_up_s = events_since_snapshot / net_drain
+    print(f"   fixed backlog: {events_since_snapshot:,} events to replay, {fixed_replay_s:.0f} s at {replay_rate:,}/s")
+    print(f"   with live arrivals: drain {net_drain:,} events/s net, catch up in {catch_up_s:.0f} s")
     full_day_s = msgs_per_day / replay_rate
     print(f"   replaying a whole day instead: {full_day_s:,.0f} s ({full_day_s / 60:.1f} min)")
-    assert events_since_snapshot == 1_500_000_000 and events_since_snapshot / replay_rate == 75
+    assert events_since_snapshot == 1_500_000_000 and fixed_replay_s == 75
+    assert net_drain == 15_000_000 and catch_up_s == 100
     assert full_day_s == 1170 and full_day_s / 60 == 19.5
 
     print("1f. failure detection by heartbeats")
@@ -170,6 +175,12 @@ def capacity_independent() -> None:
         rem -= 20_000_000
         replay_s += 1
     assert rem == 0 and replay_s == 75
+    catch_up_s, rem_live = 0, backlog
+    while rem_live > 0:
+        rem_live += 5_000_000
+        rem_live -= 20_000_000
+        catch_up_s += 1
+    assert rem_live == 0 and catch_up_s == 100
     full_s, rem_day = 0, msgs_day
     while rem_day > 0:
         rem_day -= 20_000_000

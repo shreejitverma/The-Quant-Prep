@@ -33,7 +33,9 @@ sources: [Lopez de Prado - Advances in Financial Machine Learning (Wiley 2018) c
 Labeling every bar produces heavily overlapping, mostly uninformative samples.
 Lopez de Prado (2018, section 2.5.2) samples events with a symmetric CUSUM filter (the CUSUM idea goes back to Page 1954): keep running sums $S^+_t = \max(0, S^+_{t-1} + r_t)$ and $S^-_t = \min(0, S^-_{t-1} + r_t)$, and record an event and reset the sum whenever $S^+_t > h$ or $S^-_t < -h$.
 An event therefore means "price has moved by about $h$ since the last event", which adapts the sampling rate to activity.
-On 100,000 iid standard normal returns (seed 1) the filter fires about 41.93 times per 100 bars at $h = 1$ standard deviation, 19.75 at $h = 2$ and 7.45 at $h = 4$; these are seeded simulation values, and an independent 400,000-bar run agrees with each to within one standard error (standard errors about 0.3, 0.3 and 0.2 events per 100 bars).
+On 100,000 iid standard normal returns (seed 1), the filter fires about 41.93, 19.75 and 7.45 times per 100 bars at thresholds of 1, 2 and 4 standard deviations.
+Using batch means of the event indicators in both streams, the combined standard errors versus an independent 400,000-bar run are about 0.126, 0.090 and 0.055 events per 100 bars.
+The observed differences are about 0.75, 2.14 and 0.10 combined standard errors, respectively.
 
 ### Fixed-horizon labels and their problems
 
@@ -179,7 +181,9 @@ The triple barrier labels more events than the fixed-horizon rule at the same wi
 The path matters: about 3.2% of the barrier touches have a 5-day return of the opposite sign (stopped out and then recovered, or the reverse), so a terminal sign label would call them the other way.
 A thresholded fixed-horizon label could instead be zero.
 About 0.570 of events end at the vertical barrier and get label 0 under this rule.
-The mean holding period of these triple-barrier labels is about 4.27 days, average concurrency is also about 4.27 (each label contributes one count to every bar it spans, with a small sample-edge effect), and the average uniqueness is about 0.238 against 0.200 for fixed 5-day labels run through the same routine.
+The mean holding period is about 4.27 days, and average concurrency is about 4.27 active labels per bar with a small sample-edge effect.
+The average uniqueness is about 0.238 versus about 0.200 for fixed 5-day labels run through the same routine.
+A day-by-day scan checks the first-touch side and holding period for every event, including final-day touches and expiry.
 
 ### Example 4: meta-labeling a weak primary model
 

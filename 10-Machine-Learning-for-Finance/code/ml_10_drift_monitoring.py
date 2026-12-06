@@ -18,7 +18,8 @@ Independent routes: simulated PSI means and false-alarm rates against the chi-sq
 standard errors; the calibrated-PSI power against a noncentral chi-square; the unit-bug PSIs against population PSIs of
 the Gaussian prediction and feature distributions (delta-method standard errors); the CUSUM false-alarm shares, median
 delays and run lengths against the Brook and Evans Markov chain, and its run lengths against Gaussian integral
-equation quadrature and a separate simulation. Rolling-rule false alarms are checked by conditional sampling.
+equation quadrature and a separate simulation.
+Rolling-rule false alarms are checked by conditional sampling, and first alarm days by direct trailing sums.
 
 Run: python 10-Machine-Learning-for-Finance/code/ml_10_drift_monitoring.py
 """
@@ -398,7 +399,13 @@ def section_cusum_ic() -> None:
         for w in first_roll:
             below = (csum[:, w:] - csum[:, :-w]) < 0.0  # column j: mean of days j..j+w-1 below 0, known at day j+w-1
             assert below.any(axis=1).all(), "every path must alarm within the simulated horizon"
-            first_roll[w][lo : lo + chunk] = below.argmax(axis=1) + w - 1
+            first_days = below.argmax(axis=1) + w - 1
+            direct_days = np.full(chunk, -1)
+            for day in range(w - 1, ic.shape[1]):
+                negative = ic[:, day - w + 1 : day + 1].sum(axis=1) < 0
+                direct_days[(direct_days < 0) & negative] = day
+            np.testing.assert_array_equal(first_days, direct_days)
+            first_roll[w][lo : lo + chunk] = first_days
     # Delays are measured on paths without a false alarm before the change; day 500 is the first dead day (delay 0).
     arls: dict[float, tuple[float, float]] = {}
     for h, exp_false, exp_delay, exp_chain, exp_arl0, exp_arl1 in cusum_cases:

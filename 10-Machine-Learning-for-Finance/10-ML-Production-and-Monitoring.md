@@ -213,6 +213,8 @@ The chain also gives the CUSUM median delay from the state distribution on the c
 | Rolling 40-day mean $< 0$ | 0.001 | | 38.5 | | |
 | Rolling 60-day mean $< 0$ | 0.000 | | 59 | | |
 
+A direct trailing-window scan on the same seeded paths verifies the first alarm day for each rolling rule.
+
 The run lengths start from $S = 0$ and count the alarm day; $\mathrm{ARL}_0$ is given to three significant figures.
 CUSUM with $h = 0.75$ has fewer false alarms than the 20-day rule (about 0.026 against about 0.111 on these paths) at a cost of a few days' delay, and the 60-day rule takes about 59 days at the median: about three months of trading a dead signal.
 Raising $h$ by 0.25 adds about 10 days to $\mathrm{ARL}_1$ but multiplies $\mathrm{ARL}_0$ by about 12: false-alarm protection grows exponentially in $h$ while delay grows linearly, the standard CUSUM trade-off.

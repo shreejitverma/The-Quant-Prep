@@ -31,6 +31,7 @@ from __future__ import annotations
 import itertools
 import math
 import os
+from copy import deepcopy
 from dataclasses import dataclass
 from fractions import Fraction
 
@@ -300,6 +301,25 @@ def section_tree_checks() -> None:
     print(f"hand permutation importance with permutation {perm.tolist()}: {base} - ({shuffled}) = {base - shuffled}")
     check_below("permutation_drop vs exact fractions", abs(drop - float(base - shuffled)), 1e-12)
 
+    class SumColumns:
+        def predict(self, z: np.ndarray) -> np.ndarray:
+            return z.sum(axis=1)
+
+    class FixedPermutations:
+        def __init__(self) -> None:
+            self.permutations = iter(([2, 1, 0], [0, 2, 1]))
+
+        def permutation(self, rows: int) -> list[int]:
+            assert rows == 3
+            return next(self.permutations)
+
+    x = np.array([[1.0, 1.0], [2.0, 2.0], [3.0, 3.0]])
+    y = np.array([2.0, 4.0, 6.0])
+    # Perfect base fit, SST 8; joint predictions [6, 4, 2], independent predictions [4, 5, 3].
+    for joint, sse in [(True, 32), (False, 14)]:
+        drop = permutation_drop(SumColumns(), x, y, [0, 1], FixedPermutations(), reps=1, joint=joint)  # type: ignore[arg-type]
+        assert drop == sse / 8
+
 
 def section_shapley_basics() -> None:
     # Backs: Worked example 1; cards ml-fi-shapley-game, ml-fi-linear-shap.
@@ -384,9 +404,20 @@ def section_importance() -> None:
     check("MDI x1 + x2", float(mdi[0] + mdi[1]), 0.479, 5e-4, ".3f")
     for j in range(6):
         check(f"MDA (test R^2 drop) {NAMES[j]}", permutation_drop(forest, x_te, y_te, [j], perm_rng), exp_mda[j], 5e-4, ".3f")
-    check("clustered MDA, x1 and x2 permuted together", permutation_drop(forest, x_te, y_te, [0, 1], perm_rng), 0.323, 5e-4, ".3f")
-    indep = permutation_drop(forest, x_te, y_te, [0, 1], perm_rng, joint=False)
-    check("clustered MDA, x1 and x2 shuffled independently", indep, 0.234, 5e-4, ".3f")
+    for joint, tag, expected in [(True, "permuted together", 0.323), (False, "shuffled independently", 0.234)]:
+        reference_rng = deepcopy(perm_rng)
+        score = permutation_drop(forest, x_te, y_te, [0, 1], perm_rng, joint=joint)
+        baseline_sse = np.square(y_te - forest.predict(x_te)).sum()
+        total_sse = np.square(y_te - y_te.mean()).sum()
+        reference_drops = []
+        for _ in range(5):
+            left = reference_rng.permutation(len(x_te))
+            right = left if joint else reference_rng.permutation(len(x_te))
+            shuffled = np.column_stack((x_te[left, 0], x_te[right, 1], x_te[:, 2:]))
+            shuffled_sse = np.square(y_te - forest.predict(shuffled)).sum()
+            reference_drops.append((shuffled_sse - baseline_sse) / total_sse)
+        assert math.isclose(score, float(np.mean(reference_drops)), abs_tol=1e-12)
+        check(f"clustered MDA, x1 and x2 {tag}", score, expected, 5e-4, ".3f")
 
     # Control for the substitution effect (one change: delete the copy x2, same data, same forest seed).
     # Backs: Worked example 2 control; cards ml-fi-substitution, ml-fi-correlated-mda.

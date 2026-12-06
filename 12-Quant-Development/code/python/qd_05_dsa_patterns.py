@@ -27,6 +27,8 @@ from collections import OrderedDict, defaultdict, deque
 from collections.abc import Iterable, Iterator
 from fractions import Fraction
 
+from binary64 import round_binary64_integer
+
 # ----------------------------------------------------------------------------- heaps
 
 
@@ -292,7 +294,9 @@ class UnionFind:
 
 
 def topo_order(deps: dict[str, list[str]], ops: list[int] | None = None) -> list[str] | None:
-    """Kahn's algorithm: an evaluation order for a dependency DAG, or None if there is a cycle. O(V + E).
+    """Kahn's algorithm: an evaluation order for a dependency DAG, or None if there is a cycle.
+
+    The alphabetical min-heap costs O(E + V log V) time.
 
     If `ops` is given, ops[0] counts edge visits (in-degree decrements).
     """
@@ -303,17 +307,18 @@ def topo_order(deps: dict[str, list[str]], ops: list[int] | None = None) -> list
         for d in ds:
             indeg[n] += 1
             users[d].append(n)
-    ready = sorted(n for n in nodes if indeg[n] == 0)
+    ready = [n for n in nodes if indeg[n] == 0]
+    heapq.heapify(ready)
     order = []
     while ready:
-        n = ready.pop(0)
+        n = heapq.heappop(ready)
         order.append(n)
-        for u in sorted(users[n]):
+        for u in users[n]:
             indeg[u] -= 1
             if ops is not None:
                 ops[0] += 1
             if indeg[u] == 0:
-                bisect.insort(ready, u)
+                heapq.heappush(ready, u)
     return order if len(order) == len(nodes) else None
 
 
@@ -684,40 +689,22 @@ def main() -> None:
 # ----------------------------------------------------------------------------- independent checks
 
 
-def _round_double(i: int) -> int:
-    """Round an integer to the nearest IEEE 754 binary64 (ties to even), using integer arithmetic only."""
-    if i == 0:
-        return 0
-    sign = -1 if i < 0 else 1
-    m = abs(i)
-    bits = m.bit_length()
-    if bits <= 53:
-        return i
-    shift = bits - 53
-    q = m >> shift
-    rem = m & ((1 << shift) - 1)
-    half = 1 << (shift - 1)
-    if rem > half or (rem == half and (q & 1)):
-        q += 1
-    return sign * (q << shift)
-
-
 def naive_variance_by_integers() -> None:
     print("Naive one-pass variance redone in exact integers, rounding to the nearest double after every operation")
     xs = [10**9 + d for d in (4, 7, 13, 16)]
     s1 = s2 = 0
     for v in xs:
-        s1 = _round_double(s1 + v)
-        s2 = _round_double(s2 + _round_double(v * v))
-    numerator = _round_double(s2 - _round_double(s1 * s1) // 4)  # s1^2 is divisible by 4 here, so // is exact
+        s1 = round_binary64_integer(s1 + v)
+        s2 = round_binary64_integer(s2 + round_binary64_integer(v * v))
+    numerator = round_binary64_integer(s2 - round_binary64_integer(s1 * s1) // 4)  # s1^2 is divisible by 4 here, so // is exact
     exact_numerator = sum(v * v for v in xs) - sum(xs) ** 2 // 4
     print(f"    numerator {numerator} (exact {exact_numerator}); population variance {numerator / 4}, exact {exact_numerator / 4}")
     assert numerator == -512 and numerator / 4 == -128.0 and exact_numerator == 90 and exact_numerator / 4 == 22.5
     # Exactly rounded sums: round the exact sum of the rounded squares, and the exact sum, once each.
-    s2_exact = _round_double(sum(_round_double(v * v) for v in xs))
-    s1_exact = _round_double(sum(xs))
-    print(f"    with exactly rounded sums the numerator is {s2_exact - _round_double(s1_exact * s1_exact) // 4}")
-    assert s2_exact - _round_double(s1_exact * s1_exact) // 4 == 0
+    s2_exact = round_binary64_integer(sum(round_binary64_integer(v * v) for v in xs))
+    s1_exact = round_binary64_integer(sum(xs))
+    print(f"    with exactly rounded sums the numerator is {s2_exact - round_binary64_integer(s1_exact * s1_exact) // 4}")
+    assert s2_exact - round_binary64_integer(s1_exact * s1_exact) // 4 == 0
     big = [1e9 + x for x in (4.0, 7.0, 13.0, 16.0)]
     builtin = (sum(x * x for x in big) - sum(big) ** 2 / 4) / 4
     print(f"    the same formula with the built-in sum() of Python {sys.version_info.major}.{sys.version_info.minor}: {builtin}")

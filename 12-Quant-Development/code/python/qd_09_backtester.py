@@ -48,12 +48,8 @@ import sys
 from dataclasses import dataclass, field
 from fractions import Fraction
 
-# One BLAS thread: every reduction in a fixed order, and no thread oversubscription on shared CI runners.
-for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
-    os.environ.setdefault(_var, "1")
-
-import numpy as np  # noqa: E402
-from pcg_stream import PcgStream  # noqa: E402
+import numpy as np
+from pcg_stream import PcgStream
 
 TICK = 0.01  # dollars per price tick
 

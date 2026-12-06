@@ -142,6 +142,7 @@ $x_1$ (with its copy $x_2$) and $x_3$ carry equal information by construction.
 
 - MDI splits the credit: $x_1$ and $x_2$ get 0.277 and 0.202, each well below $x_3$'s 0.458, though together they get 0.479.
 - Individual MDA scores are smaller for the substitutes: 0.121 and 0.051 against 0.312 for $x_3$; permuting the pair together with one shared permutation gives about 0.323, in line with $x_3$, while shuffling the two columns independently (Lopez de Prado's clustered MDA) gives about 0.234.
+  The script checks both cluster drops by rebuilding the shuffled inputs and tests the two shuffle modes on a two-column fixture with hand-computed drops.
 - Drop-column refits say neither is needed (about 0.005 each) because the other covers; dropping the pair costs about 0.161, again in line with $x_3$'s 0.165.
 - SFI has no substitution effect: $x_1$, $x_2$ and $x_3$ each score about 0.146 to 0.150 alone.
 - SHAP attributes importance to both substitutes.

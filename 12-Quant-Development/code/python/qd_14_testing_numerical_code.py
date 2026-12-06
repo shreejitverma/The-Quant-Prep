@@ -27,19 +27,13 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-import os
 import random
 import struct
 import sys
 from fractions import Fraction
-from pathlib import Path
 
-# One BLAS thread: every reduction in a fixed order, and no thread oversubscription on shared CI runners.
-for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
-    os.environ.setdefault(_var, "1")
-
-import numpy as np  # noqa: E402
-from pcg_stream import PcgStream  # noqa: E402
+import numpy as np
+from pcg_stream import PcgStream
 
 
 class SplitMix64:
@@ -246,15 +240,15 @@ def section_seeds() -> dict:
     print(f"   SplitMix64(0) first output = {sm_first:#018x}")
     assert py_first == 0.6394267984578837
     assert out["same"] and distinct_streams == 4
-    assert sm_first == 0xE220A8397B1DCDAF  # first output of Vigna's splitmix64.c for seed 0
-    # Second route for SplitMix64: the same algorithm in vectorised NumPy uint64 arithmetic.
-    with np.errstate(over="ignore"):
-        st = np.uint64(0x9E3779B97F4A7C15) * np.arange(1, 6, dtype=np.uint64)
-        z = (st ^ (st >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
-        z = (z ^ (z >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
-        z = z ^ (z >> np.uint64(31))
-    sm = SplitMix64(0)
-    assert [int(v) for v in z] == [sm.next() for _ in range(5)]
+    # Published seed-zero vector from the SplitMix64 reference implementation.
+    # https://hawkynt.github.io/Cipher/docs/algorithms/random-number-generators/splitmix64.html
+    assert [sm_first, *(sm.next() for _ in range(4))] == [
+        0xE220A8397B1DCDAF,
+        0x6E789E6AA1B965F4,
+        0x06C45D188009454F,
+        0xF88BB8A8724C81EC,
+        0x1B39896A51A8749B,
+    ]
     pcg_and_mt_references()
     return out
 
@@ -313,7 +307,6 @@ def pcg_and_mt_references() -> None:
         ("pcg64-testset-1.csv", 0xDEADBEAF, [0x60D24054E17A0698, 0xD5E79D89856E4F12, 0xD254972FE64BD782]),
         ("pcg64-testset-2.csv", 0x0, [0xA30FEBCFD9C2825F, 0x4510BDF882D9D721, 0xA7D3DA94ECDE8B8]),
     ]
-    data_dir = Path(np.__file__).resolve().parent / "random" / "tests" / "data"
     for fname, seed, expected in testsets:
         val = np.random.SeedSequence(seed).generate_state(4, np.uint64)
         initstate = (int(val[0]) << 64) | int(val[1])
@@ -326,10 +319,6 @@ def pcg_and_mt_references() -> None:
         np_first = [int(v) for v in bg.random_raw(3)]
         print(f"   {fname} (seed {hex(seed)}): {', '.join(hex(v) for v in py_first)}")
         assert py_first == np_first == expected
-        csv_path = data_dir / fname
-        if csv_path.exists():
-            rows = [int(line.split(",")[1].strip(), 16) for line in csv_path.read_text().splitlines()[1:4]]
-            assert rows == expected
     bits = np.random.PCG64(2024)
     st = bits.state["state"]
     ref = Pcg64Reference(st["state"], st["inc"])
@@ -722,7 +711,9 @@ def section_replay() -> dict:
     assert ties == 241 and len(base) == 48 and idx == 2
     ts = np.array([e[0] for e in log])
     assert int(np.sum(np.diff(ts) == 0)) == ties
-    assert next(i for i in range(min(len(base), len(changed))) if base[i] != changed[i]) == idx
+    extra = [*base, changed[idx]]
+    assert first_divergence(base, extra) == first_divergence(extra, base) == 48
+    assert first_divergence(base, again) is None
     return out
 
 

@@ -5,7 +5,7 @@ tier: core
 status: solid
 prereqs: [cpp-for-trading-systems]
 est_hours: 10
-sources: [Hennessy and Patterson - Computer Architecture - A Quantitative Approach 6th ed (Morgan Kaufmann 2017) ch 2 and appendix B, Drepper - What Every Programmer Should Know About Memory (2007), Gregg - Systems Performance 2nd ed (Addison-Wesley 2020) ch 6-7 and 10, Dean and Barroso - The Tail at Scale (CACM 2013), Tene - How NOT to Measure Latency (Strange Loop 2015), HdrHistogram (hdrhistogram.org) recordValueWithExpectedInterval, IEEE 802.3 (preamble and inter-packet gap), Intel 64 and IA-32 Architectures Optimization Reference Manual (spatial prefetcher), Cook - When a Microsecond Is an Eternity (CppCon 2017), Commission Delegated Regulation (EU) 2017/574 (RTS 25) Annex Table 2, IEEE 1588-2019 Precision Time Protocol, DPDK Programmer's Guide (dpdk.org), AMD Solarflare OpenOnload and ef_vi documentation, Linux kernel admin-guide kernel-parameters (isolcpus nohz_full rcu_nocbs), Intel 64 and IA-32 Architectures Software Developer Manual - RDTSC and RDTSCP instruction reference and invariant TSC]
+sources: [Hennessy and Patterson - Computer Architecture - A Quantitative Approach 6th ed (Morgan Kaufmann 2017) ch 2 and appendix B, Drepper - What Every Programmer Should Know About Memory (2007), Gregg - Systems Performance 2nd ed (Addison-Wesley 2020) ch 6-7 and 10, Dean and Barroso - The Tail at Scale (CACM 2013), Tene - How NOT to Measure Latency (Strange Loop 2015), HdrHistogram (hdrhistogram.org) recordValueWithExpectedInterval, IEEE 802.3 (preamble and inter-packet gap), Intel 64 and IA-32 Architectures Optimization Reference Manual (spatial prefetcher), Cook - When a Microsecond Is an Eternity (CppCon 2017), Commission Delegated Regulation (EU) 2025/1155 Articles 13 25 and 26 and Annex IV Table 2, IEEE 1588-2019 Precision Time Protocol, DPDK Programmer's Guide (dpdk.org), AMD Solarflare OpenOnload and ef_vi documentation, Linux kernel admin-guide kernel-parameters (isolcpus nohz_full rcu_nocbs), Intel 64 and IA-32 Architectures Software Developer Manual - RDTSC and RDTSCP instruction reference and invariant TSC]
 ---
 
 # Low-Latency Engineering
@@ -183,7 +183,8 @@ So a single reading on this Mac cannot resolve anything shorter than about 42 ns
 Always measure your clock before measuring anything with it.
 
 Across machines, clocks are disciplined by PTP (IEEE 1588) from a GPS-referenced grandmaster, with NICs that timestamp packets in hardware (`SO_TIMESTAMPING` on Linux).
-Regulation sets a floor: under MiFID II RTS 25 (Commission Delegated Regulation (EU) 2017/574, Annex Table 2), a trading-venue member using a high-frequency algorithmic trading technique must keep business clocks within 100 microseconds of UTC with timestamp granularity of 1 microsecond or better (as of 2026-10).
+Article 13 and Annex IV Table 2 of Commission Delegated Regulation (EU) 2025/1155 require trading-venue members, participants and users engaged in high-frequency algorithmic trading to keep their clocks within 100 microseconds of UTC and use timestamp granularity of 0.1 microsecond or better.
+Article 25 repealed Delegated Regulation (EU) 2017/574 from 2 March 2026, when Article 13 began to apply under Article 26.
 
 ### Measuring latency correctly
 
@@ -307,8 +308,8 @@ With a closed-loop tester, a 2 s freeze becomes one slow sample among 58,000; me
 > [!question]- qd-lowlat-clock-resolution | Your timer returns nanoseconds. Is its resolution 1 ns?
 > Not necessarily. On the test Mac (24 MHz timebase), `steady_clock` advanced in 42 ns steps with libc++ and 1000 ns steps with libstdc++. Measure the modal step between back-to-back reads before trusting single-event timings.
 
-> [!question]- qd-lowlat-mifid-clock | What clock accuracy does MiFID II require of an HFT firm?
-> RTS 25 (Delegated Regulation 2017/574) Annex Table 2: maximum divergence from UTC of 100 microseconds and timestamp granularity of 1 microsecond or better for high-frequency algorithmic trading.
+> [!question]- qd-lowlat-mifid-clock | What clock accuracy does the EU require for high-frequency algorithmic trading on a venue?
+> Article 13 and Annex IV Table 2 of Delegated Regulation (EU) 2025/1155 set a maximum UTC divergence of 100 microseconds and timestamp granularity of 0.1 microsecond or better for venue members, participants and users engaged in high-frequency algorithmic trading.
 
 > [!question]- qd-lowlat-percentiles | Why report p99.9 and max instead of the mean?
 > Trading losses come from the slow events (missed fills, stale quotes), and latency distributions are heavily right-skewed. In one run of the jitter test (machine-dependent) the mean was 818.0 ns while the max was 7,542 ns, and with other load on the machine p99.9 reached 228,875 ns and max 24.5 ms.
@@ -354,6 +355,6 @@ With a closed-loop tester, a 2 s freeze becomes one slow sample among 58,000; me
 - Brendan Gregg, *Systems Performance*, 2nd edition (Addison-Wesley, 2020), chapters 6 (CPUs), 7 (memory) and 10 (network).
 - Jeffrey Dean and Luiz Andre Barroso, "The Tail at Scale", *Communications of the ACM* 56(2), 2013.
 - Gil Tene, "How NOT to Measure Latency" (talk, Strange Loop 2015, and earlier versions elsewhere), and the HdrHistogram library (hdrhistogram.org), whose `recordValueWithExpectedInterval` documents the correction.
-- Commission Delegated Regulation (EU) 2017/574 (RTS 25) on the accuracy of business clocks.
+- [Commission Delegated Regulation (EU) 2025/1155](https://eur-lex.europa.eu/legal-content/en/ALL/?uri=CELEX%3A32025R1155), Articles 13, 25 and 26 and Annex IV Table 2.
 - IEEE 1588-2019, Precision Time Protocol.
 - DPDK Programmer's Guide (dpdk.org) and the AMD Solarflare OpenOnload and ef_vi user guides.

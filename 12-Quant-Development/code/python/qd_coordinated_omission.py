@@ -69,15 +69,15 @@ def open_loop() -> list[int]:
     return latencies
 
 
-def expected_interval_correction(samples: list[int], interval: int) -> list[int]:
+def expected_interval_correction(samples: list[int]) -> list[int]:
     """HdrHistogram recordValueWithExpectedInterval semantics applied to a list of samples."""
     out = []
     for v in samples:
         out.append(v)
-        missing = v - interval
-        while missing >= interval:
+        missing = v - INTERVAL_US
+        while missing >= INTERVAL_US:
             out.append(missing)
-            missing -= interval
+            missing -= INTERVAL_US
     return out
 
 
@@ -156,7 +156,7 @@ def main() -> None:
     simulated = {
         "closed loop": stats(closed_loop()),
         "open loop": stats(open_loop()),
-        "corrected": stats(expected_interval_correction(closed_loop(), INTERVAL_US)),
+        "corrected": stats(expected_interval_correction(closed_loop())),
     }
     derived = closed_forms()
     for name, s in simulated.items():

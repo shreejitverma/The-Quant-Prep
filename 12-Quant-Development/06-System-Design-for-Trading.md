@@ -154,7 +154,9 @@ sequenceDiagram
   With hypothetical 100 ms heartbeats and failure declared after 3 misses, detection takes 300 ms, during which a 5 million messages per second feed produces 1,500,000 messages that the backup must have or recover.
 - Failover without split brain: a backup must not act as primary while the old primary may still be alive; use fencing (the venue or a coordinator accepts only one session) or consensus.
 - Idempotency: client order ids make resends safe, and venue cancel-on-disconnect limits exposure when a session drops.
-- Snapshots bound recovery time: with a snapshot every 300 s, the worst case is 1,500,000,000 events at peak, 75 s to replay at a hypothetical 20,000,000 events per second, against 1,170 s (19.5 min) to replay a full day of 23.4 billion messages.
+- With a snapshot every 300 s, the initial backlog can reach 1.5 billion events at the assumed peak rate of 5 million events per second.
+  At a hypothetical replay rate of 20 million events per second, fixed-backlog replay takes 75 s for that snapshot or 1,170 s (19.5 min) for a full day of 23.4 billion messages.
+  With live arrivals continuing at peak, the net drain is 15 million events per second and the snapshot backlog clears in 100 s.
 
 ### Capacity planning by explicit assumption
 
@@ -248,7 +250,8 @@ If retransmission is too slow or unavailable, rebuild from a snapshot and replay
 > They may see them in different arrival orders and diverge: in the demonstration two buyers raced for the last 100 shares and each replica filled a different buyer. Without a single order of inputs there is no single truth.
 
 > [!question]- qd-sysdesign-snapshot | Why take snapshots if the journal already allows full replay?
-> To bound recovery time: replaying a whole day at the assumed 23.4 billion messages and a hypothetical 20 million per second replay rate takes 1,170 s, while replaying from a 300 s snapshot takes at most 75 s at the assumed 5 million per second peak.
+> A snapshot every 300 s caps the initial backlog at 1.5 billion events at the assumed peak rate of 5 million per second.
+> At 20 million replays per second the fixed backlog takes 75 s to replay, and with peak live arrivals it takes 100 s to catch up.
 
 > [!question]- qd-sysdesign-slow-consumer | One consumer of your internal market data bus falls behind. What do you do?
 > Never let it slow the publisher or the other consumers. Either conflate for it (keep only the latest state per instrument, acceptable for dashboards and risk views, not for a book builder that needs every order message) or cut it off and make it resynchronise from a snapshot plus the sequenced stream; bound every per-consumer queue and alert on lag.

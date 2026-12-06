@@ -14,7 +14,7 @@ Backs 10-Machine-Learning-for-Finance/05-Neural-Networks-and-Sequence-Models.md.
 Independent routes: analytic gradients against central differences and complex-step derivatives; the random-feature
 output layer by normal equations against an orthogonal (lstsq) solve; test-sample R^2 of the true and the oracle linear
 forecasts within four standard errors of their population values; Adam's first step against its closed form
-(every coordinate moves by the learning rate); the attention outputs against an explicit per-query loop; the simulated
+(signed update including epsilon); the attention outputs against an explicit per-query loop; the simulated
 softmax concentration against a separate 200,000-row simulation.
 
 Run: python 10-Machine-Learning-for-Finance/code/ml_05_sequence_models.py
@@ -40,6 +40,26 @@ def check(label: str, value: float, expected: float, tol: float, fmt: str = ".4f
     assert abs(value - expected) <= tol + 1e-12, f"{label}: got {value}, expected {expected} +/- {tol}"
     assert printed == quoted, f"{label}: prints {printed}, note quotes {quoted}"
     return value
+
+
+def check_regression_scores(
+    label: str,
+    train: np.ndarray,
+    test: np.ndarray,
+    y_train: np.ndarray,
+    y_test: np.ndarray,
+    coefficients: np.ndarray,
+    penalty: float,
+) -> None:
+    if penalty:
+        design = np.vstack([train, math.sqrt(penalty) * np.eye(train.shape[1])])
+        target = np.concatenate([y_train, np.zeros(train.shape[1])])
+    else:
+        design, target = train, y_train
+    reference = np.linalg.lstsq(design, target, rcond=None)[0]
+    for split, features, y in (("train", train, y_train), ("test", test, y_test)):
+        gap = abs(r2(y, features @ coefficients) - r2(y, features @ reference))
+        check_below(f"{label}: {split} R^2 gap between normal equations and lstsq", gap, 1e-10)
 
 
 def check_below(label: str, value: float, bound: float) -> None:
@@ -235,7 +255,9 @@ def section_low_snr() -> None:
 
     xa = np.hstack([x_tr, np.ones((x_tr.shape[0], 1))])
     beta = np.linalg.solve(xa.T @ xa + 10.0 * np.eye(p + 1), xa.T @ y_tr)
-    pred_te = np.hstack([x_te, np.ones((x_te.shape[0], 1))]) @ beta
+    xa_te = np.hstack([x_te, np.ones((x_te.shape[0], 1))])
+    pred_te = xa_te @ beta
+    check_regression_scores("linear ridge", xa, xa_te, y_tr, y_te, beta, penalty=10.0)
     check("ridge train R^2", r2(y_tr, xa @ beta), 0.0141, 5e-5)
     check("ridge test R^2", r2(y_te, pred_te), 0.0017, 5e-5)
 
@@ -246,23 +268,21 @@ def section_low_snr() -> None:
     b_rf = 0.5 * np.random.default_rng(10).standard_normal(width)
     h_tr, h_te = np.tanh(x_tr @ w_rf + b_rf), np.tanh(x_te @ w_rf + b_rf)
     out_ls = np.linalg.solve(h_tr.T @ h_tr, h_tr.T @ y_tr)
-    out_qr = np.linalg.lstsq(h_tr, y_tr, rcond=None)[0]
-    gap = abs(r2(y_te, h_te @ out_ls) - r2(y_te, h_te @ out_qr))
-    print(f"random-feature net: |test R^2 normal equations - test R^2 lstsq| = {gap:.2e}")
-    assert gap < 1e-10, "the least-squares fit must agree across solvers"
+    check_regression_scores("random-feature least squares", h_tr, h_te, y_tr, y_te, out_ls, penalty=0.0)
     check("random-feature net (1000 units, least squares) train R^2", r2(y_tr, h_tr @ out_ls), 0.363, 5e-4, ".3f")
     check("random-feature net (1000 units, least squares) test R^2", r2(y_te, h_te @ out_ls), -0.539, 5e-4, ".3f")
     out_ridge = np.linalg.solve(h_tr.T @ h_tr + 1000.0 * np.eye(width), h_tr.T @ y_tr)
+    check_regression_scores("random-feature ridge", h_tr, h_te, y_tr, y_te, out_ridge, penalty=1000.0)
     check("random-feature net, ridge penalty 1000, train R^2", r2(y_tr, h_tr @ out_ridge), 0.063, 5e-4, ".3f")
     check("random-feature net, ridge penalty 1000, test R^2", r2(y_te, h_te @ out_ridge), 0.018, 5e-4, ".3f")
 
-    # Adam's first step: m_hat / sqrt(v_hat) = g / |g|, so every coordinate with a non-zero gradient moves by exactly lr.
+    # Adam's bias-corrected moments on the first step are g and g**2.
     probe = init_mlp(np.random.default_rng(100), p, 16)
     _, g0 = mlp_loss_grad(probe, x_tr, y_tr, 1e-3)
     stepped, _ = train_adam({k: v.copy() for k, v in probe.items()}, x_tr, y_tr, epochs=1, lr=0.01, wd=1e-3)
-    moves = np.concatenate([np.abs(stepped[k] - probe[k]).ravel() for k in probe])
-    expect = np.concatenate([0.01 * np.abs(g0[k]).ravel() / (np.abs(g0[k]).ravel() + 1e-8) for k in probe])
-    check_below("Adam first step: max |move - lr |g| / (|g| + 1e-8)|", float(np.abs(moves - expect).max()), 1e-12)
+    moves = np.concatenate([(stepped[k] - probe[k]).ravel() for k in probe])
+    expect = np.concatenate([-0.01 * g0[k].ravel() / (np.abs(g0[k]).ravel() + 1e-8) for k in probe])
+    check_below("Adam first step: max |delta - (-lr*g/(|g| + epsilon))|", float(np.abs(moves - expect).max()), 1e-12)
     check("small MLP 10-16-1 parameter count", sum(a.size for a in init_mlp(np.random.default_rng(0), p, 16).values()), 193, 0, ".0f")
     test_r2 = []
     preds = []
@@ -483,23 +503,23 @@ def section_attention() -> None:
     k = rng.standard_normal((200_000, dk))
     dots = (q * k).sum(axis=1)
     check("sd of q.k for d_k 64, unit-variance entries (theory sqrt(64))", float(dots.std()), 8.0, 0.05, ".1f")
-    # Average largest softmax weight over 16 keys, raw versus scaled logits.
+    # Independent-logit toy: redraw both q and k for each logit.
     logits = (q[:16_000] * k[:16_000]).sum(axis=1).reshape(1000, 16)
     # Each product of two standard normals has variance 1 and fourth moment 9.
     # The fourth moment of a sum of d_k independent products is 3*d_k**2 + 6*d_k.
     within_4se("sd of q.k vs sqrt(64)", float(dots.std()), 8.0, math.sqrt((dk + 3) / (2 * dots.size)))
-    big = np.random.default_rng(80)
-    for scale, exp in [(1.0, 0.853), (8.0, 0.245)]:
+    reference_rng = np.random.default_rng(80)
+    # Given q, q.k is N(0, ||q||**2), and each independent ||q||**2 is chi-square(dk).
+    shape = (200_000, 16)
+    reference_logits = np.sqrt(reference_rng.chisquare(dk, size=shape)) * reference_rng.standard_normal(shape)
+    for scale, exp, exp_ref in [(1.0, 0.853, 0.848), (math.sqrt(dk), 0.245, 0.249)]:
         mx = softmax_rows(logits / scale).max(axis=1)
         tag = "unscaled" if scale == 1.0 else "scaled by 1/sqrt(d_k)"
         check(f"mean max attention weight over 16 keys, {tag}", float(mx.mean()), exp, 5e-4, ".3f")
-        # Independent reference: 200,000 fresh rows of 16 logits, each a sum of 64 products of independent normals.
-        ref = np.empty(200_000)
-        for lo in range(0, 200_000, 10_000):
-            qq = big.standard_normal((10_000 * 16, dk))
-            kk = big.standard_normal((10_000 * 16, dk))
-            ref[lo : lo + 10_000] = softmax_rows((qq * kk).sum(axis=1).reshape(10_000, 16) / scale).max(axis=1)
-        check(f"mean max attention weight, {tag}, 200,000-row reference", float(ref.mean()), {1.0: 0.847, 8.0: 0.249}[scale], 5e-4, ".3f")
+        # The maximum weight is 1 / sum(exp(logit - max_logit)).
+        shifted = (reference_logits - reference_logits.max(axis=1, keepdims=True)) / scale
+        ref = 1 / np.exp(shifted).sum(axis=1)
+        check(f"mean max attention weight, {tag}, 200,000-row reference", float(ref.mean()), exp_ref, 5e-4, ".3f")
         difference_se = math.sqrt(mx.var(ddof=1) / mx.size + ref.var(ddof=1) / ref.size)
         assert abs(mx.mean() - ref.mean()) < 2 * difference_se, "the note says within two standard errors"
         within_4se(f"mean max weight, {tag}, vs 200,000-row reference", float(mx.mean()), float(ref.mean()), difference_se)

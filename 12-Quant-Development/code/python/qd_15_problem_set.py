@@ -17,18 +17,14 @@ from __future__ import annotations
 
 import bisect
 import math
-import os
 import struct
 import zlib
 from dataclasses import dataclass, field
 from fractions import Fraction
 
-# One BLAS thread: every reduction in a fixed order, and no thread oversubscription on shared CI runners.
-for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
-    os.environ.setdefault(_var, "1")
-
-import numpy as np  # noqa: E402
-from pcg_stream import PcgStream  # noqa: E402
+import numpy as np
+from binary64 import round_binary64_integer
+from pcg_stream import PcgStream
 
 
 def show(label: str, value: object) -> None:
@@ -817,26 +813,16 @@ def main() -> None:
     # Oracle: the same left-to-right float64 evaluation redone in exact integers with pure-integer
     # IEEE 754 binary64 round-to-nearest-even (no float()) after every operation; true numerator is 90.
 
-    def rnd(i: int) -> int:
-        if i == 0:
-            return 0
-        sign = -1 if i < 0 else 1
-        m = abs(i)
-        bits = m.bit_length()
-        if bits <= 53:
-            return i
-        shift = bits - 53
-        q, rem, half = m >> shift, m & ((1 << shift) - 1), 1 << (shift - 1)
-        if rem > half or (rem == half and (q & 1)):
-            q += 1
-        return sign * (q << shift)
-
     xs = [10**9 + d for d in (4, 7, 13, 16)]
     s1_i = s2_i = 0
     for v in xs:
-        s1_i = rnd(s1_i + v)
-        s2_i = rnd(s2_i + rnd(v * v))
-    check("numerator redone in integers with explicit rounding", rnd(s2_i - rnd(s1_i * s1_i) // 4), "-512")
+        s1_i = round_binary64_integer(s1_i + v)
+        s2_i = round_binary64_integer(s2_i + round_binary64_integer(v * v))
+    check(
+        "numerator redone in integers with explicit rounding",
+        round_binary64_integer(s2_i - round_binary64_integer(s1_i * s1_i) // 4),
+        "-512",
+    )
     check("exact numerator", sum(v * v for v in xs) - sum(xs) ** 2 // 4, "90")
     # The DSA note's -128.0 is the same numerator divided by n = 4 instead of n - 1 = 3.
     check("naive one-pass population variance", numerator / 4, "-128.0", ".1f")

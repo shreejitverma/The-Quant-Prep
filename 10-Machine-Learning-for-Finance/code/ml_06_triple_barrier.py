@@ -139,11 +139,20 @@ def section_cusum() -> None:
         assert cusum_direct(rets, h) == ev_h, "direct scan and recursion disagree"
         rate = 100 * len(ev_h) / rets.size
         check(f"CUSUM events per 100 bars, threshold {h} sd, iid normal returns", rate, exp, 5e-3, ".2f")
-        hits = np.zeros(rets2.size)
-        hits[cusum_events(rets2, h)] = 100.0
-        se = math.hypot(batch_se(hits), 100 * math.sqrt(rate / 100 * (1 - rate / 100) / rets.size) * 2)
-        within_4se(f"CUSUM rate, threshold {h}, vs an independent 400,000-bar run", rate, float(hits.mean()), se)
-        assert abs(rate - hits.mean()) < se and f"{se:.1f}" == {1.0: "0.3", 2.0: "0.3", 4.0: "0.2"}[h], "note: within one standard error"
+        short_hits = np.zeros(rets.size)
+        long_hits = np.zeros(rets2.size)
+        short_hits[ev_h] = 100.0
+        long_events = cusum_events(rets2, h)
+        assert cusum_direct(rets2, h) == long_events, "direct scan and recursion disagree on the longer stream"
+        long_hits[long_events] = 100.0
+        # Batch means estimate sampling variance with serial dependence in both indicator streams.
+        se = math.hypot(batch_se(short_hits), batch_se(long_hits))
+        long_rate = float(long_hits.mean())
+        within_4se(f"CUSUM rate, threshold {h}, vs an independent 400,000-bar run", rate, long_rate, se)
+        gap_in_se = abs(rate - long_rate) / se
+        print(f"CUSUM threshold {h}: combined SE {se:.3f}, difference {gap_in_se:.2f} SE")
+        expected_se, expected_gap = {1.0: ("0.126", "0.75"), 2.0: ("0.090", "2.14"), 4.0: ("0.055", "0.10")}[h]
+        assert f"{se:.3f}" == expected_se and f"{gap_in_se:.2f}" == expected_gap
 
 
 # ---------------------------------------------------------------------------
@@ -308,8 +317,10 @@ def section_fixed_vs_scaled() -> None:
     first_up = np.where(up.any(axis=1), up.argmax(axis=1), h)
     first_dn = np.where(dn.any(axis=1), dn.argmax(axis=1), h)
     label = np.where(first_up < first_dn, 1, np.where(first_dn < first_up, -1, 0))
-    # Independent route: walk each of the first 20,000 paths day by day and stop at the first barrier touched.
-    for i in range(20_000):
+    # A final-day horizontal touch and expiry share a holding period but have different labels.
+    hold = np.where(label != 0, np.minimum(first_up, first_dn) + 1, h)
+    seen = set()
+    for i in range(m):
         cum, lab = 0.0, 0
         for step in range(h):
             cum += r[i + 1 + step]
@@ -319,10 +330,11 @@ def section_fixed_vs_scaled() -> None:
             if cum <= -width[i, 0]:
                 lab = -1
                 break
-        assert lab == label[i], f"brute-force label {lab} differs from vectorised {label[i]} at event {i}"
-    print("triple-barrier labels: brute-force path scan agrees on the first 20,000 events")
-    # Holding period in bars: the touch step (1-based) for a horizontal touch, h for a vertical touch.
-    hold = np.where(label != 0, np.minimum(first_up, first_dn) + 1, h)
+        expected = (lab, step + 1)
+        assert (label[i], hold[i]) == expected, f"first-touch side or day differs at event {i}"
+        seen.add(expected)
+    assert {(1, h), (-1, h), (0, h)} <= seen
+    print("triple-barrier labels and holding periods: brute-force scan agrees on every event")
     # Path dependence: a terminal sign label reverses these touches, while a thresholded terminal label may be zero.
     touched = label != 0
     check(

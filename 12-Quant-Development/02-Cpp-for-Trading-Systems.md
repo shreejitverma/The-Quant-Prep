@@ -166,7 +166,7 @@ None of the three reports a read of an uninitialised value (that is MemorySaniti
 
 ### The memory model in one paragraph
 
-A data race (two threads access the same memory location, neither access is atomic, at least one writes, and neither access happens before the other) is undefined behaviour ([intro.races]), even if the hardware would have done something sensible.
+A data race (two potentially concurrent actions conflict, at least one is non-atomic, and neither happens before the other) is undefined behaviour ([intro.races]), even if the hardware would have done something sensible.
 `std::atomic` operations take a `std::memory_order`: `relaxed` gives atomicity and nothing else; a `release` store and an `acquire` load that reads the stored value synchronise, so every write before the store is visible after the load; `seq_cst` (the default) adds one total order over all `seq_cst` operations.
 On x86-64, acquire loads and release stores are plain `mov` instructions because the hardware is TSO, while a `seq_cst` store needs `xchg` (or `mov` plus `mfence`); on AArch64 release and `seq_cst` stores both map to `stlr`, the `seq_cst` load to `ldar`, and the acquire load to `ldapr` when the target has the RCpc extension (Apple clang 21 and GCC 16 both emit it for macOS arm64 at `-O2`) or to `ldar` without it.
 `volatile` gives neither atomicity nor ordering.

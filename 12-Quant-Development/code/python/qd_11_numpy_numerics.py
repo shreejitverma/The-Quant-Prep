@@ -31,6 +31,7 @@ for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_var, "1")
 
 import numpy as np  # noqa: E402
+from binary64 import round_binary64_integer  # noqa: E402
 from numpy.lib.stride_tricks import sliding_window_view  # noqa: E402
 from pcg_stream import PcgStream  # noqa: E402
 
@@ -303,26 +304,12 @@ def variance() -> None:
     assert f"{sum_sq:.1e}" == "4.0e+18"
 
     # Second route: exact integers with pure-integer IEEE 754 binary64 round-to-nearest-even (no float()).
-    def round_f64_int(val: int) -> int:
-        if val == 0:
-            return 0
-        sign = -1 if val < 0 else 1
-        m = abs(val)
-        bits = m.bit_length()
-        if bits <= 53:
-            return val
-        shift = bits - 53
-        q, rem, half = m >> shift, m & ((1 << shift) - 1), 1 << (shift - 1)
-        if rem > half or (rem == half and (q & 1)):
-            q += 1
-        return sign * (q << shift)
-
     xs = [10**9 + d for d in (4, 7, 13, 16)]
     s1 = s2 = 0
     for v in xs:
-        s1 = round_f64_int(s1 + v)
-        s2 = round_f64_int(s2 + round_f64_int(v * v))
-    numerator = round_f64_int(s2 - round_f64_int(s1 * s1) // 4)
+        s1 = round_binary64_integer(s1 + v)
+        s2 = round_binary64_integer(s2 + round_binary64_integer(v * v))
+    numerator = round_binary64_integer(s2 - round_binary64_integer(s1 * s1) // 4)
     assert numerator == -512 and numerator / 3 == nv and Fraction(90, 3) == 30
 
 
