@@ -30,11 +30,12 @@ Verdant retains nearly all of its earnings to fund new development sites.
 
 The second file is a suitability letter for Margaret Ellison, a retired higher-rate taxpayer who owns two let residential flats directly.
 Grant proposes that she sell the flats and buy a diversified portfolio of listed REIT shares.
+Assume the REIT distributions under discussion come entirely from qualifying rental profits exempt from company-level tax.
 His draft letter contains four statements.
 
 Statement 1: "Listed REITs let you invest small amounts and sell on any trading day, whereas your flats could take months to sell."
 
-Statement 2: "REIT dividends are paid out of income that is not taxed at the company level, so you avoid the double taxation that applies to ordinary company dividends."
+Statement 2: "These REIT distributions come from rental profits that are exempt from company-level tax, so you avoid the double taxation that applies to ordinary company dividends."
 
 Statement 3: "Because a REIT portfolio holds many properties, your overall investment portfolio will be as well diversified as if you held the same buildings privately."
 
@@ -90,7 +91,7 @@ Pryce notes that Grant's letter to Ellison must be accurate in every statement b
 > A is wrong because owning some income-producing offices does not make it a REIT when its income and payout fail the qualification tests and it is taxed at the company level.
 > C is wrong because a mortgage REIT invests in loans secured by real estate; developing property for sale is not lending.
 > 2. **B.** Statement 3 is inaccurate: because listed REIT prices co-move with the stock market, particularly in the short run, a REIT holding dilutes diversification at the overall portfolio level relative to holding the same real estate privately.
-> A is not the answer because Statement 2 is accurate: dividends paid are deductible for a REIT, effectively exempting it from corporate tax, so income is taxed once, at the shareholder level.
+> A is not the answer because Statement 2 is accurate: the stated distributions come from profits exempt from company-level tax, so only shareholder-level tax applies to those profits.
 > C is not the answer because Statement 4 is accurate: moving from direct ownership to REIT shares gives up property-level control to REIT management.
 > Statement 1 is also accurate, since liquidity and low minimum investment are advantages of listed vehicles.
 > 3. **B.** Shares $= 52{,}800 / 2.40 = 22{,}000$ thousand.

@@ -29,7 +29,7 @@ The supermarket has proposed an amended lease that cuts base rent by 12% and rai
 Brandt's colleague asks him at what level of annual sales the fund would be indifferent between the current lease and the proposal.
 
 A mid-size unit is being re-let with a rent-free period, so Year 1 NOI is temporarily depressed.
-Brandt projects NOI in Exhibit 1, with NOI growing at a constant 2.5% a year from Year 3 onward.
+Brandt projects NOI in Exhibit 1, with NOI growing at a constant 2.5% a year after Year 3.
 He values the park over a four-year hold, discounting at a 9.0% required return and capitalizing the year after the sale at a 6.5% terminal cap rate.
 The fund's research team notes that recent sales of comparable retail parks imply a 6.25% cap rate.
 
@@ -117,7 +117,6 @@ Callum Reid: "The hotel's NOI is the most sensitive of the three to a recession 
 > A is wrong because it omits developer profit from replacement cost: $33{,}200{,}000 - 33{,}200{,}000/50 \times 8 + 8{,}500{,}000 = 36{,}388{,}000$.
 > B is wrong because it depreciates the land along with the buildings: $45{,}800{,}000 - 45{,}800{,}000/50 \times 8 = 38{,}472{,}000$.
 > The 34,000,000 insurance rebuild value is a decoy; it is not the replacement cost the approach requires.
-> A cost value above the DCF value is consistent with the oversupply phase, when replacement cost tends to exceed market value.
 > 6. **B.** Reid is correct: hospitality is the most cyclical and management-intensive property type, with nightly repricing of space and high fixed operating costs, so recessions hit its NOI hardest.
 > Nandakumar is wrong: industrial and warehouse properties are purpose-built and are the least likely of the property types to convert to alternative uses; office and retail are the segments actively being converted.
 > A reverses the two comments, and C accepts Nandakumar's incorrect claim about convertibility.

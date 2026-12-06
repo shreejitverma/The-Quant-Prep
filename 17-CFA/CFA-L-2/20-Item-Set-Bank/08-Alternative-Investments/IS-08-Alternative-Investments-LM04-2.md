@@ -16,19 +16,19 @@ tags: [cfa/l2, cfa/itemset, cfa/alternative-investments]
 # Ostrander Family Office Fund-of-Funds Review
 
 > [!info] Timer
-> 18 minutes for 6 questions (or 12 for 4). Record confidence 1-5 before opening the answer key.
+> 18 minutes for 6 questions. Record confidence 1-5 before opening the answer key.
 
 ## Vignette
 
 Tomas Lindqvist, CFA, prepares the annual hedge fund report for the Ostrander Family Office, a single-family office with USD 900 million under management.
 The office's hedge fund exposure is held entirely through the Halcyon Diversified Fund of Funds, which charges a 1% management fee and a 10% incentive fee.
 Halcyon invests in three underlying funds, each charging a 2% management fee and a 20% incentive fee.
-At both levels, the management fee is charged on beginning assets, the incentive fee is charged on the return after the management fee, there is no hurdle rate, and all fees are paid at year-end without compounding.
+At both levels, the management fee is charged on beginning assets, the incentive fee is charged on the return after the management fee, there are no hurdle rates or high-water marks, and all fees are paid at year-end without compounding.
 Exhibit 1 reports the year's results.
 
 **Exhibit 1: Halcyon's underlying funds, year just ended**
 
-| Fund | Strategy | Weight in Halcyon | Gross return | Return in prior year |
+| Fund | Strategy | Beginning weight in Halcyon | Gross return | Return in prior year |
 |---|---|---|---|---|
 | Fund X | Distressed securities | 40% | 18.0% | 11.0% |
 | Fund Y | Global macro | 35% | 9.0% | 4.0% |

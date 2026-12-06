@@ -28,6 +28,8 @@ During the year, Kestrel sold four older communities and recognized a gain on th
 It also wrote down the carrying amount of one community damaged by flooding.
 Kestrel is developing two new towers, and management describes the related spending as growth capital that will not recur once the towers are leased.
 The annual filing does not state the weighted average share count, but Okoro notes that total dividends paid to common shareholders were USD 176,000 thousand, equal to USD 2.20 per share.
+The common share count remained constant throughout the year, and all reported net income is attributable to common shareholders.
+For the multiple comparisons, use trailing FFO and AFFO for Kestrel and its peers.
 
 Exhibit 1: Kestrel selected annual data (USD thousands)
 
@@ -101,7 +103,7 @@ Finally, Lindqvist observes that Kestrel's portfolio is much younger than its pe
 > [!success]- Answers and reasoning
 > 1. **B.** Shares are not given, so derive them from the dividend data: $176{,}000 / 2.20 = 80{,}000$ thousand shares.
 > FFO $= 186{,}420 + 142{,}310 - 38{,}650 + 12{,}900 = 302{,}980$: add back real estate depreciation and amortization, subtract the gain on sale hidden in other income, and add back the real estate impairment.
-> FFO per share $= 302{,}980 / 80{,}000 = 3.7872$, or USD 3.79.
+> FFO per share $= 302{,}980 / 80{,}000 = 3.78725$, or USD 3.79.
 > Okoro is right and Lindqvist is wrong: the full definition of FFO adds back real estate impairments and write-downs unrelated to depreciation, just as it strips gains and losses on property sales.
 > A is wrong because it follows Lindqvist and leaves the impairment in net income ($290{,}080 / 80{,}000 = 3.6260$).
 > C is wrong because it adds the gain on sale instead of subtracting it ($380{,}280 / 80{,}000 = 4.7535$).
@@ -112,7 +114,7 @@ Finally, Lindqvist observes that Kestrel's portfolio is much younger than its pe
 > C is wrong because it omits the non-cash rent deduction ($266{,}080 / 80{,}000 = 3.3260$), leaving straight-line revenue that was never received in cash.
 > 3. **B.** Pair the P/AFFO multiple with AFFO per share: $3.2725 \times 21.0 = 68.7225$, or USD 68.72.
 > A is wrong because it applies the P/FFO multiple to AFFO per share ($3.2725 \times 18.2 = 59.5595$).
-> C is wrong because it applies the P/AFFO multiple to FFO per share ($3.7872 \times 21.0 = 79.5322$).
+> C is wrong because it applies the P/AFFO multiple to FFO per share ($(302{,}980 / 80{,}000) \times 21.0 = 79.5323$).
 > 4. **C.** Required return $r = 4.0\% + 0.80 \times 5.5\% = 8.4\%$.
 > Dividends: $D_1 = 2.30$, $D_2 = 2.30 \times 1.06 = 2.4380$, $D_3 = 2.4380 \times 1.06 = 2.5843$, $D_4 = 2.5843 \times 1.04 = 2.6877$.
 > Terminal value at the end of Year 3 $= 2.6877 / (0.084 - 0.040) = 61.0830$.
@@ -121,9 +123,9 @@ Finally, Lindqvist observes that Kestrel's portfolio is much younger than its pe
 > B is wrong because it uses $D_3$ rather than $D_4$ in the Gordon numerator (52.3358), so the terminal value omits one year of growth.
 > 5. **B.** AFFO best reflects sustainable dividend-paying capacity because it charges non-cash rent and recurring capital spending.
 > Payout $= 2.20 / 3.2725 = 0.6723$, or 67.2%.
-> A is wrong because it uses FFO per share ($2.20 / 3.7872 = 58.09\%$), which ignores the recurring spending needed to keep the apartments competitive and flatters coverage.
-> C is wrong because it uses EPS ($186{,}420 / 80{,}000 = 2.3302$; $2.20 / 2.3302 = 94.41\%$), and net income is distorted by non-economic depreciation and the one-off gain and impairment.
-> 6. **A.** P/FFO $= 64.50 / 3.7872 = 17.03$, below the sector's 18.2x.
+> A is wrong because it uses FFO per share ($2.20 / 3.78725 = 58.09\%$), which ignores the recurring spending needed to keep the apartments competitive and flatters coverage.
+> C is wrong because it uses EPS ($186{,}420 / 80{,}000 = 2.33025$; $2.20 / 2.33025 = 94.41\%$), and net income is distorted by non-economic depreciation and the one-off gain and impairment.
+> 6. **A.** P/FFO $= 64.50 / 3.78725 = 17.03$, below the sector's 18.2x.
 > FFO and AFFO are levered income, so higher leverage raises the required return and compresses the multiple; Kestrel's net debt to EBITDA of 7.4x against a peer median of 5.9x explains the lower multiple.
 > B is wrong because a younger, better-maintained portfolio needs less capital spending to sustain rent growth and supports a higher multiple, not a lower one.
 > C is wrong because 19.7x is price over AFFO per share ($64.50 / 3.2725 = 19.71$), mislabelled as P/FFO.

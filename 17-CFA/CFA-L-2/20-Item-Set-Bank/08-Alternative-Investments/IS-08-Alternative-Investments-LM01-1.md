@@ -49,6 +49,7 @@ Lindqvist: "Under the insurance theory, the shape of the coffee curve is the exp
 
 To obtain exposure efficiently, Raman proposes a long total return swap on the Meridian Diversified Commodity Index, with a notional amount equal to the full commodity allocation and monthly resets.
 The dealer will hedge its short exposure in the futures market.
+The index levels already include collateral interest, and the swap has no separate financing payment or fee.
 Exhibit 2 shows the index levels over the first two months of the swap.
 
 Exhibit 2: Meridian Diversified Commodity Index levels
@@ -61,7 +62,8 @@ Exhibit 2: Meridian Diversified Commodity Index levels
 
 Finally, the committee must choose a benchmark for the sleeve.
 Lindqvist compares two candidate indexes with identical commodity coverage.
-Index P weights commodities by the value of world production and rebalances annually.
+Index P starts with the same weights as Index F, then rebalances annually using the value of world production.
+Assume production volumes remain constant, the indexes use identical roll rules, and transaction costs are negligible.
 Index F assigns fixed, equal weights and rebalances monthly.
 Lindqvist expects commodity prices to move in strong, persistent trends over the next three years, driven by supply constraints in energy and industrial metals.
 Beck asks whether the rebalancing choice matters at all, since both indexes hold the same commodities.
@@ -113,7 +115,7 @@ Beck asks whether the rebalancing choice matters at all, since both indexes hold
 > C is wrong because the insurance theory never predicts contango.
 > 5. **A.** Notional $= 0.04 \times 3{,}200{,}000{,}000 = 128{,}000{,}000$.
 > The second reset is measured from the first reset level: $(409.05 - 421.26)/421.26 = -2.8984\%$.
-> The index fell, so the long pays the dealer $128{,}000{,}000 \times 0.028984 = 3{,}710{,}012.82$.
+> The index fell, so the long pays the dealer $128{,}000{,}000 \times (421.26 - 409.05)/421.26 \approx 3{,}710{,}012.82$.
 > B is wrong because the swap buyer receives only when the index rises; on a decline the buyer owes the dealer.
 > C is wrong because it measures the change from the initiation level ($(409.05 - 412.60)/412.60 = -0.8604\%$, giving $1{,}101{,}308.77$) instead of the previous reset.
 > 6. **B.** Frequent rebalancing to fixed weights sells commodities that have risen and buys those that have fallen, which adds value in mean-reverting markets but loses value in trending markets.
