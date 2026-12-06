@@ -434,7 +434,7 @@ Mbeki replies that the Code and Standards bind both of them individually, and sh
    - A. Both quotations are complete statements of Code of Ethics principles.
    - B. Quotation X is complete; Quotation Y omits "taking investment actions, and engaging in other professional activities".
    - C. Quotation X is incomplete because it omits the interests of employers; Quotation Y is complete.
-4. Assume Haddad and Fournier each reject charges proposed by Professional Conduct staff and a Disciplinary Review Committee panel finds that each violated the Code and Standards. The sanctions available to the panel are best described as: (LOS: los-10-01-b)
+4. If Haddad and Fournier each reject charges proposed by Professional Conduct staff and a Disciplinary Review Committee panel finds that each violated the Code and Standards, the sanctions available to the panel are best described as: (LOS: los-10-01-b)
    - A. Haddad: public censure, suspension of membership and use of the CFA designation, or revocation of the charter; Fournier: suspension or prohibition from further participation in the CFA Program.
    - B. Haddad: public censure, suspension of membership and use of the CFA designation, or revocation of the charter; Fournier: public censure at most, as Haddad states.
    - C. Haddad: none, because only the member who drafted the pitch book can be sanctioned; Fournier: revocation of the CFA charter once she earns it.

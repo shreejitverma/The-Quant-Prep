@@ -106,7 +106,7 @@ Exhibit 4: Subadviser candidates
 > C is wrong because it measures from the prior day's close: $1{,}200{,}000 \times (4.60 - 3.98) / 12{,}000{,}000 = 0.0620$.
 > The Emerging Leaders holding of 800,000 shares is a decoy; the question concerns Microcap.
 > 2. **B.** Reyes's e-mail shows intent to lift the closing price for the ranking snapshot; the funds supplied 150,000 of the 170,000 auction shares (88.24%), more than twice average daily volume, and the price fell back to 4.08 at the next open.
-> Trading to distort a price with intent to mislead is transaction-based manipulation under Standard II(B), and trading between funds he manages to raise the price violates even when fund participants appear to benefit.
+> Trading to distort a price with intent to mislead is transaction-based manipulation under Standard II(B), and entering buy orders across the funds he manages to raise the closing price violates even when fund participants appear to benefit.
 > A is wrong because intent to mislead, not the genuineness of each order or the benefit to unitholders, decides II(B); the 0.05 per unit from Question 1 is exactly the distortion.
 > C is wrong because the bonus is a conflict that should be disclosed, but nondisclosure does not describe the manipulation itself.
 > 3. **C.** T1 (7 May) is 4 business days before the 13 May Kovac trade (12, 11, 8, and 7 May), inside the five-day window.
