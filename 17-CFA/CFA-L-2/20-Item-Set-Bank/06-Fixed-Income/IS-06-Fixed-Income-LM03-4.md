@@ -16,7 +16,7 @@ tags: [cfa/l2, cfa/itemset, cfa/fixed-income]
 # Lindqvist Family Office Convertible Mandate
 
 > [!info] Timer
-> 18 minutes for 6 questions (or 12 for 4). Record confidence 1-5 before opening the answer key.
+> 18 minutes for 6 questions. Record confidence 1-5 before opening the answer key.
 
 ## Vignette
 
@@ -70,7 +70,8 @@ Jonas Lindqvist, a family member who sits on the investment committee, makes two
 
 Statement 1: "The floor on the Aldermoor note only matters if rates fall in the future, so the note should be worth par today."
 
-Statement 2: "The Pellucid bond is still a bond. Its value can never fall below USD 960, so it clearly belongs in the fixed-income sleeve."
+Statement 2: "The Pellucid bond is still a bond.
+Its value can never fall below USD 960, so it clearly belongs in the fixed-income sleeve."
 
 Deschamps undertakes to calculate the bond's conversion metrics, check its price against the dealer model, and give the committee a recommendation on its classification under the IPS.
 

@@ -92,9 +92,9 @@ Mercer CDS trade at two-year and ten-year maturities, and the ten-year contract 
 ## Answer key
 
 > [!success]- Answers and reasoning
-> 1. **B.** Index CDS are equally weighted, so selling $750 million of CDX IG protection is long credit exposure of $750 / 125 = $6.0$ million per constituent.
-> The single-name purchase of $4.5 million of Kestrel protection is short credit exposure of $4.5 million.
-> Net exposure $= 6.0 - 4.5 = 1.5$, long $1.5 million (75% of the index exposure is hedged).
+> 1. **B.** Index CDS are equally weighted, so selling USD 750 million of CDX IG protection is long credit exposure of $750 / 125 = 6.0$ million per constituent.
+> The single-name purchase of USD 4.5 million of Kestrel protection is short credit exposure of USD 4.5 million.
+> Net exposure $= 6.0 - 4.5 = 1.5$, long USD 1.5 million (75% of the index exposure is hedged).
 > A is wrong because it reports the index exposure and ignores the single-name hedge.
 > C is wrong because it divides by 100, the CDX HY constituent count: $750 / 100 - 4.5 = 3.0$.
 > 2. **C.** Hale is wrong: failure to pay a scheduled coupon after the grace period is a credit event, no bankruptcy filing is needed, and the trigger applies to Lorne's outstanding obligations, not only to the reference obligation; seniority limits which bonds are deliverable, not whether the event occurred.

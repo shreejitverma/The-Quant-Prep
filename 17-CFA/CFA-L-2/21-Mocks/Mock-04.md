@@ -1444,7 +1444,8 @@ The dealer's footnote states that all OAS figures were computed at 10% interest 
 | Duskmere Power | BBB | 148 |
 
 Holloway's junior analyst, Farid Nasser, prepares the monthly relative value note on 9 September.
-He writes: "Galvani's OAS of 100 bps is 2 bps tighter than the 102 bps average of the A-rated comparables, so Galvani is rich and should be sold. It is also far tighter than Duskmere."
+He writes: "Galvani's OAS of 100 bps is 2 bps tighter than the 102 bps average of the A-rated comparables, so Galvani is rich and should be sold.
+It is also far tighter than Duskmere."
 
 Holloway asks Nasser to rebuild the tree, check the Galvani valuation node by node, and report an effective duration for the bond instead of the prime broker's figure.
 She also tells him that the relative value note cannot go to the investment committee until the spread comparison is placed on a consistent basis.
