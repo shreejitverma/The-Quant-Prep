@@ -36,8 +36,8 @@ A GIRR delta risk factor has two coordinates: a risk-free yield curve of one cur
 - The curve is built from the trading book money market instruments with the lowest credit risk, such as OIS, or from the market-implied swap curves the bank marks to (MAR21.8(1)(a)).
 - If swap data are insufficient the most appropriate sovereign curve may be used, but then any sensitivity to the yield $y = r + cs$ that cannot be split is allocated to both GIRR and CSR (MAR21.8(1)(b)).
 - An OIS curve and a term-rate curve are two curves; so are two term rates of different tenor (three-month and six-month Euribor) and an onshore and an offshore curve of one currency (MAR21.8(1)(c), FAQ1).
-- Inflation is one flat risk factor per currency, added up by simple sum, and only for instruments whose cash flows depend functionally on an inflation measure (MAR21.8(1)(d)).
-- Cross-currency basis is one flat risk factor per currency, either the basis over USD or the basis over EUR and never both (MAR21.8(1)(e)); a term-structured basis curve may be used in pricing and its tenor sensitivities summed (FAQ3 to MAR21.8).
+- Inflation is one flat risk factor per currency, added up by simple sum, and only for instruments whose cash flows depend functionally on an inflation measure (MAR21.8(2)).
+- Cross-currency basis is one flat risk factor per currency, either the basis over USD or the basis over EUR and never both (MAR21.8(3)); a term-structured basis curve may be used in pricing and its tenor sensitivities summed (FAQ3 to MAR21.8).
 - Repo rates of fixed income funding trades are GIRR risk factors on a repo curve per currency (FAQ6 to MAR21.8).
 - Sensitivities are assigned to the prescribed tenors by linear interpolation or the method most consistent with the pricing functions (footnote 3), never computed on internal tenors (FAQ2 to MAR21.8), and no floor is allowed on rates (FAQ7 to MAR21.8).
 
@@ -217,8 +217,8 @@ Without the clip the high scenario would have no real square root; with it, the 
 ## Pitfalls
 
 - One curve per currency: OIS, each term-rate tenor, onshore and offshore are separate curves (MAR21.8(1)(c)), and collapsing them hides basis risk that costs real capital in the low scenario.
-- Treating inflation or cross-currency basis as term structures: both are flat, one number per currency (MAR21.8(1)(d) and (e)).
-- Booking a basis over USD and a basis over EUR for the same currency (MAR21.8(1)(e) allows one).
+- Treating inflation or cross-currency basis as term structures: both are flat, one number per currency (MAR21.8(2) and (3)).
+- Booking a basis over USD and a basis over EUR for the same currency (MAR21.8(3) allows one).
 - Applying $\sqrt 2$ to a non-specified currency, or forgetting that the domestic reporting currency qualifies (footnote 12 to MAR21.44).
 - Assuming the $\sqrt 2$ election always lowers capital; it lowers each bucket but can raise the total when the reduced bucket was a hedge (Example 1).
 - Hedging on PV01 and expecting capital to vanish: risk weights differ by tenor, and the minimum-capital hedge depends on $\rho$ and on the scenario (Example 3).
@@ -277,12 +277,12 @@ The EBA has collected SbM sensitivities and own funds figures in its market risk
 > The whole capital comes from one correlation parameter.
 
 > [!question]- frtb-girr-inflation | How is inflation risk captured in GIRR delta?
-> One flat factor per currency with a 1.6% weight (MAR21.8(1)(d), MAR21.43), present only when a cash flow depends functionally on an inflation index.
+> One flat factor per currency with a 1.6% weight (MAR21.8(2), MAR21.43), present only when a cash flow depends functionally on an inflation index.
 > It correlates at 40% with every rate tenor (MAR21.48) and at 99.9% with another inflation curve of the same currency (FAQ1 to MAR21.47).
-> It carries no curvature requirement (MAR21.8(3)(b)).
+> It carries no curvature requirement (MAR21.8(5)(b)).
 
 > [!question]- frtb-girr-xccy | How is cross-currency basis treated?
-> One flat factor per currency, measured either over USD or over EUR but not both (MAR21.8(1)(e)), with a 1.6% weight (MAR21.43).
+> One flat factor per currency, measured either over USD or over EUR but not both (MAR21.8(3)), with a 1.6% weight (MAR21.43).
 > It correlates at 0% with rate tenors, inflation and any other basis curve (MAR21.49), except that onshore and offshore basis of one currency may be added by simple sum (MAR21.45).
 > Tenor sensitivities from a term-structured basis curve may be summed (FAQ3 to MAR21.8).
 
