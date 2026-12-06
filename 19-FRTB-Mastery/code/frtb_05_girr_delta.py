@@ -7,6 +7,7 @@ Every capital number is computed twice:
 
 The rates book, its curves and every sensitivity are hypothetical. Sensitivities are given as PV01 per basis
 point and converted to the regulatory sensitivity s_k = PV01 / 0.0001 (MAR21.19). Reporting currency: USD.
+PV01 carries the MAR21.19 sign, the value change for a one basis point rise: receive-fixed is negative.
 
 Run: python 19-FRTB-Mastery/code/frtb_05_girr_delta.py
 """
@@ -172,8 +173,8 @@ def check_against_oracle(book, config: SbmConfig) -> dict:
 # ---------------------------------------------------------------------------
 
 BOOK: list[tuple[Factor, float]] = [
-    (("USD", "rate", 2.0, "OIS"), 25_000.0),  # receive-fixed 2y SOFR OIS
-    (("USD", "rate", 5.0, "OIS"), -5_000.0),  # pay-fixed 5y SOFR OIS
+    (("USD", "rate", 2.0, "OIS"), 25_000.0),  # pay-fixed 2y SOFR OIS
+    (("USD", "rate", 5.0, "OIS"), -5_000.0),  # receive-fixed 5y SOFR OIS
     (("USD", "rate", 5.0, "OIS"), -55_000.0),  # 5y basis swap, OIS leg
     (("USD", "rate", 5.0, "TERM3M"), 55_000.0),  # 5y basis swap, term-rate leg
     (("USD", "rate", 10.0, "OIS"), 40_000.0),
@@ -231,6 +232,18 @@ def main_book() -> dict:
     t2 = oracle(BOOK, "USD", True, table2=True)
     out["table2_capital"] = max(t2[s]["capital"] for s in SCENARIOS)
     out["table2_usd_kb"] = t2[Scenario.MEDIUM]["kb"]["USD"]
+    # Second route for the two Table 2 numbers: USD K_b as a numpy quadratic form on the printed table, and the
+    # requirement from the single-gamma closed form in each scenario.
+    w = np.array([f.weighted for f in usd.factors])
+    idx = [TYPED_TENORS.index(float(f.label1)) for f in usd.factors]
+    tenor = np.array(TYPED_TABLE2)[np.ix_(idx, idx)] / 100.0
+    curve = np.array([[1.0 if a.label2 == b.label2 else 0.999 for b in usd.factors] for a in usd.factors])
+    assert close(math.sqrt(float(w @ (tenor * curve) @ w)), out["table2_usd_kb"])
+    closed = []
+    for s in SCENARIOS:
+        kb2, sb = sum(v * v for v in t2[s]["kb"].values()), list(t2[s]["sb"].values())
+        closed.append(math.sqrt(kb2 + typed_adjust(0.50, s) * (sum(sb) ** 2 - sum(v * v for v in sb))))
+    assert close(max(closed), out["table2_capital"])
     out["formula_usd_kb"] = usd.kb
     return out
 
@@ -241,7 +254,7 @@ def main_book() -> dict:
 
 
 def curve_basis() -> dict:
-    """Receive 10y OIS, pay 10y term rate with equal PV01: only the different-curve correlation separates them."""
+    """Pay 10y OIS, receive 10y term rate with equal PV01: only the different-curve correlation separates them."""
     pv01 = 50_000.0
     book = [(("USD", "rate", 10.0, "OIS"), pv01), (("USD", "rate", 10.0, "TERM3M"), -pv01)]
     res = engine(book)
@@ -258,7 +271,7 @@ def curve_basis() -> dict:
 
 
 def steepener() -> dict:
-    """PV01-neutral 2s10s steepener on one curve: the weights differ, so equal PV01 is not equal weighted sensitivity."""
+    """PV01-neutral 2s10s steepener (receive 2y, pay 10y): the weights differ, so equal PV01 is not equal weighted sensitivity."""
     pv01 = 50_000.0
     book = [(("USD", "rate", 2.0, "OIS"), -pv01), (("USD", "rate", 10.0, "OIS"), pv01)]
     res = engine(book)
@@ -339,9 +352,14 @@ def non_psd() -> dict:
     ws = np.array([-1, 0, 1, 1, 0, -1, -1, -1, 1, 1], dtype=float)
     quad = sum(ws[i] * ws[j] * table[i][j] for i in range(10) for j in range(10))
     eig = np.linalg.eigvalsh(table)
+    assert close(quad, float(ws @ table @ ws))
     t = np.array(TYPED_TENORS)
     formula = np.maximum(np.exp(-0.03 * np.abs(t[:, None] - t[None, :]) / np.minimum(t[:, None], t[None, :])), 0.40)
     eig_formula = np.linalg.eigvalsh(formula)
+    # Exactly two negative eigenvalues in each matrix, confirmed with the general (non-symmetric) solver.
+    for matrix, values in ((table, eig), (formula, eig_formula)):
+        assert values[1] < 0.0 < values[2]
+        assert np.allclose(np.sort(np.linalg.eigvals(matrix).real)[:2], values[:2], atol=1e-9)
     # Same witness through the engine: weighted sensitivities of +/-1 on ten tenors of a non-specified currency.
     book = [(("NOK", "rate", tenor, "OIS"), sign / TYPED_RW[tenor] * BP) for sign, tenor in zip(ws, TYPED_TENORS, strict=True) if sign]
     res = engine(book)
@@ -369,6 +387,8 @@ def floor_reach() -> None:
     """The 40% floor binds only above a tenor ratio of about 31.5: 0.5y vs 15y is unfloored, 0.5y vs 20y is floored."""
     assert P.girr_tenor_correlation(0.5, 15.0) > 0.40 and P.girr_tenor_correlation(1.0, 30.0) > 0.40
     assert P.girr_tenor_correlation(0.5, 20.0) == 0.40 and P.girr_tenor_correlation(0.25, 10.0) == 0.40
+    # The quoted crossing ratio of 31.5: the kernel is still above 40% there and below it at 31.6.
+    assert math.exp(-0.03 * (31.5 - 1.0)) > 0.40 > math.exp(-0.03 * (31.6 - 1.0))
 
 
 def risk_weights() -> dict:

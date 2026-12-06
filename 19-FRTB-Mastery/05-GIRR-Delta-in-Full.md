@@ -111,13 +111,14 @@ The [Capstone](28-FRTB-Engine-Capstone.md) records the same finding for CSR and 
 
 All numbers are printed and asserted by [code/frtb_05_girr_delta.py](code/frtb_05_girr_delta.py), which checks the engine against an oracle written from the MAR21 text with its own parameter literals and explicit loops, and against closed forms.
 The book and every sensitivity are hypothetical; the reporting currency is USD and the bank takes the $\sqrt 2$ election unless stated.
+PV01 is signed as in MAR21.19, the value change for a one basis point rise in the rate, so a receive-fixed position has a negative PV01 and a pay-fixed position a positive one.
 
 ### Example 1: a multi-currency rates book end to end
 
 | Currency | Curve | Tenor | PV01 per bp |
 | :--- | :--- | ---: | ---: |
 | USD | OIS | 2y | +25,000 |
-| USD | OIS | 5y | -5,000 (pay-fixed swap) and -55,000 (basis swap OIS leg) |
+| USD | OIS | 5y | -5,000 (receive-fixed swap) and -55,000 (basis swap OIS leg) |
 | USD | TERM3M | 5y | +55,000 (basis swap term leg) |
 | USD | OIS | 10y | +40,000 |
 | USD | OIS | 30y | -10,000 |
@@ -157,12 +158,12 @@ Step 3, across currencies with $\gamma = 50\%$, then the scenarios:
 | High | 5,334,585 |
 | Low | 5,147,827 |
 
-The requirement is 5,334,585 under the high scenario: the book is net long duration across currencies, so higher correlation adds more than it removes.
+The requirement is 5,334,585 under the high scenario: the book is net short duration across currencies (it gains when rates rise), so higher correlation adds more than it removes.
 The medium total equals $\sqrt{\sum K_b^2 + 0.5[(\sum S_b)^2 - \sum S_b^2]}$ to the unit, which is how the script checks the engine's across-bucket step.
 
 Step 4, the elections.
 Without the $\sqrt 2$ election the requirement is 7,667,479; the four specified currencies each scale by exactly $\sqrt 2$ and BRL does not move, so the ratio is not $\sqrt 2$.
-A bank whose domestic reporting currency is BRL may also divide BRL by $\sqrt 2$ (MAR21.44), which shrinks BRL $S_b$ to -339,411 and raises the requirement to 5,421,726: BRL is short duration in a book that is long duration overall, and making it smaller removes hedge benefit across currencies.
+A bank whose domestic reporting currency is BRL may also divide BRL by $\sqrt 2$ (MAR21.44), which shrinks BRL $S_b$ to -339,411 and raises the requirement to 5,421,726: BRL is long duration in a book that is short duration overall, and making it smaller removes hedge benefit across currencies.
 The election lowers each bucket but can raise the total; that is a property of the aggregation, not an error.
 
 Step 5, the rounding question.
@@ -170,7 +171,7 @@ Running the same book on the printed Table 2 gives USD $K_b$ of 4,237,834 instea
 
 ### Example 2: curve basis is priced by one correlation
 
-Receive 10y OIS and pay 10y three-month term rate with PV01 of 50,000 per bp on each leg.
+Pay 10y OIS and receive 10y three-month term rate with PV01 of 50,000 per bp on each leg.
 Each leg has $|WS| = 3{,}889{,}087$, and the only correlation is the 99.9% of MAR21.45, so $K_b = |WS|\sqrt{2(1 - \rho)}$:
 
 | Scenario | $\rho$ | Capital |
@@ -184,7 +185,7 @@ A bank that wrongly builds one blended curve per currency would report zero basi
 
 ### Example 3: a PV01-neutral steepener is not capital-neutral
 
-Pay 2y and receive 10y on USD OIS, PV01 of 50,000 per bp each: $WS_{2y} = -4{,}596{,}194$ (1.3%/$\sqrt 2$) and $WS_{10y} = 3{,}889{,}087$ (1.1%/$\sqrt 2$), with $\rho = e^{-0.03 \times 8/2} = 88.692\%$.
+Receive 2y and pay 10y on USD OIS, PV01 of 50,000 per bp each: $WS_{2y} = -4{,}596{,}194$ (1.3%/$\sqrt 2$) and $WS_{10y} = 3{,}889{,}087$ (1.1%/$\sqrt 2$), with $\rho = e^{-0.03 \times 8/2} = 88.692\%$.
 
 | Scenario | Capital |
 | :--- | ---: |
@@ -258,7 +259,7 @@ The EBA has collected SbM sensitivities and own funds figures in its market risk
 > [!question]- frtb-girr-sqrt2-raises | Can taking the square root of 2 election increase GIRR delta capital?
 > Yes.
 > It shrinks every weighted sensitivity of the reduced bucket, which lowers that $K_b$ but also the cross-currency hedge it provided through $\gamma S_b S_c$.
-> In the note's book a BRL-domestic bank dividing BRL by $\sqrt 2$ moves the requirement from 5,334,585 to 5,421,726, because BRL is short duration in a book that is long duration overall.
+> In the note's book a BRL-domestic bank dividing BRL by $\sqrt 2$ moves the requirement from 5,334,585 to 5,421,726, because BRL is long duration in a book that is short duration overall.
 
 > [!question]- frtb-girr-tenor-rho | Give the GIRR correlation between two tenors of the same curve and compute 1y against 5y.
 > $\rho = \max(e^{-3\% |T_k - T_l| / \min(T_k, T_l)}, 40\%)$ (MAR21.46 footnote 13).
