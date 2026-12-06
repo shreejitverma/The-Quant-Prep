@@ -19,8 +19,14 @@ Run: uv run --no-project --with numpy python 09-Alpha-Research-and-Portfolio/cod
 from __future__ import annotations
 
 import math
+import os
 
-import numpy as np
+# Many small matrix products: one BLAS thread is as fast natively and avoids thread oversubscription,
+# which made this script take over 600 s (against about 3 s natively) under linux/amd64 emulation.
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ[_var] = "1"
+
+import numpy as np  # noqa: E402
 
 
 def check(label: str, value: float, expected: float, tol: float, fmt: str = ".4f") -> None:

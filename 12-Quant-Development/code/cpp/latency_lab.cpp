@@ -73,23 +73,32 @@ void clock_section() {
 // ---------------------------------------------------------------------------------------------
 // 2. Pointer chasing: a random single cycle through W bytes, one node per 128-byte block, so
 // every load depends on the previous one and the prefetcher cannot guess the next address.
+// Sattolo's algorithm (swap position i only with a position below i) yields a uniformly random
+// permutation with exactly one cycle; it is used directly as the successor map and the warm-up
+// pass verifies the single cycle.
 // ---------------------------------------------------------------------------------------------
 constexpr std::size_t kNodeBytes = 128;
 constexpr std::size_t kStride = kNodeBytes / sizeof(std::uint32_t);
 
 double chase_ns_per_load(std::size_t working_set_bytes, std::mt19937_64& rng) {
     const std::size_t nodes = working_set_bytes / kNodeBytes;
-    std::vector<std::uint32_t> order(nodes);
-    for (std::size_t i = 0; i < nodes; ++i) order[i] = static_cast<std::uint32_t>(i);
-    for (std::size_t i = nodes - 1; i > 0; --i) {  // Sattolo: a uniformly random single cycle
+    std::vector<std::uint32_t> successor(nodes);
+    for (std::size_t i = 0; i < nodes; ++i) successor[i] = static_cast<std::uint32_t>(i);
+    for (std::size_t i = nodes - 1; i > 0; --i) {  // Sattolo: j < i, never j == i
         std::uniform_int_distribution<std::size_t> pick(0, i - 1);
-        std::swap(order[i], order[pick(rng)]);
+        std::swap(successor[i], successor[pick(rng)]);
     }
     std::vector<std::uint32_t> next(nodes * kStride, 0);
-    for (std::size_t i = 0; i < nodes; ++i) next[order[i] * kStride] = static_cast<std::uint32_t>(order[(i + 1) % nodes] * kStride);
+    for (std::size_t i = 0; i < nodes; ++i) next[i * kStride] = static_cast<std::uint32_t>(successor[i] * kStride);
     const std::size_t loads = kSan ? (1u << 14) : (1u << 22);
     std::uint32_t p = 0;
-    for (std::size_t i = 0; i < nodes; ++i) p = next[p];  // warm: touch every node once
+    for (std::size_t i = 0; i < nodes; ++i) {  // warm: touch every node once, and check the cycle
+        p = next[p];
+        if ((p == 0) != (i + 1 == nodes)) {  // back at the start exactly after `nodes` steps, not before
+            std::printf("pointer chase: not a single cycle\n");
+            std::exit(EXIT_FAILURE);
+        }
+    }
     const std::uint64_t t0 = qpbench::now_ns();
     for (std::size_t i = 0; i < loads; ++i) p = next[p];
     const std::uint64_t t1 = qpbench::now_ns();

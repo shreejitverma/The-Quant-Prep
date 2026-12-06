@@ -16,7 +16,8 @@ sources: [Cormen Leiserson Rivest and Stein - Introduction to Algorithms 4th ed 
 - State the complexity before coding, and say why the structure achieves it: a heap of size $k$ makes top-$k$ O(n log k); a monotonic deque makes sliding max O(n) because each index enters and leaves once.
 - Streams are the quant twist: you see each tick once, so the answer must update in O(log n) or O(1) per event with bounded memory (running median, rolling max, Welford variance).
 - Numerical care is part of correctness: the naive one-pass variance of 1e9 + (4, 7, 13, 16) returns -128.0 (a negative variance) in float64 while Welford's update returns the exact 22.5.
-- Test against brute force on random inputs before claiming correctness; every routine here is cross-checked that way in [qd_dsa_patterns.py](code/python/qd_dsa_patterns.py).
+- Test against brute force on random inputs and count the operations relevant to the complexity claim.
+  For Kahn's algorithm, the edge count is separate from the worklist cost in [qd_05_dsa_patterns.py](code/python/qd_05_dsa_patterns.py).
 
 ## Learning objectives
 
@@ -32,7 +33,7 @@ sources: [Cormen Leiserson Rivest and Stein - Introduction to Algorithms 4th ed 
 
 | Structure or algorithm | Operation | Time | Notes |
 | :--- | :--- | :--- | :--- |
-| Dynamic array | Index, append | O(1), O(1) amortised | Append doubles capacity; contiguous, cache friendly |
+| Dynamic array | Index, append | O(1), O(1) amortised | Append grows capacity geometrically; contiguous, cache friendly |
 | Hash map | Get, put | O(1) expected, O(n) worst | Rehash on growth; adversarial keys can degrade it |
 | Balanced BST (`std::map`) | Insert, find, min | O(log n) | Ordered iteration; pointer chasing |
 | Binary heap | Push, pop, peek | O(log n), O(log n), O(1) | `heapq` is a min-heap; negate for max |
@@ -42,7 +43,7 @@ sources: [Cormen Leiserson Rivest and Stein - Introduction to Algorithms 4th ed 
 | Sort | Comparison sort | O(n log n) | Lower bound for comparison sorting |
 | Quickselect | k-th smallest | O(n) expected, O(n^2) worst | Median of medians gives O(n) worst case |
 | BFS, DFS | Traversal | O(V + E) | BFS gives fewest-edge paths |
-| Topological sort (Kahn) | Order a DAG | O(V + E) | Fails if and only if there is a cycle |
+| Topological sort (Kahn) | Order a DAG | O(V + E) with FIFO, O(E + V log V) with an alphabetical min-heap | Fails if and only if there is a cycle |
 | Dijkstra (binary heap) | Shortest paths, non-negative weights | O((V + E) log V) | Not valid with negative edges |
 | Bellman-Ford | Shortest paths, negative cycle detection | O(V E) | Finds currency arbitrage on $-\ln(\text{rate})$ weights |
 
@@ -72,7 +73,7 @@ Use it for one percentile of a batch (the median latency of a capture) without a
 
 - Two-sum and its relatives: one pass with a hash map from value to index, O(n).
 - Count contiguous runs with a given sum: prefix sums plus a hash map counting prefix values, O(n); this is how you count P&L windows hitting a target.
-- LRU cache: a hash map to nodes of a doubly linked list ordered by recency; get and put are O(1) (Python's `OrderedDict` is exactly this).
+- LRU cache: a hash map to nodes of a doubly linked list ordered by recency; get and put are O(1) (Python's `OrderedDict` pairs a dict with a doubly linked list, so `move_to_end` and `popitem(last=False)` give the same O(1) operations).
 - Trie: prefix search over symbols or order-id prefixes in O(length).
 
 ### Union-find
@@ -122,7 +123,7 @@ The textbook one-pass formula $\big(\sum x^2 - (\sum x)^2/n\big)/n$ subtracts tw
 
 ## Worked examples
 
-All results below are printed and asserted by [qd_dsa_patterns.py](code/python/qd_dsa_patterns.py).
+All results below are printed and asserted by [qd_05_dsa_patterns.py](code/python/qd_05_dsa_patterns.py), and each worked answer is also checked against an exhaustive brute-force search (every subset, schedule, permutation, cycle or window).
 
 ### Top-k and feed merging
 
@@ -157,7 +158,7 @@ Six assets with high-correlation pairs (0, 1), (1, 2), (3, 4) form 3 clusters: {
 
 Dependencies: swap pricer needs the OIS and projection curves, the projection curve needs the OIS curve, the OIS curve and the vol surface need fixings.
 Kahn's order, breaking ties alphabetically so the result is reproducible: fixings, ois_curve, projection_curve, swap_pricer, vol_surface; a two-node cycle returns no order.
-Rates USD to EUR 0.9, EUR to GBP 0.8, GBP to USD 1.4, plus a back-quote EUR to USD 1.1: the product around the loop USD, EUR, GBP is 1.008, so Bellman-Ford on $-\ln$ weights finds the cycle EUR, GBP, USD; the two-leg loop USD, EUR, USD multiplies to 0.99 and is not an arbitrage.
+Rates USD to EUR 0.9, EUR to GBP 0.8, GBP to USD 1.4, plus a back-quote EUR to USD 1.1: the product around the loop USD, EUR, GBP is exactly 1.008 (126/125), so Bellman-Ford on $-\ln$ weights finds the cycle EUR, GBP, USD; the two-leg loop USD, EUR, USD multiplies to 0.99 and is not an arbitrage, and enumerating every cycle confirms these are the only two.
 Fewest conversions from CAD to KRW over the edges USD-EUR, EUR-JPY, USD-CAD, JPY-KRW is 4 by BFS.
 
 ### Trading DP
@@ -177,9 +178,22 @@ Splitting clips 7, 2, 5, 10, 8 into at most 2 contiguous child orders, the small
 
 For 2, 4, 4, 4, 5, 5, 7, 9 Welford gives mean 5, population variance 4 and sample variance 4.571429.
 For $10^9$ + (4, 7, 13, 16) the naive one-pass formula with plain left-to-right sums returns -128.0, a negative variance, and Welford returns 22.5, the exact population variance of 4, 7, 13, 16.
-Even exactly rounded sums (`math.fsum`, or the compensated built-in `sum` of Python 3.12 and later) only improve the naive answer to 0.0: the squares near $10^{18}$ are already rounded to multiples of 128, and the sums near $4 \times 10^{18}$ to multiples of 512, before the subtraction.
+Redoing the same arithmetic in exact integers, rounding to the nearest double after every operation, gives the numerator $-512$ instead of the true 90, so the -128.0 is IEEE arithmetic, not a bug in the loop.
+Even exactly rounded sums (`math.fsum`), or the compensated built-in `sum` of Python 3.12 and later, only improve the naive answer to 0.0: the squares near $10^{18}$ are already rounded to multiples of 128, and the sums near $4 \times 10^{18}$ to multiples of 512, before the subtraction.
 The garbage value depends on summation order, so the same formula can print a different wrong number on another machine or library.
 The [problem set](15-Quant-Dev-Problem-Set.md) shows -170.67 for the sample variance from the same sums: the numerator is -512 in both, divided by $n - 1 = 3$ there and by $n = 4$ here.
+
+### Complexity by counting operations
+
+A complexity claim is a claim about an operation count, so the script counts the operations instead of timing them.
+The monotonic deque for a sliding max over 5,000 values makes exactly 5,000 pushes and at most 5,000 pops, including the worst case where one new value clears the whole deque.
+The top-16 heap over a random permutation of 4,096 values replaces its root only when a value beats the current 16th largest, which for the $i$-th arrival happens with probability $16/i$; the expected count $16(H_{4096} - H_{16})$ is 88.2, and 200 seeded runs average about 88.2, so almost all of the $n$ arrivals cost one comparison and the $\log k$ term is rare.
+Quickselect for the median of 101 distinct values partitions 318.0 elements in expectation (exactly, from the recursion over the pivot's rank), about $3.15n$; 2,000 seeded runs average about 314.5.
+Always picking the largest element as pivot, the median search partitions $101 + 100 + \dots + 51 = 3{,}876$ elements, because the recursion stops once the subarray shrinks to 51 and its largest element is the median.
+The same pivot rule searching for the smallest element (k = 0) partitions $n(n+1)/2 - 1 = 5{,}150$, the quadratic worst case.
+Kahn's algorithm on a seeded 200-node DAG visits each of its 2,016 edges exactly once.
+This count covers in-degree decrements.
+The alphabetical min-heap adds up to $O(V \log V)$ work for insertions and removals.
 
 ## Pitfalls
 
@@ -233,7 +247,9 @@ The [problem set](15-Quant-Dev-Problem-Set.md) shows -170.67 for the sample vari
 > Maintains disjoint sets under union and find. With path compression and union by size or rank, $m$ operations cost $O(m\,\alpha(n))$, effectively constant per operation.
 
 > [!question]- qd-dsa-topo-sort | How do you order the evaluation of a pricing dependency graph, and detect a cycle?
-> Kahn's algorithm: repeatedly take nodes with no unprocessed dependencies, O(V + E). If some nodes are never taken, the graph has a cycle.
+> Kahn's algorithm repeatedly takes nodes with no unprocessed dependencies.
+> A FIFO queue takes $O(V + E)$ time, while the alphabetical min-heap takes $O(E + V \log V)$ time.
+> If some nodes are never taken, the graph has a cycle.
 
 > [!question]- qd-dsa-fx-arbitrage | How do you detect a currency arbitrage loop?
 > Weight each conversion by $-\ln(\text{rate})$; a loop with rate product above 1 has negative total weight, so run Bellman-Ford and look for a relaxation in the $V$-th pass. USD to EUR 0.9, EUR to GBP 0.8, GBP to USD 1.4 multiply to 1.008.
@@ -268,12 +284,15 @@ The [problem set](15-Quant-Dev-Problem-Set.md) shows -170.67 for the sample vari
 > [!question]- qd-dsa-welford | Why use Welford's algorithm for streaming variance?
 > The naive $\sum x^2 - (\sum x)^2/n$ cancels catastrophically when the mean is large relative to the spread: for $10^9$ + (4, 7, 13, 16) it gives a population variance of -128.0 with left-to-right sums (0.0 even with exactly rounded sums), while Welford's one-pass update gives the exact 22.5.
 
+> [!question]- qd-dsa-topk-replacements | You keep the top 16 of 4,096 values arriving in random order with a min-heap. How many times is the heap root replaced, and what does that say about the O(n log k) bound?
+> The $i$-th arrival enters the top 16 with probability $16/i$, so the expected number of replacements is $16(H_{4096} - H_{16}) = 88.2$. Almost every arrival costs one comparison with the root; O(n log k) is the worst case (increasing input, where all $n - k$ later arrivals replace the root), not the typical one.
+
 > [!question]- qd-dsa-hash-worst-case | When is a hash map not O(1)?
 > Worst case O(n) per operation when many keys collide (adversarial input or a weak hash), and an O(n) pause when it rehashes on growth. On a hot path, reserve capacity at startup and use a good hash.
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [qd_dsa_patterns.py](code/python/qd_dsa_patterns.py) (every example above, plus brute-force cross-checks on seeded random inputs).
+- Code: [qd_05_dsa_patterns.py](code/python/qd_05_dsa_patterns.py) (every example above, plus brute-force cross-checks on seeded random inputs).
 - Related: [Order Book and Matching Engine](07-Order-Book-and-Matching-Engine.md) (the trading data structure), [Coding Interviews for Quants](../13-Interview-Playbook/07-Coding-Interviews-for-Quants.md).
 - [DSA topics (The-Distinguished-Engineer)](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/03-Data-Structures-Algorithms/01-Topics/README.md)
 - [LeetCode quant set (C++) (The-Distinguished-Engineer)](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/02-Programming-Languages/C%2B%2B/LeetCode-Quant-Complete-CPP-Full.md)

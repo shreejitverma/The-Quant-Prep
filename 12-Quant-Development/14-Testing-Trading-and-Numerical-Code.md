@@ -5,7 +5,7 @@ tier: core
 status: solid
 prereqs: []
 est_hours: 3
-sources: [SEC Release No. 34-70694 (October 16 2013) - In the Matter of Knight Capital Americas LLC, 17 CFR 240.15c3-5 - Risk management controls for brokers or dealers with market access, Claessen and Hughes - QuickCheck - a lightweight tool for random testing of Haskell programs (ICFP 2000), Goldberg - What every computer scientist should know about floating-point arithmetic (ACM Computing Surveys 1991), Higham - Accuracy and Stability of Numerical Algorithms 2nd ed (SIAM 2002) ch 2 and 4, Glasserman - Monte Carlo Methods in Financial Engineering (Springer 2003) ch 1, NumPy NEP 19 - Random number generator policy, Python documentation - random module notes on reproducibility and math.isclose, Hypothesis documentation, LLVM libFuzzer documentation]
+sources: [SEC Release No. 34-70694 (October 16 2013) - In the Matter of Knight Capital Americas LLC, 17 CFR 240.15c3-5 - Risk management controls for brokers or dealers with market access, Claessen and Hughes - QuickCheck - a lightweight tool for random testing of Haskell programs (ICFP 2000), Goldberg - What every computer scientist should know about floating-point arithmetic (ACM Computing Surveys 1991), Higham - Accuracy and Stability of Numerical Algorithms 2nd ed (SIAM 2002) ch 2 and 4, Glasserman - Monte Carlo Methods in Financial Engineering (Springer 2003) ch 1, O'Neill - PCG - A Family of Simple Fast Space-Efficient Statistically Good Algorithms for Random Number Generation (Harvey Mudd College HMC-CS-2014-0905), NumPy NEP 19 - Random number generator policy, Python documentation - random module notes on reproducibility and math.isclose, Hypothesis documentation, LLVM libFuzzer documentation]
 ---
 
 # Testing Trading and Numerical Code
@@ -76,7 +76,9 @@ Sources of run-to-run difference, and the fix for each:
   Python guarantees that `random.random()` reproduces for a given seed across versions, but not its other methods.
   NumPy's NEP 19 guarantees stream compatibility for bit generators' core methods and the frozen legacy `RandomState`, while `Generator` distribution methods may change in feature releases.
   In C++ the standard fixes the output of engines such as `std::mt19937` (its 10000th output from default construction is 4123659995) but not the algorithms of distributions such as `std::uniform_int_distribution`, so libstdc++ and libc++ can draw different values from the same engine.
-  Tests that pin exact counts therefore use a self-contained generator (this note's code uses SplitMix64).
+  Tests that pin exact counts therefore use a self-contained generator (this note's code uses SplitMix64), or derive every draw from a bit generator's raw stream with their own mapping.
+  NumPy's `PCG64` is O'Neill's PCG XSL RR 128/64: a 128-bit linear congruential state with multiplier `0x2360ED051FC65DA44385DF649FCCF645`, output by xoring the two 64-bit halves and rotating by the top 6 bits of the state.
+  The script reimplements it in a few lines of pure Python, reproduces the first outputs of NumPy's published `pcg64-testset-1.csv` (seed `0xdeadbeaf`: `0x60d24054e17a0698`, `0xd5e79d89856e4f12`, `0xd254972fe64bd782`) and `pcg64-testset-2.csv` (seed `0x0`: `0xa30febcfd9c2825f`, `0x4510bdf882d9d721`, `0xa7d3da94ecde8b8`), and matches 1,000 words of `PCG64(2024).random_raw`; it also recomputes the `std::mt19937` value above with a pure-Python MT19937.
   For parallel streams spawn independent children (`np.random.SeedSequence(seed).spawn(k)`), never seed workers with `seed + i` ad hoc.
 - **Summation order.** Floating-point addition is not associative, so a parallel reduction whose chunking depends on thread count gives different bits on different machines.
   Fix the chunking (a deterministic reduction tree), or use compensated (Kahan) or exact summation (`math.fsum`) where it matters.
@@ -160,7 +162,7 @@ Engineering lessons, mapped to those findings (the mapping is this note's, not t
 
 ## Worked examples
 
-All numbers below come from [testing_numerical_code.py](code/python/testing_numerical_code.py), which prints and asserts each one; the C++ examples come from [test_itch50_feed_handler.cpp](code/cpp/tests/test_itch50_feed_handler.cpp).
+All numbers below come from [qd_14_testing_numerical_code.py](code/python/qd_14_testing_numerical_code.py), which prints and asserts each one; the C++ examples come from [test_itch50_feed_handler.cpp](code/cpp/tests/test_itch50_feed_handler.cpp).
 
 ### 1. Choosing a float comparison
 
@@ -175,6 +177,7 @@ Sum 100,000 uniforms on $[-1000, 1000]$ (SplitMix64 seed 14).
 The correctly rounded sum (`math.fsum`) is `-18009.51879856792`; a left-to-right loop is 179 ulps away, the reversed loop 103 ulps, and splitting into 1, 2, 4, 8 or 16 chunks (as a parallel reduction would) gives 5 different results, the worst 533 ulps away.
 None of them is a bug; a test that compares bits across thread counts is.
 A Kahan compensated loop over the same data lands exactly on the `math.fsum` result, 0 ulps away.
+Both stay inside Higham's bounds, checked in exact rational arithmetic: the loop's error is below $(n-1)u\sum|x_i|$ and Kahan's below $2u\sum|x_i|$.
 The extreme case: a loop over `[1e16, 1.0, -1e16]` returns `0.0` while `math.fsum` returns `1.0`, and from Python 3.12 the built-in `sum()` of floats also returns `1.0` because it uses compensated summation.
 
 ### 3. Monte Carlo tolerance and the false-failure budget
@@ -192,6 +195,7 @@ Property: children sum to `qty` and each satisfies `0 < child <= max_child`.
 Random generation (SplitMix64 seed 5) finds a failure on the 10th case, `qty=7400, max_child=100`, whose last children are `[100, 100, 0]`: a zero-size child order that a venue would reject or, worse, a downstream system might count.
 Greedy shrinking (halve both, halve one, decrement) reaches `qty=1, max_child=1` in 14 steps, output `[1, 0]`, which makes the cause obvious: the remainder is appended even when it is 0.
 The fixed version passes 2000 random cases.
+The script confirms the count independently: the buggy splitter fails exactly when `max_child` divides `qty`, and the 10th generated pair is the first such pair.
 
 ### 5. Metamorphic tests on a pricer, and why they need tolerances
 
@@ -203,6 +207,7 @@ The count of strict violations is machine-dependent because it depends on the pl
 
 Mutate a valid two-block packet 20,000 times (byte flips, truncation, random bytes; SplitMix64 seed 8).
 A parser that trusts the declared lengths silently returns a short block for 3089 inputs and raises an uncontrolled `struct.error` for 12,737; the checked parser rejects 15,835 inputs with a clean `ValueError` and raises nothing else.
+The counts reconcile: $15{,}835 = 12{,}737 + 3{,}089 + 9$, the 9 being inputs with two complete blocks followed by extra bytes, which the trusting parser accepts and the checked one rejects.
 In C++ the same bug is an out-of-bounds read; the feed handler's test fuzzes `decode` with 20,000 random buffers and the packet parser and arbitrator with 5,000 mutated packets, and runs under ASan and UBSan in CI so an overread fails the build.
 
 ### 7. Replay regression catches a "harmless" refactor
@@ -254,6 +259,9 @@ The diff points straight at the cause: event ordering, not strategy logic.
 > [!question]- qd-testing-numpy-streams | What does NumPy guarantee about reproducing random streams across versions?
 > Per NEP 19, bit generators' core streams and the frozen legacy `RandomState` are stable, while `Generator` distribution methods may change in feature releases. To pin exact values, derive the draws from the raw bit-generator stream with your own mapping (this section's scripts do so through `pcg_stream.py`); otherwise pin the NumPy version, or assert statistical properties rather than exact draws.
 
+> [!question]- qd-testing-pcg64 | What algorithm is NumPy's default bit generator, and how would you check a reimplementation of it?
+> PCG64, O'Neill's PCG XSL RR 128/64: a 128-bit LCG with multiplier `0x2360ED051FC65DA44385DF649FCCF645`, whose output xors the high and low 64-bit halves and rotates by the top 6 state bits. Check a reimplementation against a published test vector (NumPy's `pcg64-testset-1.csv` for seed `0xdeadbeaf` starts `0x60d24054e17a0698`, and `pcg64-testset-2.csv` for seed `0x0` starts `0xa30febcfd9c2825f`) and against `PCG64(seed).random_raw` after copying its state.
+
 > [!question]- qd-testing-parallel-seeds | How do you seed 64 Monte Carlo workers reproducibly and independently?
 > Spawn child seeds from one root: `np.random.SeedSequence(root).spawn(64)`, one per worker, and assign work to workers deterministically. Ad hoc `seed + i` risks correlated streams and ties results to scheduling.
 
@@ -295,7 +303,7 @@ The diff points straight at the cause: event ordering, not strategy logic.
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [testing_numerical_code.py](code/python/testing_numerical_code.py) (tolerances, summation order, seeds, Monte Carlo tolerance, property test with shrinking, metamorphic pricer tests, golden values, fuzzing, replay regression) and [test_itch50_feed_handler.cpp](code/cpp/tests/test_itch50_feed_handler.cpp) (spec conformance, property-based arbitration test, seeded fuzzing under sanitizers).
+- Code: [qd_14_testing_numerical_code.py](code/python/qd_14_testing_numerical_code.py) (tolerances, summation order, seeds, Monte Carlo tolerance, property test with shrinking, metamorphic pricer tests, golden values, fuzzing, replay regression) and [test_itch50_feed_handler.cpp](code/cpp/tests/test_itch50_feed_handler.cpp) (spec conformance, property-based arbitration test, seeded fuzzing under sanitizers).
 - Related notes: [Market Data Feed Handlers and Protocols](08-Market-Data-Feed-Handlers-and-Protocols.md), [Backtester and Simulator Design](09-Backtester-and-Simulator-Design.md), [Risk Checks and Order Management](13-Risk-Checks-and-Order-Management.md), [Quant Dev Problem Set](15-Quant-Dev-Problem-Set.md).
 - [Deterministic replay and packet injection testing (The-Distinguished-Engineer)](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/14-Low-Latency-Systems/13%20-%20Reliability%2C%20Ops%20%26%20Testing/Deterministic%20Replay%20and%20Packet%20Injection%20Testing.md)
 - [Exchange simulators and conformance harnesses (The-Distinguished-Engineer)](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/14-Low-Latency-Systems/13%20-%20Reliability%2C%20Ops%20%26%20Testing/Exchange%20Simulators%20and%20Conformance%20Harnesses.md)
@@ -310,4 +318,5 @@ The diff points straight at the cause: event ordering, not strategy logic.
 - Nicholas Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd edition, SIAM 2002, chapter 2 (floating point) and chapter 4 (summation).
 - Paul Glasserman, *Monte Carlo Methods in Financial Engineering*, Springer 2003, chapter 1 (standard errors and confidence intervals).
 - NumPy Enhancement Proposal 19, *Random Number Generator Policy*.
+- Melissa O'Neill, "PCG: A Family of Simple Fast Space-Efficient Statistically Good Algorithms for Random Number Generation", Harvey Mudd College technical report HMC-CS-2014-0905 (2014), and the pcg-c reference library (pcg-random.org).
 - Hypothesis documentation (hypothesis.readthedocs.io) and LLVM libFuzzer documentation (llvm.org/docs/LibFuzzer.html).

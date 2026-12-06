@@ -16,9 +16,11 @@
  * delivered via UDP Multicast.
  * 
  * Key Concepts:
- * 1. Non-blocking sockets (using fcntl).
- * 2. UDP Multicast Group joining.
- * 3. Raw byte parsing into structs.
+ * 1. A UDP socket bound to the feed port with SO_REUSEADDR.
+ * 2. UDP Multicast Group joining (IP_ADD_MEMBERSHIP).
+ * 3. Length-checked parsing of raw bytes with memcpy, never a pointer cast.
+ * The socket here is blocking; a production handler busy-polls a non-blocking
+ * socket or bypasses the kernel.
  *
  * The MarketUpdate layout and parse_market_update() helper live in
  * udp_receiver_mock.hpp so they can be exercised by unit tests in
@@ -71,12 +73,16 @@ public:
         std::cout << "Listening for Market Data on " << ip << ":" << port << "..." << std::endl;
     }
 
+    // The object owns the descriptor: copying it would close the socket twice.
+    MarketDataReceiver(const MarketDataReceiver&) = delete;
+    MarketDataReceiver& operator=(const MarketDataReceiver&) = delete;
+
     void receive_loop() {
         char buffer[1024];
         struct sockaddr_in from;
-        socklen_t fromlen = sizeof(from);
 
         while (true) {
+            socklen_t fromlen = sizeof(from);  // value-result argument: reset before every call
             ssize_t n = recvfrom(sockfd, buffer, sizeof(buffer), 0, (struct sockaddr*)&from, &fromlen);
             if (n < 0) break;
 
@@ -105,8 +111,8 @@ public:
 };
 
 int main() {
-    // Note: This won't run without a live UDP stream, 
-    // but demonstrates the boilerplate required in HFT interviews.
+    // The receiver needs a live multicast stream, so it is left commented out;
+    // the parsing logic is tested in tests/test_udp_receiver_mock.cpp.
     std::cout << "--- UDP Market Data Feed Handler Mock ---" << std::endl;
     // MarketDataReceiver receiver("233.0.0.1", 12345);
     // receiver.receive_loop();

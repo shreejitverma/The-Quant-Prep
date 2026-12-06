@@ -1,26 +1,43 @@
 """Data structures and algorithms patterns for quant interviews, with finance-flavoured examples.
 
-Used by 12-Quant-Development/05-Data-Structures-and-Algorithms-for-Quant-Interviews.md.
-Every worked example prints its answer and asserts it; every non-trivial routine is also checked
-against a brute-force version on seeded random inputs.
+Backs every number in 12-Quant-Development/05-Data-Structures-and-Algorithms-for-Quant-Interviews.md.
+Independent routes used here:
+- every worked answer is printed and asserted, and every routine is checked against a brute-force oracle
+  (exhaustive enumeration of subsets, schedules, permutations, cycles or windows) on the worked input and on
+  seeded random inputs;
+- complexity claims are checked by counting operations: monotonic-deque pushes and pops, top-k heap
+  replacements against the record-value expectation k (H_n - H_k), quickselect partition work against its
+  exact expectation from a recursion and against the always-largest-pivot sums (101 + ... + 51 for the
+  median, n (n + 1) / 2 - 1 for the smallest element), and Kahn edge visits against E;
+- the naive one-pass variance is recomputed in exact integers with pure-integer IEEE 754 binary64
+  round-to-nearest-even after every operation (no float arithmetic).
+Standard library only, seeded, no timing.
 
-Run: python3 12-Quant-Development/code/python/qd_dsa_patterns.py
+Run: python3 12-Quant-Development/code/python/qd_05_dsa_patterns.py
 """
 
 from __future__ import annotations
 
 import bisect
 import heapq
+import itertools
 import math
 import random
+import sys
 from collections import OrderedDict, defaultdict, deque
 from collections.abc import Iterable, Iterator
+from fractions import Fraction
+
+from binary64 import round_binary64_integer
 
 # ----------------------------------------------------------------------------- heaps
 
 
-def top_k(values: Iterable[float], k: int) -> list[float]:
-    """k largest values, descending. Min-heap of size k: O(n log k) time, O(k) memory."""
+def top_k(values: Iterable[float], k: int, stats: list[int] | None = None) -> list[float]:
+    """k largest values, descending. Min-heap of size k: O(n log k) time, O(k) memory.
+
+    If `stats` is given, stats[0] counts root replacements and stats[1] the largest heap size seen.
+    """
     if k < 0:
         raise ValueError("k must be non-negative")
     if k == 0:
@@ -31,6 +48,10 @@ def top_k(values: Iterable[float], k: int) -> list[float]:
             heapq.heappush(heap, v)
         elif v > heap[0]:
             heapq.heapreplace(heap, v)
+            if stats is not None:
+                stats[0] += 1
+        if stats is not None:
+            stats[1] = max(stats[1], len(heap))
     return sorted(heap, reverse=True)
 
 
@@ -50,13 +71,19 @@ def merge_streams(streams: list[list[tuple[int, str]]]) -> list[tuple[int, str]]
 # ----------------------------------------------------------------------------- order statistics
 
 
-def quickselect(values: list[float], k: int, rng: random.Random) -> float:
-    """k-th smallest (0-based). Expected O(n) with a random pivot, O(n^2) worst case."""
+def quickselect(values: list[float], k: int, rng: random.Random, work: list[int] | None = None) -> float:
+    """k-th smallest (0-based). Expected O(n) with a random pivot, O(n^2) worst case.
+
+    If `work` is given, work[0] accumulates the number of elements partitioned (the size of every
+    subarray the pivot is compared against), the operation count the complexity claim is about.
+    """
     a = list(values)
     lo, hi = 0, len(a) - 1
     while True:
         if lo == hi:
             return a[lo]
+        if work is not None:
+            work[0] += hi - lo + 1
         pivot = a[rng.randint(lo, hi)]
         lt = [x for x in a[lo : hi + 1] if x < pivot]
         eq = [x for x in a[lo : hi + 1] if x == pivot]
@@ -91,16 +118,25 @@ def running_median(stream: Iterable[float]) -> list[float]:
 # ----------------------------------------------------------------------------- sliding windows
 
 
-def sliding_max(values: list[float], w: int) -> list[float]:
-    """Max of each length-w window. Monotonic deque of indices: O(n) total, each index pushed and popped once."""
+def sliding_max(values: list[float], w: int, ops: list[int] | None = None) -> list[float]:
+    """Max of each length-w window. Monotonic deque of indices: O(n) total, each index pushed and popped once.
+
+    If `ops` is given, ops[0] counts pushes and ops[1] counts pops (from either end).
+    """
     dq: deque[int] = deque()
     out = []
     for i, v in enumerate(values):
         while dq and values[dq[-1]] <= v:
             dq.pop()
+            if ops is not None:
+                ops[1] += 1
         dq.append(i)
+        if ops is not None:
+            ops[0] += 1
         if dq[0] <= i - w:
             dq.popleft()
+            if ops is not None:
+                ops[1] += 1
         if i >= w - 1:
             out.append(values[dq[0]])
     return out
@@ -258,8 +294,13 @@ class UnionFind:
 # ----------------------------------------------------------------------------- graphs
 
 
-def topo_order(deps: dict[str, list[str]]) -> list[str] | None:
-    """Kahn's algorithm: an evaluation order for a dependency DAG, or None if there is a cycle. O(V + E)."""
+def topo_order(deps: dict[str, list[str]], ops: list[int] | None = None) -> list[str] | None:
+    """Kahn's algorithm: an evaluation order for a dependency DAG, or None if there is a cycle.
+
+    The alphabetical min-heap costs O(E + V log V) time.
+
+    If `ops` is given, ops[0] counts edge visits (in-degree decrements).
+    """
     nodes = set(deps) | {d for ds in deps.values() for d in ds}
     indeg = {n: 0 for n in nodes}
     users: defaultdict[str, list[str]] = defaultdict(list)
@@ -267,15 +308,18 @@ def topo_order(deps: dict[str, list[str]]) -> list[str] | None:
         for d in ds:
             indeg[n] += 1
             users[d].append(n)
-    ready = sorted(n for n in nodes if indeg[n] == 0)
+    ready = [n for n in nodes if indeg[n] == 0]
+    heapq.heapify(ready)
     order = []
     while ready:
-        n = ready.pop(0)
+        n = heapq.heappop(ready)
         order.append(n)
-        for u in sorted(users[n]):
+        for u in users[n]:
             indeg[u] -= 1
+            if ops is not None:
+                ops[0] += 1
             if indeg[u] == 0:
-                bisect.insort(ready, u)
+                heapq.heappush(ready, u)
     return order if len(order) == len(nodes) else None
 
 
@@ -636,7 +680,288 @@ def main() -> None:
         assert min_largest_slice(sizes, m) == _brute_split(sizes, m)
     for amount in range(0, 60):
         assert min_lots(amount, [1, 5, 10, 25]) == _brute_min_lots(amount, [1, 5, 10, 25])
+    naive_variance_by_integers()
+    operation_counts(rng)
+    brute_force_worked_examples()
+    random_brute_checks(rng)
     print("all assertions passed")
+
+
+# ----------------------------------------------------------------------------- independent checks
+
+
+def naive_variance_by_integers() -> None:
+    print("Naive one-pass variance redone in exact integers, rounding to the nearest double after every operation")
+    xs = [10**9 + d for d in (4, 7, 13, 16)]
+    s1 = s2 = 0
+    for v in xs:
+        s1 = round_binary64_integer(s1 + v)
+        s2 = round_binary64_integer(s2 + round_binary64_integer(v * v))
+    numerator = round_binary64_integer(s2 - round_binary64_integer(s1 * s1) // 4)  # s1^2 is divisible by 4 here, so // is exact
+    exact_numerator = sum(v * v for v in xs) - sum(xs) ** 2 // 4
+    print(f"    numerator {numerator} (exact {exact_numerator}); population variance {numerator / 4}, exact {exact_numerator / 4}")
+    assert numerator == -512 and numerator / 4 == -128.0 and exact_numerator == 90 and exact_numerator / 4 == 22.5
+    # Exactly rounded sums: round the exact sum of the rounded squares, and the exact sum, once each.
+    s2_exact = round_binary64_integer(sum(round_binary64_integer(v * v) for v in xs))
+    s1_exact = round_binary64_integer(sum(xs))
+    print(f"    with exactly rounded sums the numerator is {s2_exact - round_binary64_integer(s1_exact * s1_exact) // 4}")
+    assert s2_exact - round_binary64_integer(s1_exact * s1_exact) // 4 == 0
+    big = [1e9 + x for x in (4.0, 7.0, 13.0, 16.0)]
+    builtin = (sum(x * x for x in big) - sum(big) ** 2 / 4) / 4
+    print(f"    the same formula with the built-in sum() of Python {sys.version_info.major}.{sys.version_info.minor}: {builtin}")
+    if sys.version_info >= (3, 12):  # compensated (Neumaier) sum() since 3.12
+        assert builtin == 0.0
+
+
+def operation_counts(rng: random.Random) -> None:
+    print("Complexity by operation counts")
+    # Monotonic deque: n pushes and at most n pops in total, whatever the window, including the worst case
+    # where one new value clears the whole 5,000-element deque.
+    for arr, w in ((list(range(4999, 0, -1)) + [10**6], 5000), ([rng.randint(0, 99) for _ in range(5000)], 64)):
+        ops = [0, 0]
+        sliding_max(arr, w, ops)
+        assert ops[0] == len(arr) == 5000 and ops[1] <= len(arr)
+    print(f"    sliding max on 5,000 values, window 64: {ops[0]} pushes, {ops[1]} pops (each at most n)")
+    # Top-k of a random permutation: the root is replaced only when a value beats the current k-th largest,
+    # which for the i-th arrival happens with probability k / i, so E[replacements] = k (H_n - H_k).
+    n, k, trials = 4096, 16, 200
+    expect = k * sum(1.0 / i for i in range(k + 1, n + 1))
+    var = sum((k / i) * (1 - k / i) for i in range(k + 1, n + 1))
+    counts = []
+    for _ in range(trials):
+        perm = list(range(n))
+        rng.shuffle(perm)
+        stats = [0, 0]
+        assert top_k(perm, k, stats) == list(range(n - 1, n - 1 - k, -1))
+        assert stats[1] == k
+        counts.append(stats[0])
+    mean = sum(counts) / trials
+    se = math.sqrt(var / trials)
+    print(f"    top-{k} of {n:,} random values: {mean:.1f} heap replacements on average (theory {expect:.1f}), heap never above {k}")
+    assert abs(mean - expect) < 4 * se
+    assert f"{expect:.1f}" == "88.2" and f"{mean:.1f}" == "88.2"  # note 05, complexity by counting operations
+    stats = [0, 0]
+    top_k(list(range(n)), k, stats)  # increasing input: every arrival after the first k replaces the root
+    assert stats[0] == n - k
+    # Quickselect: elements partitioned in total. Exact expectation for distinct values by the recursion
+    # V(m, j) = m + (1/m) [sum_{r > j} V(r, j) + sum_{r < j} V(m - r - 1, j - r - 1)], V(1, 0) = 0.
+    m_max = 101
+    v = [[0.0] * (m_max + 1) for _ in range(m_max + 1)]
+    for m in range(2, m_max + 1):
+        for j in range(m):
+            tot = sum(v[r][j] for r in range(j + 1, m)) + sum(v[m - r - 1][j - r - 1] for r in range(j))
+            v[m][j] = m + tot / m
+    exact_median = v[m_max][m_max // 2]
+    works = []
+    for _ in range(2000):
+        vals = list(range(m_max))
+        rng.shuffle(vals)
+        w = [0]
+        assert quickselect(vals, m_max // 2, rng, w) == m_max // 2
+        works.append(w[0])
+    mean_w = sum(works) / len(works)
+    sd_w = math.sqrt(sum((x - mean_w) ** 2 for x in works) / (len(works) - 1))
+    print(f"    quickselect median of {m_max} distinct values: about {mean_w:.1f} elements partitioned", end="")
+    print(f" (exact expectation {exact_median:.1f}, {exact_median / m_max:.2f} n)")
+    assert abs(mean_w - exact_median) < 4 * sd_w / math.sqrt(len(works))
+    assert f"{mean_w:.1f}" == "314.5"
+    assert f"{exact_median:.1f}" == "318.0" and f"{exact_median / m_max:.2f}" == "3.15"
+
+    class AlwaysLast:  # an adversarial pivot rule: always the last element of the subarray
+        @staticmethod
+        def randint(lo: int, hi: int) -> int:
+            return hi
+
+    w = [0]
+    assert quickselect(list(range(m_max)), m_max // 2, AlwaysLast(), w) == m_max // 2  # sorted input, median
+    print(f"    median, largest element as pivot every time: {w[0]} elements partitioned = 101 + 100 + ... + 51")
+    assert w[0] == sum(range(m_max // 2 + 1, m_max + 1)) == (51 + 101) * 51 // 2 == 3876
+    w = [0]
+    assert quickselect(list(range(m_max)), 0, AlwaysLast(), w) == 0  # sorted input, smallest wanted
+    print(f"    k = 0, largest element as pivot every time: {w[0]} elements partitioned = n (n + 1) / 2 - 1")
+    assert w[0] == m_max * (m_max + 1) // 2 - 1 == 5150
+    # Kahn's algorithm visits every edge exactly once.
+    deps = {f"n{i}": [f"n{j}" for j in range(i) if rng.random() < 0.1] for i in range(200)}
+    ops = [0]
+    assert topo_order(deps, ops) is not None
+    edges = sum(len(d) for d in deps.values())
+    print(f"    Kahn on 200 nodes and {edges} edges: {ops[0]} edge visits")
+    assert ops[0] == edges == 2016
+
+
+def brute_force_worked_examples() -> None:
+    print("Worked examples against brute-force oracles")
+    trades = [120, 5, 300, 42, 300, 7, 999, 18]
+    assert top_k(trades, 3) == sorted(trades, reverse=True)[:3]
+    feeds = [[(1, "NYSE"), (4, "NYSE"), (9, "NYSE")], [(2, "ARCA"), (4, "ARCA")], [(3, "BATS"), (10, "BATS")]]
+    flat = sorted(((t, i, j, e) for i, f in enumerate(feeds) for j, (t, e) in enumerate(f)))
+    assert merge_streams(feeds) == [(t, e) for t, _, _, e in flat]
+    lat = [12, 7, 3, 25, 8, 19, 5, 11, 4]
+    assert sorted(lat)[4] == 8
+    curve = [100, 104, 101, 108, 97, 99, 110, 103]
+    assert max(curve[i] - curve[j] for i in range(len(curve)) for j in range(i, len(curve))) == 11
+    # Closed intervals on an integer grid: merged pieces are the maximal runs of covered minutes.
+    sessions = [(570, 600), (585, 660), (780, 840), (840, 900)]
+    covered = sorted({m for s, e in sessions for m in range(s, e + 1)})
+    runs, start = [], covered[0]
+    for a, b in zip(covered, covered[1:] + [None], strict=True):
+        if b != a + 1:
+            runs.append((start, a))
+            start = b
+    assert runs == merge_intervals(sessions)
+    notionals = [250, 700, 125, 875, 400]
+    pairs = [(i, j) for j in range(len(notionals)) for i in range(j) if notionals[i] + notionals[j] == 1000]
+    assert pairs[0] == two_sum(notionals, 1000) == (2, 3)
+    assert sum(1 for i in range(3) for j in range(i, 3) if sum([1, 1, 1][i : j + 1]) == 2) == 2
+    # Union-find against connected components found by depth-first search.
+    adj = defaultdict(set)
+    for a, b in [(0, 1), (1, 2), (3, 4)]:
+        adj[a].add(b)
+        adj[b].add(a)
+    seen, comps = set(), []
+    for s0 in range(6):
+        if s0 in seen:
+            continue
+        stack, comp = [s0], []
+        seen.add(s0)
+        while stack:
+            x = stack.pop()
+            comp.append(x)
+            for y in adj[x] - seen:
+                seen.add(y)
+                stack.append(y)
+        comps.append(sorted(comp))
+    assert sorted(comps) == [[0, 1, 2], [3, 4], [5]]
+    # Kahn with alphabetical ties is the lexicographically smallest valid order: check every permutation.
+    deps = {
+        "swap_pricer": ["ois_curve", "projection_curve"],
+        "projection_curve": ["ois_curve"],
+        "ois_curve": ["fixings"],
+        "vol_surface": ["fixings"],
+    }
+    nodes = sorted(set(deps) | {d for ds in deps.values() for d in ds})
+    valid = [p for p in itertools.permutations(nodes) if all(p.index(d) < p.index(n) for n, ds in deps.items() for d in ds)]
+    assert topo_order(deps) == list(min(valid))
+    # FX: enumerate every simple cycle and its rate product.
+    rates = {("USD", "EUR"): 0.9, ("EUR", "GBP"): 0.8, ("GBP", "USD"): 1.4, ("EUR", "USD"): 1.1}
+    ccys = sorted({a for a, _ in rates} | {b for _, b in rates})
+    profitable = []
+    for r in range(2, len(ccys) + 1):
+        for cyc in itertools.permutations(ccys, r):
+            if cyc[0] != min(cyc):
+                continue  # one rotation per cycle
+            legs = [(cyc[i], cyc[(i + 1) % r]) for i in range(r)]
+            if all(leg in rates for leg in legs):
+                prod = Fraction(1)
+                for leg in legs:
+                    prod *= Fraction(str(rates[leg]))
+                profitable.append((cyc, prod))
+    print(f"    every FX cycle and its exact rate product: {[(list(c), str(p)) for c, p in profitable]}")
+    assert [(list(c), p) for c, p in profitable if p > 1] == [(["EUR", "GBP", "USD"], Fraction(126, 125))]
+    assert Fraction(126, 125) == Fraction("1.008")
+    assert [p for c, p in profitable if len(c) == 2] == [Fraction(99, 100)]
+    # BFS against Floyd-Warshall hop counts.
+    edges = [("USD", "EUR"), ("EUR", "JPY"), ("USD", "CAD"), ("JPY", "KRW")]
+    names = sorted({x for e in edges for x in e})
+    d = {(a, b): 0 if a == b else math.inf for a in names for b in names}
+    for a, b in edges:
+        d[(a, b)] = d[(b, a)] = 1
+    for m in names:
+        for a in names:
+            for b in names:
+                d[(a, b)] = min(d[(a, b)], d[(a, m)] + d[(m, b)])
+    assert d[("CAD", "KRW")] == bfs_hops(edges, "CAD", "KRW") == 4
+    # Trading DPs against exhaustive schedules.
+    p = [7, 1, 5, 3, 6, 4]
+    assert _brute_trades(p, None, 0) == 7 and _brute_trades(p, None, 2) == 3 and _brute_trades(p, 1, 0) == 5
+    assert _brute_trades([3, 3, 5, 0, 0, 3, 1, 4], 2, 0) == 6
+    pnl = [-2, 1, -3, 4, -1, 2, 1, -5, 4]
+    best = max((sum(pnl[i : j + 1]), i, j) for i in range(len(pnl)) for j in range(i, len(pnl)))
+    assert best == (6, 3, 6)
+    items = [(5, 10), (4, 40), (6, 30), (3, 50)]
+    subsets = [c for r in range(len(items) + 1) for c in itertools.combinations(items, r) if sum(x for x, _ in c) <= 10]
+    best_subset = max(subsets, key=lambda c: sum(y for _, y in c))
+    assert sum(y for _, y in best_subset) == 90 and sorted(best_subset) == [(3, 50), (4, 40)]
+    ways = sum(1 for q in range(5) for dm in range(11) for nk in range(21) if 25 * q + 10 * dm + 5 * nk <= 100)
+    assert ways == 242  # pennies make up the rest, so each (quarters, dimes, nickels) choice is one way
+    assert all(2 * a + 4 * b != 7 for a in range(4) for b in range(2))  # 7 is odd: no way with lots 2 and 4
+    assert _brute_min_lots(63, [1, 5, 10, 25]) == 6
+    seq = [10, 9, 2, 5, 3, 7, 101, 18]
+    longest = max(r for r in range(1, 9) for c in itertools.combinations(seq, r) if all(a < b for a, b in itertools.pairwise(c)))
+    assert longest == 4
+    assert _brute_split([7, 2, 5, 10, 8], 2) == 18
+    # Welford worked example in exact rationals.
+    w_xs = [2, 4, 4, 4, 5, 5, 7, 9]
+    w_mean = Fraction(sum(w_xs), len(w_xs))
+    w_m2 = sum((x - w_mean) ** 2 for x in w_xs)
+    assert w_mean == 5 and w_m2 / len(w_xs) == 4 and f"{float(w_m2 / (len(w_xs) - 1)):.6f}" == "4.571429"
+    print("    top-k, feed merge, quickselect, drawdown, intervals, two-sum, prefix sums, union-find, Kahn order,")
+    print("    FX cycles, BFS, trading DPs, Kadane, knapsack, lot DPs, LIS and order slicing all match")
+
+
+def _brute_trades(prices: list[float], max_trades: int | None, fee: float) -> float:
+    """Best P&L over every buy/hold/sell schedule (one unit, at most `max_trades` round trips)."""
+    best = -math.inf
+    n = len(prices)
+    for actions in itertools.product((0, 1), repeat=n):  # 1 = long during day i (bought at or before i's price)
+        pnl, trades, pos = 0.0, 0, 0
+        for i in range(n):
+            if actions[i] and not pos:
+                pnl -= prices[i]
+                pos = 1
+            elif not actions[i] and pos:
+                pnl += prices[i] - fee
+                pos, trades = 0, trades + 1
+        if pos:
+            continue  # must end flat
+        if max_trades is None or trades <= max_trades:
+            best = max(best, pnl)
+    return best
+
+
+def random_brute_checks(rng: random.Random) -> None:
+    for _ in range(150):
+        n = rng.randint(1, 9)
+        prices = [rng.randint(1, 20) for _ in range(n)]
+        fee = rng.randint(0, 3)
+        assert best_unlimited_trades(prices, fee) == _brute_trades(prices, None, fee)
+        kk = rng.randint(1, 3)
+        assert best_k_trades(prices, kk) == _brute_trades(prices, kk, 0)
+        items = [(rng.randint(1, 8), rng.randint(0, 50)) for _ in range(rng.randint(0, 7))]
+        cap = rng.randint(0, 20)
+        choices = (c for r in range(len(items) + 1) for c in itertools.combinations(items, r))
+        brute = max(sum(v for _, v in c) for c in choices if sum(x for x, _ in c) <= cap)
+        assert knapsack(cap, items) == brute
+        seq = [rng.randint(0, 9) for _ in range(rng.randint(1, 9))]
+        lis = max(r for r in range(1, len(seq) + 1) for c in itertools.combinations(seq, r) if all(a < b for a, b in itertools.pairwise(c)))
+        assert lis_length(seq) == lis
+        arr = [rng.randint(-3, 3) for _ in range(rng.randint(1, 12))]
+        target = rng.randint(-3, 3)
+        runs = (arr[i : j + 1] for i in range(len(arr)) for j in range(i, len(arr)))
+        assert count_subarrays_with_sum(arr, target) == sum(1 for run in runs if sum(run) == target)
+    # Greedy is optimal for the 1, 5, 10, 25 lot system on every amount up to 500, not just 63.
+    assert all(greedy_lots(a, [1, 5, 10, 25]) == min_lots(a, [1, 5, 10, 25]) for a in range(501))
+    # LRU against a list kept in recency order.
+    cache, ref = LRUCache(3), []
+    for _ in range(2000):
+        key = "k" + str(rng.randint(0, 5))
+        if rng.random() < 0.5:
+            got = cache.get(key)
+            if key in ref:
+                ref.remove(key)
+                ref.append(key)
+                assert got is not None
+            else:
+                assert got is None
+        else:
+            cache.put(key, 1.0)
+            if key in ref:
+                ref.remove(key)
+            ref.append(key)
+            if len(ref) > 3:
+                ref.pop(0)
+        assert list(cache.data) == ref
+    print("    random trading schedules, knapsacks, LIS, prefix-sum counts, greedy lots and LRU match brute force")
 
 
 def _brute_split(sizes: list[int], m: int) -> int:

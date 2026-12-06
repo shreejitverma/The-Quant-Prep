@@ -17,16 +17,28 @@ is fitted by the code below; no external ML library is used.
 Controls: the substitution effect is isolated by refitting with x2 deleted (one change, same data and forest seed), and
 the cardinality bias by noise features that differ only in their number of distinct values.
 
-Run: uv run --no-project --with numpy python 10-Machine-Learning-for-Finance/code/feature_importance.py
+Independent routes: the tree builder against a brute-force split search written with plain loops (same splits, same
+impurity decreases, same predictions); MDI and permutation importance against exact `fractions.Fraction` hand
+computations on tiny datasets; Shapley values against the average over all feature orderings and, for a linear model,
+against w_i (x_i - mean_i); the oracle test R^2 and the x1-x2 correlation within four standard errors of their
+population values; single-feature R^2 below each feature's population ceiling.
+
+Run: python 10-Machine-Learning-for-Finance/code/ml_07_feature_importance.py
 """
 
 from __future__ import annotations
 
 import itertools
 import math
+import os
+from copy import deepcopy
 from dataclasses import dataclass
+from fractions import Fraction
 
-import numpy as np
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
+import numpy as np  # noqa: E402
 
 
 def check(label: str, value: float, expected: float, tol: float, fmt: str = ".4f") -> float:
@@ -35,7 +47,7 @@ def check(label: str, value: float, expected: float, tol: float, fmt: str = ".4f
     print(f"{label} = {printed}")
     quoted = f"{expected:{fmt}}"
     assert abs(value - expected) <= tol + 1e-12, f"{label}: got {value}, expected {expected} +/- {tol}"
-    assert printed.lstrip("-") == quoted.lstrip("-") or printed == quoted, f"{label}: prints {printed}, note quotes {quoted}"
+    assert printed == quoted, f"{label}: prints {printed}, note quotes {quoted}"
     return value
 
 
@@ -208,6 +220,107 @@ def shapley_by_orderings(f, x: np.ndarray, background: np.ndarray) -> np.ndarray
     return phi / len(orders)
 
 
+def brute_tree(x: list[list[float]], y: list[float], depth: int, max_depth: int, min_leaf: int, imp: list[float]):
+    """Exhaustive split search with plain loops: try every feature and every midpoint, keep the largest SSE decrease."""
+
+    def sse(vals: list[float]) -> float:
+        m = sum(vals) / len(vals)
+        return sum((v - m) ** 2 for v in vals)
+
+    mean = sum(y) / len(y)
+    if depth >= max_depth or len(y) < 2 * min_leaf:
+        return mean
+    best = (0.0, None, None)
+    for f in range(len(x[0])):
+        values = sorted(set(row[f] for row in x))
+        for lo, hi in zip(values, values[1:], strict=False):
+            thr = 0.5 * (lo + hi)
+            left = [v for row, v in zip(x, y, strict=True) if row[f] <= thr]
+            right = [v for row, v in zip(x, y, strict=True) if row[f] > thr]
+            if len(left) < min_leaf or len(right) < min_leaf:
+                continue
+            gain = sse(y) - sse(left) - sse(right)
+            if gain > best[0] + 1e-12:
+                best = (gain, f, thr)
+    gain, f, thr = best
+    if f is None:
+        return mean
+    imp[f] += gain
+    li = [i for i, row in enumerate(x) if row[f] <= thr]
+    ri = [i for i, row in enumerate(x) if row[f] > thr]
+    return (
+        f,
+        thr,
+        brute_tree([x[i] for i in li], [y[i] for i in li], depth + 1, max_depth, min_leaf, imp),
+        brute_tree([x[i] for i in ri], [y[i] for i in ri], depth + 1, max_depth, min_leaf, imp),
+    )
+
+
+def brute_predict(node, row: list[float]) -> float:
+    while isinstance(node, tuple):
+        f, thr, left, right = node
+        node = left if row[f] <= thr else right
+    return node
+
+
+def section_tree_checks() -> None:
+    print("\n== 0. Tree builder and importance against hand and brute-force computations ==")
+    # MDI by hand: x = (1, 2, 3, 4), y = (0, 0, 1, 1); one split at 2.5 removes the whole SSE of 1.
+    xs, ys = [Fraction(v) for v in (1, 2, 3, 4)], [Fraction(v) for v in (0, 0, 1, 1)]
+    mean = sum(ys) / 4
+    gain = sum((v - mean) ** 2 for v in ys)  # both children are pure
+    tree = build_tree(np.array([[float(v)] for v in xs]), np.array([float(v) for v in ys]), np.random.default_rng(0), 1, 1, 1)
+    assert gain == Fraction(1) and tree.importance[0] == float(gain) and tree.threshold[0] == 2.5
+    print("hand MDI: SSE decrease of the split at 2.5 = 1 (tree builder agrees)")
+    # Brute-force comparison on random data: full feature set, no bootstrap, so the split search is deterministic.
+    rng = np.random.default_rng(31)
+    xr = rng.standard_normal((120, 3))
+    yr = xr[:, 0] - 0.5 * xr[:, 1] ** 2 + 0.3 * rng.standard_normal(120)
+    t = build_tree(xr, yr, np.random.default_rng(1), 3, 10, 3)
+    imp = [0.0, 0.0, 0.0]
+    bt = brute_tree(xr.tolist(), yr.tolist(), 0, 3, 10, imp)
+    check_below("tree builder vs brute force: max |impurity decrease difference|", float(np.max(np.abs(t.importance - imp))), 1e-9)
+    xt = rng.standard_normal((500, 3))
+    pred_gap = float(np.max(np.abs(t.predict(xt) - np.array([brute_predict(bt, row) for row in xt.tolist()]))))
+    check_below("tree builder vs brute force: max |prediction difference|", pred_gap, 1e-12)
+    # Permutation importance by hand: model f(x) = x1, four test rows, one known permutation of column 1.
+
+    class Fixed:
+        def predict(self, z: np.ndarray) -> np.ndarray:
+            return z[:, 0]
+
+    xp = np.array([[1.0, 0.0], [2.0, 0.0], [3.0, 0.0], [4.0, 0.0]])
+    yp = np.array([1.0, 2.0, 2.0, 4.0])
+    perm = np.random.default_rng(3).permutation(4)
+    drop = permutation_drop(Fixed(), xp, yp, [0], np.random.default_rng(3), reps=1)  # type: ignore[arg-type]
+    yf = [Fraction(int(v)) for v in yp]
+    ybar = sum(yf) / 4
+    sst = sum((v - ybar) ** 2 for v in yf)
+    base = 1 - sum((v - Fraction(int(p))) ** 2 for v, p in zip(yf, xp[:, 0], strict=True)) / sst
+    shuffled = 1 - sum((v - Fraction(int(xp[perm[i], 0]))) ** 2 for i, v in enumerate(yf)) / sst
+    print(f"hand permutation importance with permutation {perm.tolist()}: {base} - ({shuffled}) = {base - shuffled}")
+    check_below("permutation_drop vs exact fractions", abs(drop - float(base - shuffled)), 1e-12)
+
+    class SumColumns:
+        def predict(self, z: np.ndarray) -> np.ndarray:
+            return z.sum(axis=1)
+
+    class FixedPermutations:
+        def __init__(self) -> None:
+            self.permutations = iter(([2, 1, 0], [0, 2, 1]))
+
+        def permutation(self, rows: int) -> list[int]:
+            assert rows == 3
+            return next(self.permutations)
+
+    x = np.array([[1.0, 1.0], [2.0, 2.0], [3.0, 3.0]])
+    y = np.array([2.0, 4.0, 6.0])
+    # Perfect base fit, SST 8; joint predictions [6, 4, 2], independent predictions [4, 5, 3].
+    for joint, sse in [(True, 32), (False, 14)]:
+        drop = permutation_drop(SumColumns(), x, y, [0, 1], FixedPermutations(), reps=1, joint=joint)  # type: ignore[arg-type]
+        assert drop == sse / 8
+
+
 def section_shapley_basics() -> None:
     # Backs: Worked example 1; cards ml-fi-shapley-game, ml-fi-linear-shap.
     print("\n== 1. Shapley values by hand and Linear SHAP ==")
@@ -264,10 +377,21 @@ def section_importance() -> None:
     rng = np.random.default_rng(42)
     x_tr, y_tr = make_data(rng, 3000)
     x_te, y_te = make_data(rng, 3000)
-    check("correlation of x1 and x2", float(np.corrcoef(x_tr[:, 0], x_tr[:, 1])[0, 1]), 0.981, 5e-4, ".3f")
+    rho12 = float(np.corrcoef(x_tr[:, 0], x_tr[:, 1])[0, 1])
+    check("correlation of x1 and x2", rho12, 0.981, 5e-4, ".3f")
+    rho_pop = 1 / math.sqrt(1.04)
+    print(f"population correlation 1/sqrt(1.04) = {rho_pop:.4f}")
+    assert abs(rho12 - rho_pop) < 4 * (1 - rho_pop**2) / math.sqrt(3000), "x1-x2 correlation vs population"
     beta = np.array([0.5, 0.5])  # coefficients on x1 and x3, unit-variance independent regressors and noise
     check("population R^2 of the true model", float(beta @ beta / (beta @ beta + 1.0)), 0.333, 5e-4, ".3f")
-    check("test R^2 of the true conditional mean (oracle)", r2(y_te, 0.5 * x_te[:, 0] + 0.5 * x_te[:, 2]), 0.335, 5e-4, ".3f")
+    oracle = 0.5 * x_te[:, 0] + 0.5 * x_te[:, 2]
+    check("test R^2 of the true conditional mean (oracle)", r2(y_te, oracle), 0.335, 5e-4, ".3f")
+    # Delta-method standard error of the R^2 ratio, then the population value 1/3 must lie within four of them.
+    a_, b_ = (y_te - oracle) ** 2, (y_te - y_te.mean()) ** 2
+    grad = np.array([-1 / b_.mean(), a_.mean() / b_.mean() ** 2])
+    se_r2 = math.sqrt(grad @ np.cov(a_, b_) @ grad / y_te.size)
+    check("oracle test R^2 standard error (delta method)", se_r2, 0.014, 5e-4, ".3f")
+    assert abs(r2(y_te, oracle) - 1 / 3) < 4 * se_r2, "oracle R^2 vs population 1/3"
     forest = Forest(x_tr, y_tr, seed=1)
     base = r2(y_te, forest.predict(x_te))
     check("forest test R^2", base, 0.319, 5e-4, ".3f")
@@ -280,9 +404,20 @@ def section_importance() -> None:
     check("MDI x1 + x2", float(mdi[0] + mdi[1]), 0.479, 5e-4, ".3f")
     for j in range(6):
         check(f"MDA (test R^2 drop) {NAMES[j]}", permutation_drop(forest, x_te, y_te, [j], perm_rng), exp_mda[j], 5e-4, ".3f")
-    check("clustered MDA, x1 and x2 permuted together", permutation_drop(forest, x_te, y_te, [0, 1], perm_rng), 0.323, 5e-4, ".3f")
-    indep = permutation_drop(forest, x_te, y_te, [0, 1], perm_rng, joint=False)
-    check("clustered MDA, x1 and x2 shuffled independently", indep, 0.234, 5e-4, ".3f")
+    for joint, tag, expected in [(True, "permuted together", 0.323), (False, "shuffled independently", 0.234)]:
+        reference_rng = deepcopy(perm_rng)
+        score = permutation_drop(forest, x_te, y_te, [0, 1], perm_rng, joint=joint)
+        baseline_sse = np.square(y_te - forest.predict(x_te)).sum()
+        total_sse = np.square(y_te - y_te.mean()).sum()
+        reference_drops = []
+        for _ in range(5):
+            left = reference_rng.permutation(len(x_te))
+            right = left if joint else reference_rng.permutation(len(x_te))
+            shuffled = np.column_stack((x_te[left, 0], x_te[right, 1], x_te[:, 2:]))
+            shuffled_sse = np.square(y_te - forest.predict(shuffled)).sum()
+            reference_drops.append((shuffled_sse - baseline_sse) / total_sse)
+        assert math.isclose(score, float(np.mean(reference_drops)), abs_tol=1e-12)
+        check(f"clustered MDA, x1 and x2 {tag}", score, expected, 5e-4, ".3f")
 
     # Control for the substitution effect (one change: delete the copy x2, same data, same forest seed).
     # Backs: Worked example 2 control; cards ml-fi-substitution, ml-fi-correlated-mda.
@@ -304,9 +439,20 @@ def section_importance() -> None:
     check("drop-column importance of the x1-x2 cluster", base - r2(y_te, refit.predict(x_te[:, 2:])), 0.161, 5e-4, ".3f")
 
     exp_sfi = [0.146, 0.146, 0.150, -0.004, -0.002, -0.017]
+    # Population ceiling of R^2 from one feature: Cov(y, x_j)^2 / (Var y Var x_j) for these linear-Gaussian features.
+    ceilings = [0.25 / 1.5, 0.25 / (1.5 * 1.04), 0.25 / 1.5, 0.0, 0.0, 0.0]
     for j in range(6):
         single = Forest(x_tr[:, [j]], y_tr, seed=1)
-        check(f"SFI (test R^2 of a forest on {NAMES[j]} alone)", r2(y_te, single.predict(x_te[:, [j]])), exp_sfi[j], 5e-4, ".3f")
+        prediction = single.predict(x_te[:, [j]])
+        sfi = r2(y_te, prediction)
+        check(f"SFI (test R^2 of a forest on {NAMES[j]} alone)", sfi, exp_sfi[j], 5e-4, ".3f")
+        # Delta-method influence for 1 - MSE / Var(y), retaining the covariance on the shared test rows.
+        residual2 = (y_te - prediction) ** 2
+        centred2 = (y_te - y_te.mean()) ** 2
+        influence = ((1 - sfi) * centred2 - residual2) / centred2.mean()
+        se = float(influence.std(ddof=1)) / math.sqrt(y_te.size)
+        print(f"SFI of {NAMES[j]}: population ceiling {ceilings[j]:.4f}, test standard error {se:.4f}")
+        assert sfi < ceilings[j] + 4 * se, f"SFI of {NAMES[j]} above its population ceiling"
 
     # 3. Exact interventional Shapley values for the forest.
     print("\n== 3. Exact Shapley values for the forest ==")
@@ -366,6 +512,7 @@ def section_noise_target() -> None:
 
 
 if __name__ == "__main__":
+    section_tree_checks()
     section_shapley_basics()
     section_importance()
     section_noise_target()

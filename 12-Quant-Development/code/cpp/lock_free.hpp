@@ -286,9 +286,11 @@ public:
 // accepts its copy only if it saw the same even sequence before and after reading the data.
 // The data words are relaxed-or-stronger atomics, not plain memory: a reader overlapping a write
 // would otherwise be a data race (undefined behaviour), even though it discards the torn copy.
-// Orders (fence-free variant, Boehm 2012): the writer's data stores are release, so a reader that
-// sees any new word also sees the odd sequence stored before it, and its final sequence load
-// (kept after the data loads by their acquire) detects the overlap. The reader's first load is
+// Orders (after Boehm, "Can Seqlocks Get Along with Programming Language Memory Models?", MSPC
+// 2012, with acquire data loads in place of his relaxed loads plus one acquire fence): the writer's
+// data stores are release, so a reader that acquires any new word also sees the odd sequence
+// stored before it, and its final sequence load, sequenced after those acquire loads, detects the
+// overlap. The reader's first load is
 // acquire and pairs with the writer's final release, so an unchanged even sequence means it read
 // one complete version. Writer: wait-free. Readers: retry while a write overlaps (not lock-free).
 // ---------------------------------------------------------------------------------------------

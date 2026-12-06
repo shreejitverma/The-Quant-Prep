@@ -14,7 +14,7 @@ sources: [Murphy - Probabilistic Machine Learning - An Introduction (MIT Press 2
 
 - Recursive least squares (RLS) updates a ridge fit in $O(p^2)$ per observation with the Sherman-Morrison identity and gives exactly the batch ridge answer at every step; a forgetting factor $\lambda < 1$ turns it into exponentially weighted ridge.
 - A forgetting factor $\lambda$ has memory $1/(1-\lambda)$, half-life $\ln 0.5/\ln\lambda$ and effective sample size $(1+\lambda)/(1-\lambda)$: for $\lambda = 0.99$ that is 100, 68.97 and 199 observations.
-- For a random-walk coefficient the best forgetting factor balances noise $r(1-\lambda)/(1+\lambda)$ against lag $q\lambda^2/(1-\lambda^2)$, giving $1-\lambda \approx \sqrt{q/r}$, the steady-state Kalman gain; for a local-level model, exponential weighting with $\lambda = 1 - K$ is exactly the steady-state Kalman filter.
+- In the local-level model the best forgetting factor balances noise $r(1-\lambda)/(1+\lambda)$ against lag $q\lambda^2/(1-\lambda^2)$, giving $1-\lambda \approx \sqrt{q/r}$, the steady-state Kalman gain; for a local-level model, exponential weighting with $\lambda = 1 - K$ is exactly the steady-state Kalman filter.
 - SGD on squared loss (LMS) converges in the mean only for $\eta < 2/\lambda_{\max}$ of the feature covariance and needs a smaller step (below $2/(3\,\mathrm{tr}R)$ is safe for Gaussian inputs) for a bounded weight variance; it converges at a rate set by $\lambda_{\min}$, so standardise features; a constant step leaves an excess error of about $\eta\sigma^2\,\mathrm{tr}(R)/2$.
 - Linear models win in production because at financial signal-to-noise ratios variance dominates, and they are cheap to refit online, shardable through sufficient statistics, easy to constrain and attribute, and fail in visible ways.
 
@@ -108,12 +108,16 @@ $$
 
 Sign convention: the error is $e_t = y_t - x_t^\top w_{t-1}$ (realised minus forecast), the gradient of the loss is $-e_tx_t$, so the descent step adds $\eta e_tx_t$; RLS uses the same innovation sign.
 It is RLS with the matrix gain $P_{t-1}$ replaced by the scalar $\eta$: $O(p)$ per step, but blind to the scale and correlation of the features.
-Taking expectations with $R = E[xx^\top]$, the mean error evolves as $E[w_t - w^*] = (I - \eta R)\,E[w_{t-1} - w^*]$, so along eigenvector $i$ it contracts by $1 - \eta\lambda_i$ per step:
+For inputs independent across time, with $R = E[xx^\top]$, the mean error evolves as $E[w_t - w^*] = (I - \eta R)\,E[w_{t-1} - w^*]$, so along eigenvector $i$ it contracts by $1 - \eta\lambda_i$ per step:
 
 - stability in the mean needs $0 < \eta < 2/\lambda_{\max}$;
-- a bounded weight-error variance (mean-square stability) needs more, because the update multiplies the error by the random matrix $I - \eta x_tx_t^\top$ and $E[x^4]$ enters: for independent Gaussian inputs Feuer and Weinstein (1985, eq. 30) show the exact condition is $\eta\lambda_i < 1$ for all $i$ and $\sum_i\eta\lambda_i/(2 - 2\eta\lambda_i) < 1$, which is $\eta < 2/(p+2)$ for $p$ standardised white features and is implied by the simple bound $\eta \le 2/(3\,\mathrm{tr}R)$ (their eq. 35, with the step $\eta = 2\mu$ in their notation);
-- the slowest mode contracts by $1 - \eta\lambda_{\min}$, so the number of steps scales with the condition number $\kappa = \lambda_{\max}/\lambda_{\min}$;
+- a bounded weight-error variance (mean-square stability) needs more, because the update multiplies the error by the random matrix $I - \eta x_tx_t^\top$ and $E[x^4]$ enters: for centred Gaussian inputs independent across time, Feuer and Weinstein (1985, eq. 30) show the exact condition is $\eta\lambda_i < 1$ for all $i$ and $\sum_i\eta\lambda_i/(2 - 2\eta\lambda_i) < 1$, which is $\eta < 2/(p+2)$ for $p$ standardised white features and is implied by the simple bound $\eta < 2/(3\,\mathrm{tr}R)$ (using $\eta = 2\mu$ in their notation);
+- for $\eta \le 1/\lambda_{\max}$, the slowest mean mode contracts by $1 - \eta\lambda_{\min}$, so the number of steps scales with the condition number $\kappa = \lambda_{\max}/\lambda_{\min}$ when the step is a fixed fraction of $1/\lambda_{\max}$;
 - with a constant step the weights never settle: they jitter around $w^*$ and add an excess squared error of about $\eta\sigma^2\,\mathrm{tr}(R)/2$ for small $\eta$ (the LMS misadjustment); for Gaussian inputs the exact value is $\sigma^2S/(1-S)$ with $S = \sum_i\eta\lambda_i/(2 - 2\eta\lambda_i)$ (Feuer and Weinstein 1985, eq. 48), so the step size trades tracking speed against steady-state noise exactly as $\lambda$ does for RLS.
+
+To see the strict trace bound, put $u_i = \eta\lambda_i$ and $a = \sum_i u_i$.
+If $0 < a < 2/3$, then $u_i < 1$ and $\sum_i u_i/(2 - 2u_i) \le a/(2 - 2a) < 1$.
+For one Gaussian feature at $a = 2/3$, the second-moment multiplier is $E[(1 - \eta x^2)^2] = 1 - 2a + 3a^2 = 1$, so the endpoint does not guarantee mean-square stability.
 
 Standardising features (or whitening them) is therefore not cosmetic for SGD: it is what makes a single learning rate work.
 Normalised LMS, which divides the step by $\lVert x_t\rVert^2$, removes the dependence on the input scale (Haykin, chapter 7).
@@ -144,7 +148,7 @@ Regret against a fixed comparator is the wrong yardstick when the target drifts;
 
 ## Worked examples
 
-All numbers come from [online_linear_models.py](code/online_linear_models.py); simulation results are seeded and quoted as "about".
+All numbers come from [ml_04_online_learning.py](code/ml_04_online_learning.py); simulation results are seeded and quoted as "about".
 
 ### Example 1: RLS by hand
 
@@ -162,26 +166,30 @@ For 8 features and 500 observations the script finds RLS and batch ridge (and, w
 
 A beta follows a random walk with step variance $q = 10^{-4}$, the regressor has unit variance and the noise variance is $r = 1$.
 The rule $1 - \lambda \approx \sqrt{q/r}$ suggests $\lambda = 0.99$; exactly, the steady-state Kalman gain is 0.00995, so $1 - K = 0.990$, and minimising the local-level error formula over $\lambda$ also gives 0.990.
-Simulating 60,000 steps (seed 2024) and scoring the mean squared error of the beta estimate after a 2,000-step burn-in:
+Simulating 60,000 steps (seed 2024) and scoring the mean squared error of the beta estimate after a 2,000-step burn-in gives the approximate, seed-dependent values in the first column.
+The second column is an independent route: the expected error given the simulated regressors, with beta drift and observation noise integrated out for the fixed regressor path.
 
-| Estimator | Simulated MSE $\times 10^3$ | Local-level formula $\times 10^3$ |
-| :--- | ---: | ---: |
-| Kalman filter with the true $q$ | 10.46 | 9.95 |
-| RLS, $\lambda = 0.95$ | 27.74 | 26.57 |
-| RLS, $\lambda = 0.98$ | 13.00 | 12.53 |
-| RLS, $\lambda = 0.99$ | 10.49 | 9.95 |
-| RLS, $\lambda = 0.995$ | 13.20 | 12.43 |
-| RLS, $\lambda = 0.999$ | 49.31 | 50.43 |
-| Expanding OLS ($\lambda = 1$) | 421.07 | - |
-| Rolling window 100 | 13.91 | - |
-| Rolling window 200 | 12.47 | - |
-| Rolling window 400 | 17.17 | - |
+| Estimator | Simulated MSE $\times 10^3$ | Expected given the regressors $\times 10^3$ | Local-level formula $\times 10^3$ |
+| :--- | ---: | ---: | ---: |
+| Kalman filter with the true $q$ | 10.46 | 10.00 | 9.95 |
+| RLS, $\lambda = 0.95$ | 27.74 | 26.96 | 26.57 |
+| RLS, $\lambda = 0.98$ | 13.00 | 12.61 | 12.53 |
+| RLS, $\lambda = 0.99$ | 10.49 | 10.01 | 9.95 |
+| RLS, $\lambda = 0.995$ | 13.20 | 12.49 | 12.43 |
+| RLS, $\lambda = 0.999$ | 49.31 | 50.32 | 50.43 |
+| Expanding OLS ($\lambda = 1$) | 421.07 | 1,024 | - |
+| Rolling window 100 | 13.91 | 13.47 | - |
+| Rolling window 200 | 12.47 | 11.67 | - |
+| Rolling window 400 | 17.17 | 15.81 | - |
 
-$\lambda = 0.99$ is the best forgetting factor on the grid and only about 0.3% worse than the Kalman filter that knows $q$.
-Expanding OLS is about 40.1 times worse: it estimates the average beta of the whole history, not today's.
-The formula column, derived for a constant regressor, tracks the simulation to within 6.2% across the grid.
-A control run that changes only the regressor to a constant $x_t = 1$, reusing the same beta path and noise draws, gives about 9.99 for $\lambda = 0.99$, within 0.4% of the formula, so most of the gap comes from the randomness of the regressor.
-The rolling window with about the same effective sample size (200) is worse than $\lambda = 0.99$, about 12.47 against 10.49.
+Every simulated value lies within four standard errors of its conditional expectation (batch means for the tracking estimators and Gaussian error covariances for expanding OLS), and the formula column, derived for a constant regressor, tracks the simulation to within 6.2% across the grid.
+The random regressor itself adds little: at $\lambda = 0.99$ the expected error is only 0.6% above the formula, so most of the gap between the first and third columns is the sampling noise of one path.
+A control that changes only the regressor to a constant $x_t = 1$, reusing the same beta path and noise draws, gives about 9.99 for $\lambda = 0.99$ against the formula's 9.95, where the expected value equals the formula exactly.
+$\lambda = 0.99$ is the best forgetting factor on the grid in both the simulated and the expected columns, about 0.3% worse than the Kalman filter that knows $q$ on this path (0.1% in expectation).
+Expanding OLS estimates a weighted average of past betas, so its expected tracking error grows without bound.
+With $D_j = \sum_{i=1}^j x_i^2$, the coefficient on the drift shock at time $j+1$ in the tracking error is $-D_j/D_t$, giving conditional MSE $q\sum_{j<t}(D_j/D_t)^2 + r/D_t$.
+Over the scored period its MSE is about 40.1 times the $\lambda = 0.99$ MSE on the simulated path and about 102 times in expectation given the regressors.
+The rolling window with about the same effective sample size (200) is worse than $\lambda = 0.99$ in expectation, 11.67 against 10.01.
 
 ### Example 3: SGD on an ill-conditioned design
 
@@ -197,7 +205,7 @@ The same arithmetic is why unscaled features (a price level next to a return) ma
 Five unit-variance independent features, noise variance 1 and $\eta = 0.01$.
 The small-step misadjustment formula predicts an excess squared error of $\eta\sigma^2\,\mathrm{tr}(R)/2 = 0.025$ on top of the noise.
 Running LMS for 400,000 steps (seed 11) gives about 0.0259; the formula is a first-order approximation in $\eta$ and slightly understates the jitter, while the exact Gaussian-data value $\sigma^2S/(1-S)$ with $S = 5 \times 0.01/1.98$ is 0.0259.
-Halving $\eta$ halves the jitter but doubles the time to adapt to a change in $w^*$.
+In the small-step regime, halving $\eta$ approximately halves the excess MSE and doubles the mean adaptation time.
 
 ### Example 5: sizing a hash space
 
@@ -240,7 +248,7 @@ The script finds the coefficients agree with the single-pass fit to better than 
 > The effective sample size is $(\sum w)^2/\sum w^2$ for weights $\lambda^j$.
 
 > [!question]- ml-online-optimal-lambda | A beta follows a random walk with step variance $q$; noise variance is $r$. Which forgetting factor do you choose?
-> About $1 - \lambda = \sqrt{q/r}$.
+> In the local-level model with $x_t \equiv 1$, choose $1 - \lambda \approx \sqrt{q/r}$.
 > Error is noise $r(1-\lambda)/(1+\lambda)$ plus lag $q\lambda^2/(1-\lambda^2)$, about $r\varepsilon/2 + q/(2\varepsilon)$ with $\varepsilon = 1 - \lambda$, minimised at $\varepsilon = \sqrt{q/r}$, which is the steady-state Kalman gain to leading order; exactly, the error formula is minimised at $\lambda = 1 - K$ (for $q = 10^{-4}$, $r = 1$: $K = 0.00995$ against $\sqrt{q/r} = 0.01$).
 
 > [!question]- ml-online-rls-vs-kalman | How is RLS with forgetting related to the Kalman filter?
@@ -249,12 +257,12 @@ The script finds the coefficients agree with the single-pass fit to better than 
 
 > [!question]- ml-online-expanding-ols-drift | Why is an expanding-window OLS beta a bad hedge ratio when the true beta drifts?
 > It estimates the average beta over all history, and its lag error grows with the window while its noise term has already vanished.
-> In the note's random-walk simulation it was about 40.1 times worse than RLS with $\lambda = 0.99$.
+> In the note's random-walk simulation it was about 40.1 times worse than RLS with $\lambda = 0.99$ on the simulated path and about 102 times worse in expectation given the regressors.
 
 > [!question]- ml-online-lms-stability | When does LMS / SGD on squared loss converge in the mean?
-> When $0 < \eta < 2/\lambda_{\max}(R)$ with $R = E[xx^\top]$.
+> For inputs independent across time and positive definite $R = E[xx^\top]$, when $0 < \eta < 2/\lambda_{\max}(R)$.
 > The mean error obeys $e_t = (I - \eta R)e_{t-1}$, so each eigen-mode needs $|1 - \eta\lambda_i| < 1$.
-> That is not enough for a bounded weight variance: for Gaussian inputs mean-square stability needs $\sum_i\eta\lambda_i/(2 - 2\eta\lambda_i) < 1$ (Feuer and Weinstein 1985), and $\eta \le 2/(3\,\mathrm{tr}R)$ is a safe rule.
+> That is not enough for a bounded weight variance: for Gaussian inputs mean-square stability needs $\eta\lambda_i < 1$ for every $i$ and $\sum_i\eta\lambda_i/(2 - 2\eta\lambda_i) < 1$ (Feuer and Weinstein 1985), and $\eta < 2/(3\,\mathrm{tr}R)$ is a safe rule.
 
 > [!question]- ml-online-conditioning | Independent Gaussian features with variances 1 and 100. How many SGD steps to cut the slow-mode mean error 1000-fold at $\eta = 0.005$, and after standardising with $\eta = 0.25$?
 > 1379 steps unscaled (the slow mode contracts by 0.995 per step, $\ln 10^{-3}/\ln 0.995 = 1378.1$) against 25 after standardising (contraction 0.75 per step).
@@ -287,7 +295,7 @@ The script finds the coefficients agree with the single-pass fit to better than 
 
 > [!question]- ml-online-window-vs-ew | Rolling window or exponential weights for a drifting beta?
 > Exponential weights, usually: they fade old data instead of dropping it, so the estimate does not jump when a big observation leaves the window.
-> In the note's simulation $\lambda = 0.99$ (effective sample size 199) beat a 200-observation window, about 10.49 against 12.47 MSE $\times 10^3$.
+> In the note's simulation $\lambda = 0.99$ (effective sample size 199) beat a 200-observation window, about 10.49 against 12.47 MSE $\times 10^3$ on the path and 10.01 against 11.67 in expectation given the regressors.
 
 > [!question]- ml-online-hashing | You hash 100,000 features into $2^{20}$ buckets. What fraction collide?
 > About 9%: a feature shares its bucket with probability $1 - (1 - 2^{-20})^{99{,}999} = 0.0910$.
@@ -303,7 +311,7 @@ The script finds the coefficients agree with the single-pass fit to better than 
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [online_linear_models.py](code/online_linear_models.py) prints and asserts every number in this note (scalar RLS by hand, RLS against batch and weighted ridge, forgetting factor arithmetic, LMS mean and mean-square stability and misadjustment, the drifting-beta tracking study, sharded sufficient statistics and hashing collisions).
+- Code: [ml_04_online_learning.py](code/ml_04_online_learning.py) prints and asserts every number in this note (scalar RLS by hand in exact fractions, RLS against weighted ridge solved from scratch, forgetting-factor arithmetic, the Kalman gain by Riccati iteration, LMS mean and mean-square stability by quadrature and misadjustment, the drifting-beta study against its expectation given the regressors, sharded sufficient statistics and hashing collisions).
 - Related: [State-Space Models and the Kalman Filter](../02-Statistics-and-Econometrics/11-State-Space-Models-and-Kalman-Filter.md), [Regularization: Ridge and Lasso](../02-Statistics-and-Econometrics/06-Regularization-Ridge-Lasso.md), [ML Fundamentals and Generalization](01-ML-Fundamentals-and-Generalization.md).
 
 ## Further reading

@@ -1,9 +1,15 @@
 """Numbers behind 12-Quant-Development/15-Quant-Dev-Problem-Set.md.
 
-Every value the problem set quotes is computed here, printed with a label and asserted,
-so a change in an assumption or a formula fails loudly instead of drifting silently.
+Every value the problem set quotes is computed here, printed with a label and asserted at the note's
+rounding; `independent_routes` then re-derives the headline answers a second way:
+stream-packed wire frames built with `struct` for every header, day-by-day storage accumulation,
+integer wrap bracketing, the gap and queue answers by explicit message-level simulation, A/B double
+losses by simulating lines A and B independently within 4 standard errors, the flaky-suite
+probability by seeded simulation within 4 standard errors, Black-Scholes values and finite-difference
+errors by quadrature, the bump step by exact rational rounding, normal tails by quadrature, and as-of
+joins by brute force.
 
-Run: uv run --no-project --with numpy python 12-Quant-Development/code/python/quant_dev_problem_set.py
+Run: uv run --no-project --with numpy python 12-Quant-Development/code/python/qd_15_problem_set.py
 (standard library plus numpy; Python 3.10+).
 """
 
@@ -14,8 +20,11 @@ import math
 import struct
 import zlib
 from dataclasses import dataclass, field
+from fractions import Fraction
 
 import numpy as np
+from binary64 import round_binary64_integer
+from pcg_stream import PcgStream
 
 
 def show(label: str, value: object) -> None:
@@ -491,12 +500,179 @@ def two_sided_tail(z: float) -> float:
     return math.erfc(z / math.sqrt(2.0))
 
 
+# ---------------------------------------------------------------------------
+# Second routes
+# ---------------------------------------------------------------------------
+
+
+def quad_call(s: float, k: float, r: float, vol: float, t: float, put: bool = False) -> float:
+    """Discounted expected payoff by midpoint quadrature over the standard normal driver."""
+    z = np.linspace(-12.0, 12.0, 2_400_001)
+    st = s * np.exp((r - 0.5 * vol * vol) * t + vol * math.sqrt(t) * z)
+    pay = np.maximum(k - st, 0.0) if put else np.maximum(st - k, 0.0)
+    return math.exp(-r * t) * float(np.sum(pay * np.exp(-0.5 * z * z))) * (z[1] - z[0]) / math.sqrt(2 * math.pi)
+
+
+def independent_routes() -> None:
+    print("== second routes ==")
+    # 1. Packets built byte by byte: pack a 19 ms burst (38,000 Add Orders = 1,000 full packets at 2M/s)
+    #    and a 1 ms unbatched burst (2,000 single-message packets) into full Ethernet/IPv4/UDP/MoldUDP64 frames.
+    add = struct.pack(">cHH6sQcI8sI", b"A", 1, 0, bytes(6), 1, b"B", 100, b"TEST    ", 1_000_000)
+    add_mpid = struct.pack(">cHH6sQcI8sI4s", b"F", 1, 0, bytes(6), 1, b"B", 100, b"TEST    ", 1_000_000, b"QPMM")
+    block = struct.pack(">H", len(add)) + add
+    assert len(add) == 36 and len(add_mpid) == 40 and len(block) == 38
+
+    def pack_wire_frame(seq: int, n_blocks: int) -> tuple[int, int]:
+        payload = struct.pack(">10sQH", b"SESSION001", seq, n_blocks) + block * n_blocks
+        udp = struct.pack(">HHHH", 12345, 54321, 8 + len(payload), 0)
+        ipv4 = struct.pack(">BBHHHBBH4s4s", 0x45, 0, 20 + len(udp) + len(payload), 0, 0, 64, 17, 0, bytes(4), bytes(4))
+        ip_len = len(ipv4) + len(udp) + len(payload)
+        eth = struct.pack(">6s6sH", bytes(6), bytes(6), 0x0800) + ipv4 + udp + payload + bytes(4)
+        return ip_len, 8 + len(eth) + 12
+
+    # Find max blocks per 1500-byte IPv4 packet by packing incrementally.
+    per_pkt = 0
+    while pack_wire_frame(1, per_pkt + 1)[0] <= 1500:
+        per_pkt += 1
+    ip_len, wire = pack_wire_frame(1, per_pkt)
+    _, single_wire = pack_wire_frame(1, 1)
+    assert (per_pkt, ip_len, wire, single_wire) == (38, 1492, 1530, 124)
+    # Stream 19 ms at 2,000,000 msgs/s = 38,000 messages packed into wire frames.
+    batched_pkts, batched_wire_bytes, sent = 0, 0, 0
+    while sent < 38_000:
+        batch = min(per_pkt, 38_000 - sent)
+        _, wlen = pack_wire_frame(sent + 1, batch)
+        batched_wire_bytes += wlen
+        batched_pkts += 1
+        sent += batch
+    pps_stream = Fraction(batched_pkts, Fraction(19, 1000))
+    gbps_stream = Fraction(batched_wire_bytes * 8, Fraction(19, 1000)) / 10**9
+    assert f"{float(pps_stream):,.1f}" == "52,631.6" and round(gbps_stream, 3) == Fraction(644, 1000)
+    # Stream 1 ms unbatched (2,000 single-message frames).
+    unbatched_wire_bytes = sum(pack_wire_frame(i, 1)[1] for i in range(1, 2_001))
+    gbps_unbatched = Fraction(unbatched_wire_bytes * 1000 * 8, 10**9)
+    assert gbps_unbatched == Fraction(1984, 1000) and round(gbps_unbatched / gbps_stream) == 3
+    # 2. Gap handling as sets of sequence numbers.
+    received = [*range(1001, 1004), *range(1007, 1009), *range(1004, 1007), *range(1005, 1007)]
+    assert sorted(set(received)) == list(range(1001, 1009)) and len(received) - len(set(received)) == 2
+    seen = set(received[:5])  # packets 1 and 2
+    runs: list[tuple[int, int]] = []
+    for seq in sorted(set(range(min(seen), max(seen) + 1)) - seen):
+        if runs and sum(runs[-1]) == seq:
+            runs[-1] = (runs[-1][0], runs[-1][1] + 1)
+        else:
+            runs.append((seq, 1))
+    assert runs == gap_example().requests == [(1004, 3)]  # the request: 1004, count 3
+    # 3. A/B double losses by simulating lines A and B independently over 200,000 days (no p^2 plugged in).
+    gen = np.random.Generator(np.random.PCG64(15))
+    days, n_pkts, p_line = 200_000, 20_000_000, 1e-5
+    loss_a = gen.binomial(n_pkts, p_line, days)
+    both = gen.binomial(loss_a, p_line)  # packets lost on A that are independently lost on B
+    loss_b_only = gen.binomial(n_pkts - loss_a, p_line)
+    single = (loss_a - both) + loss_b_only
+    assert abs(both.mean() - 0.002) < 4 * math.sqrt(0.002 / days)
+    assert abs(single.mean() - 400) < 4 * math.sqrt(400 / days)
+    print(f"A/B simulation over {days:,} days: double losses per day about {both.mean():.4f}, single-line about {single.mean():.2f}")
+    # 4. Book replay with an order-level map, applied message by message.
+    book: dict[int, list] = {}
+    msgs = ["A 1 B 100 100000", "A 2 B 200 100100", "A 3 S 300 100300", "A 4 S 150 100200"]
+    msgs += ["E 2 50", "X 3 100", "U 1 5 120 100150", "D 4"]
+    for msg in msgs:
+        f = msg.split()
+        if f[0] == "A":
+            book[int(f[1])] = [f[2], int(f[3]), int(f[4])]
+        elif f[0] in "EX":
+            book[int(f[1])][1] -= int(f[2])
+        elif f[0] == "U":
+            side = book.pop(int(f[1]))[0]  # side is inherited: the Replace message does not carry it
+            book[int(f[2])] = [side, int(f[3]), int(f[4])]
+        else:
+            del book[int(f[1])]
+    assert sorted((sd, px, q) for sd, q, px in book.values()) == [("B", 100100, 150), ("B", 100150, 120), ("S", 100300, 200)]
+    # 5. Queue position by an explicit FIFO of resting orders (others as 1,000-share orders, then ours).
+    queue = [["x", 1000] for _ in range(4)] + [["me", 300]]
+    filled = 0
+    for kind, q in [("trade", 1500), ("cancel_ahead", 1000), ("trade", 1200), ("trade", 600)]:
+        if kind == "cancel_ahead":
+            idx = max(i for i, o in enumerate(queue) if o[0] == "x")  # the last order ahead of us cancels
+            queue.pop(idx)
+            continue
+        while q and queue:
+            take = min(q, queue[0][1])
+            queue[0][1] -= take
+            q -= take
+            if queue[0][0] == "me":
+                filled += take
+            if queue[0][1] == 0:
+                queue.pop(0)
+    assert filled == 300
+    # 6. Sizing answers by integer bracketing and day-by-day accumulation (no repeated float divisions).
+    assert Fraction(7815, 100) * 3600 * 10**9 < 2**48 - 1 < Fraction(7825, 100) * 3600 * 10**9
+    assert 86_400 * 10**9 < 2**48 - 1
+    assert Fraction(42945, 10000) * 10**9 < 2**32 - 1 < Fraction(42955, 10000) * 10**9  # 4.295 s
+    julian_s = Fraction(36525, 100) * 86_400
+    assert Fraction(116_907, 2) * julian_s * 10**7 < 2**64 < Fraction(116_909, 2) * julian_s * 10**7  # 58,454 yr
+    assert Fraction(7155, 100) * 60 * 10**6 < 2**32 < Fraction(7165, 100) * 60 * 10**6  # 71.6 min
+    assert len(range(5_000_100, 5_000_124)) == 24 and len(range(5_000_124, 5_000_201)) == 77
+    rec40 = bytes(40)
+    day_bytes = sum(10_000_000 * len(rec40) for _ in range(40))  # 40 chunks of 10M 40-byte records
+    year_bytes = sum(day_bytes for _ in range(252))
+    comp_year_bytes = year_bytes // 4
+    total_bytes = sum(comp_year_bytes for _ in range(10) for _ in range(3))
+    assert day_bytes == 16 * 10**9 and year_bytes == 4_032 * 10**9
+    assert comp_year_bytes == 1_008 * 10**9 and total_bytes == 30_240 * 10**9
+    assert 0.004465**2 < 0.02**2 * 500_000 / 10_000_000 < 0.004475**2  # 44.7 bp, by squaring
+    assert 89_442.5**2 < (0.02 * 500_000 * 40) ** 2 * 500_000 // 10_000_000 < 89_443.5**2  # $89,443, by squaring
+    # 7. Black-Scholes by quadrature, and the Greeks by finite differences of the quadrature-free closed form.
+    c_q, p_q = quad_call(100, 100, 0.05, 0.2, 1.0), quad_call(100, 100, 0.05, 0.2, 1.0, put=True)
+    assert f"{c_q:.4f}" == "10.4506" and f"{p_q:.4f}" == "5.5735"
+    h = 1e-3
+    delta_fd = (bs(100 + h, 100, 0.05, 0.2, 1)["call"] - bs(100 - h, 100, 0.05, 0.2, 1)["call"]) / (2 * h)
+    up, mid, down = (bs(100 + d, 100, 0.05, 0.2, 1)["call"] for d in (h, 0.0, -h))
+    gamma_fd = (up - 2 * mid + down) / h**2
+    vega_fd = (bs(100, 100, 0.05, 0.2 + 1e-5, 1)["call"] - bs(100, 100, 0.05, 0.2 - 1e-5, 1)["call"]) / 2e-5
+    assert (f"{delta_fd:.4f}", f"{gamma_fd:.6f}", f"{vega_fd:.3f}") == ("0.6368", "0.018762", "37.524")
+    # 8. Finite-difference errors at h = 1 against quadrature prices.
+    c99, c100, c101 = (quad_call(x, 100, 0.05, 0.2, 1.0) for x in (99.0, 100.0, 101.0))
+    exact_delta = bs(100, 100, 0.05, 0.2, 1)["delta"]
+    assert f"{abs(c101 - c100 - exact_delta):.2e}" == "9.29e-03" and f"{abs((c101 - c99) / 2 - exact_delta):.2e}" == "8.60e-05"
+    # 9. The step actually taken at h = 1e-12: 100 +- h rounds to the nearest multiple of ulp(100) = 2^-46.
+    ulp = Fraction(1, 2**46)
+    k_ulps = round(Fraction(1e-12) / ulp)
+    assert k_ulps == 70 and f"{float(k_ulps * ulp / Fraction(1e-12)):.4f}" == "0.9948"
+    # 10. Normal tails by quadrature; the flaky-suite probability by simulating 20,000 suites of 200 tests.
+    zz3 = np.linspace(3.0, 40.0, 3_700_001)
+    p3 = 2 * float(np.trapezoid(np.exp(-0.5 * zz3 * zz3), zz3)) / math.sqrt(2 * math.pi)
+    zz4 = np.linspace(4.0, 40.0, 3_600_001)
+    p4 = 2 * float(np.trapezoid(np.exp(-0.5 * zz4 * zz4), zz4)) / math.sqrt(2 * math.pi)
+    assert f"{p3:.5f}" == "0.00270" and f"{p4:.2e}" == "6.33e-05"
+    assert f"{1 - math.exp(-200 * p4):.4f}" == "0.0126"  # Poisson check on 4-SE suite failure rate
+    suites = 20_000
+    z = PcgStream(15).normal(size=suites * 200).reshape(suites, 200)
+    frac = float(np.mean(np.any(np.abs(z) > 3.0, axis=1)))
+    p_suite = 1.0 - (1.0 - p3) ** 200
+    assert abs(frac - p_suite) < 4 * math.sqrt(p_suite * (1.0 - p_suite) / suites)
+    print(f"flaky suite: about {frac:.3f} of {suites:,} simulated suites of 200 tests at 3 SE fail")
+    # 11. Fuzz odds by the Poisson approximation, as-of joins by brute force, AvgPx and token bucket exactly.
+    assert f"{1 - math.exp(-100_000 / 65_536):.3f}" == "0.783"
+    trades, quotes = [10, 25, 40, 55], [5, 20, 30, 50]
+    brute = [max((q for q in quotes if q <= t), default=None) for t in trades]
+    brute_tol = [q if q is not None and t - q <= 8 else None for t, q in zip(trades, brute, strict=True)]
+    assert brute_tol == [5, 20, None, 50] and [min((q for q in quotes if q >= t), default=None) for t in trades] == [20, 30, 50, None]
+    avg = (300 * Fraction("10.00") + 200 * Fraction("10.02") + 500 * Fraction("10.05")) / 1000
+    assert avg == Fraction("10.029") and (300 * Fraction("10.00") + 200 * Fraction("10.02")) / 500 == Fraction("10.008")
+    assert min(50, 20) == 20 and min(15, min(20, 0 + Fraction(1, 10) * 100)) == 10
+    print("second routes agree")
+
+
 def main() -> None:
     print("== constants ==")
     check("float64 machine epsilon", float(np.finfo(float).eps), "2.22e-16", ".2e")
     check("float32 integers exact up to 2^24", float(np.float32(2**24)), "16,777,216", ",.0f")
 
     print("== 08 feed handlers ==")
+    check("ITCH 5.0 Add Order (A) bytes", ITCH_ADD_ORDER_BYTES, "36")
+    check("ITCH 5.0 Add Order with MPID (F) bytes", ITCH_ADD_ORDER_BYTES + 4, "40")
     bw = feed_bandwidth(2_000_000)
     check("UDP payload max", bw["udp_payload_max"], "1472")
     check("room for blocks after the MoldUDP64 header", bw["blocks_room"], "1452")
@@ -574,9 +750,11 @@ def main() -> None:
     check("pessimistic after one more 1000 trade", pes_more[:2], "(300, 4)")
 
     imp = sqrt_impact(0.02, 500_000, 10_000_000)
-    check("square-root impact (fraction)", imp, "0.00447", ".5f")
+    check("square-root impact (fraction, 5 dp)", imp, "0.00447", ".5f")
+    check("square-root impact (fraction, 7 dp)", imp, "0.0044721", ".7f")
     check("impact bp", imp * 1e4, "44.7", ".1f")
     check("impact cost on 500k shares at $40", imp * 500_000 * 40, "89,443", ",.0f")
+    check("rounded 0.00447 * 20M", 0.00447 * 500_000 * 40, "89,400", ",.0f")
 
     check("earliest order arrival us", order_arrival_us(15, 5, 30), "50", ".0f")
 
@@ -639,18 +817,19 @@ def main() -> None:
     numerator, naive, naive_exact_sums, welford, two_pass = naive_vs_welford()
     check("naive one-pass variance, left-to-right sums", naive, "-170.67", ".2f")
     check("naive numerator sum(x^2) - sum(x)^2 / n", numerator, "-512", ".0f")
-    # Oracle: the same left-to-right float64 evaluation redone in exact integers, rounding to the nearest
-    # double (int -> float is correctly rounded) after every operation; the true numerator is 90.
-
-    def rnd(i: int) -> int:
-        return int(float(i))
+    # Oracle: the same left-to-right float64 evaluation redone in exact integers with pure-integer
+    # IEEE 754 binary64 round-to-nearest-even (no float()) after every operation; true numerator is 90.
 
     xs = [10**9 + d for d in (4, 7, 13, 16)]
     s1_i = s2_i = 0
     for v in xs:
-        s1_i = rnd(s1_i + v)
-        s2_i = rnd(s2_i + rnd(v * v))
-    check("numerator redone in integers with explicit rounding", rnd(s2_i - rnd(s1_i * s1_i) // 4), "-512")
+        s1_i = round_binary64_integer(s1_i + v)
+        s2_i = round_binary64_integer(s2_i + round_binary64_integer(v * v))
+    check(
+        "numerator redone in integers with explicit rounding",
+        round_binary64_integer(s2_i - round_binary64_integer(s1_i * s1_i) // 4),
+        "-512",
+    )
     check("exact numerator", sum(v * v for v in xs) - sum(xs) ** 2 // 4, "90")
     # The DSA note's -128.0 is the same numerator divided by n = 4 instead of n - 1 = 3.
     check("naive one-pass population variance", numerator / 4, "-128.0", ".1f")
@@ -736,6 +915,7 @@ def main() -> None:
     check("unit roundoff u = eps/2", eps / 2, "1.11e-16", ".2e")
     check("naive summation relative bound n*u for n=1e6", 1_000_000 * eps / 2, "1.11e-10", ".2e")
 
+    independent_routes()
     print("all problem-set numbers asserted")
 
 

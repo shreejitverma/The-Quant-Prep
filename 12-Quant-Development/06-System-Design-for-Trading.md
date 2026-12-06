@@ -5,7 +5,7 @@ tier: core
 status: solid
 prereqs: [low-latency-engineering]
 est_hours: 6
-sources: [Harris - Trading and Exchanges (Oxford 2003) ch 5-6, Kleppmann - Designing Data-Intensive Applications (O'Reilly 2017) ch 5 8 9 and 11, Schneider - Implementing Fault-Tolerant Services Using the State Machine Approach (ACM Computing Surveys 1990), Lamport - Time Clocks and the Ordering of Events in a Distributed System (CACM 1978), Ongaro and Ousterhout - In Search of an Understandable Consensus Algorithm (USENIX ATC 2014), Thompson et al - Disruptor (LMAX technical paper 2011), Fowler - The LMAX Architecture (martinfowler.com 2011), Nasdaq TotalView-ITCH 5.0 specification (2015), Nasdaq MoldUDP64 protocol specification, SEC Rule 15c3-5 (17 CFR 240.15c3-5), SEC Administrative Proceeding File No. 3-15570 Release No. 34-70694 - In the Matter of Knight Capital Americas LLC (2013-10-16)]
+sources: [Harris - Trading and Exchanges (Oxford 2002) ch 5-6, Kleppmann - Designing Data-Intensive Applications (O'Reilly 2017) ch 5 8 9 and 11, Schneider - Implementing Fault-Tolerant Services Using the State Machine Approach (ACM Computing Surveys 1990), Lamport - Time Clocks and the Ordering of Events in a Distributed System (CACM 1978), Ongaro and Ousterhout - In Search of an Understandable Consensus Algorithm (USENIX ATC 2014), Thompson et al - Disruptor (LMAX technical paper 2011), Fowler - The LMAX Architecture (martinfowler.com 2011), Nasdaq TotalView-ITCH 5.0 specification (2015), Nasdaq MoldUDP64 protocol specification, SEC Rule 15c3-5 (17 CFR 240.15c3-5), SEC Administrative Proceeding File No. 3-15570 Release No. 34-70694 - In the Matter of Knight Capital Americas LLC (2013-10-16)]
 ---
 
 # System Design for Trading
@@ -16,7 +16,7 @@ sources: [Harris - Trading and Exchanges (Oxford 2003) ch 5-6, Kleppmann - Desig
 - Put a sequencer in front of a deterministic state machine: one total order of inputs, a journal of that order, and logic that depends on nothing else (no wall clock, no unordered iteration, no uninitialised memory) gives replicas that agree, replay that reproduces bugs, and recovery from snapshot plus journal tail.
 - Market data is lossy UDP multicast made reliable by sequence numbers: arbitrate A and B feeds, detect gaps, recover from retransmission or a snapshot, and never trade on a book you know is stale.
 - Pre-trade risk checks sit on the order path and must be both fast and fail-safe; SEC Rule 15c3-5 requires them for broker-dealers with market access, and Knight Capital's 2012 runaway router (about 45 minutes of erroneous orders, then a $460 million loss) is the standard lesson in why.
-- Size everything from stated assumptions and show the arithmetic: at 5 million messages per second one thread has 200 ns per message, a 32-bit sequence number wraps in 859 seconds, and a day of 1 million messages per second is 889.2 GB raw.
+- Size everything from stated assumptions and show the arithmetic: at a hypothetical peak of 5 million messages per second one thread has 200 ns per message and a 32-bit sequence number wraps in 859 seconds, and a hypothetical day averaging 1 million 38-byte messages per second is 889.2 GB raw.
 
 ## Learning objectives
 
@@ -120,11 +120,11 @@ Determinism rules for trading code:
 - Random numbers come from seeded generators whose seeds are part of the input.
 - Floating-point results depend on evaluation order and compiler flags; prices and quantities are integers.
 
-[qd_system_design.py](code/python/qd_system_design.py) demonstrates the consequences with a small price-time matcher fed by two gateways (8000 events, 4172 fills, seeded):
+[qd_06_system_design.py](code/python/qd_06_system_design.py) demonstrates the consequences with a small price-time matcher fed by two gateways (8000 events, 4172 fills, seeded):
 
 - A replica that receives the sequencer's journal serialized, as a second host would, reaches the primary's state digest.
 - An independently written reference matcher (one flat list of resting orders, searched linearly) replays the same journal and produces the same 4172 fills and the same resting orders, so the digest is checked against more than the code that produced it.
-- A replica restored from a snapshot at sequence 5000 (76,492 bytes of serialized state) and replaying the remaining 3000 events reaches the same digest.
+- A replica restored from a snapshot at sequence 5000 and replaying the remaining 3000 events reaches the same digest.
 - A consumer that lost sequence numbers 1234, 1235 and 6000 detects the two gaps, retransmits the 3 missing events from the journal, and reaches the same digest.
 - Without a sequencer, two replicas that receive the same three orders in different arrival orders disagree about who bought the last 100 shares: replica 1 filled order 2, replica 2 filled order 3.
 
@@ -151,14 +151,17 @@ sequenceDiagram
 ```
 
 - Detection: a missing sequence number on market data, a missing heartbeat on a session or between primary and backup.
-  With 100 ms heartbeats and failure declared after 3 misses, detection takes 300 ms, during which a 5 million messages per second feed produces 1,500,000 messages that the backup must have or recover.
+  With hypothetical 100 ms heartbeats and failure declared after 3 misses, detection takes 300 ms, during which a 5 million messages per second feed produces 1,500,000 messages that the backup must have or recover.
 - Failover without split brain: a backup must not act as primary while the old primary may still be alive; use fencing (the venue or a coordinator accepts only one session) or consensus.
 - Idempotency: client order ids make resends safe, and venue cancel-on-disconnect limits exposure when a session drops.
-- Snapshots bound recovery time: with a snapshot every 300 s, the worst case is 1,500,000,000 events at peak, 75 s to replay at 20,000,000 events per second, against 1,170 s (19.5 min) to replay a full day.
+- With a snapshot every 300 s, the initial backlog can reach 1.5 billion events at the assumed peak rate of 5 million events per second.
+  At a hypothetical replay rate of 20 million events per second, fixed-backlog replay takes 75 s for that snapshot or 1,170 s (19.5 min) for a full day of 23.4 billion messages.
+  With live arrivals continuing at peak, the net drain is 15 million events per second and the snapshot backlog clears in 100 s.
 
 ### Capacity planning by explicit assumption
 
-From [qd_system_design.py](code/python/qd_system_design.py); the assumptions (peak 5,000,000 messages per second, 36-byte messages, 20 messages per packet, average 1,000,000 messages per second over a 6.5-hour session, 4x compression, 70% target utilization) are illustrative inputs, not facts about any venue:
+From [qd_06_system_design.py](code/python/qd_06_system_design.py); the inputs (peak 5,000,000 messages per second, 36-byte messages, 20 messages per packet, average 1,000,000 messages per second over a 6.5-hour session, 4x compression, 70% target utilization, and in the recovery figures above a 300 s snapshot interval, a 20,000,000 events per second replay rate and 100 ms heartbeats) are hypothetical, not facts about any venue.
+The 36 bytes are the size of a TotalView-ITCH 5.0 Add Order message, and the framing sizes are fixed by the MoldUDP64, IPv4, UDP and Ethernet formats; the script checks every number by an independent route (packing a 1 ms burst of wire frames with `struct`, inverting the per-message budgets, stepping minute by minute across the 09:30 to 16:00 session, bracketing counter wraps in integer arithmetic, and simulating heartbeat misses and journal replay):
 
 | Quantity | Derivation | Result |
 | :--- | :--- | :--- |
@@ -247,7 +250,8 @@ If retransmission is too slow or unavailable, rebuild from a snapshot and replay
 > They may see them in different arrival orders and diverge: in the demonstration two buyers raced for the last 100 shares and each replica filled a different buyer. Without a single order of inputs there is no single truth.
 
 > [!question]- qd-sysdesign-snapshot | Why take snapshots if the journal already allows full replay?
-> To bound recovery time: replaying a whole day at the assumed 23.4 billion messages and 20 million per second takes 1,170 s, while replaying from a 300 s snapshot takes at most 75 s at peak.
+> A snapshot every 300 s caps the initial backlog at 1.5 billion events at the assumed peak rate of 5 million per second.
+> At 20 million replays per second the fixed backlog takes 75 s to replay, and with peak live arrivals it takes 100 s to catch up.
 
 > [!question]- qd-sysdesign-slow-consumer | One consumer of your internal market data bus falls behind. What do you do?
 > Never let it slow the publisher or the other consumers. Either conflate for it (keep only the latest state per instrument, acceptable for dashboards and risk views, not for a book builder that needs every order message) or cut it off and make it resynchronise from a snapshot plus the sequenced stream; bound every per-consumer queue and alert on lag.
@@ -287,7 +291,7 @@ If retransmission is too slow or unavailable, rebuild from a snapshot and replay
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [qd_system_design.py](code/python/qd_system_design.py) (capacity arithmetic and the sequenced, replayable state machine).
+- Code: [qd_06_system_design.py](code/python/qd_06_system_design.py) (capacity arithmetic and the sequenced, replayable state machine).
 - Related: [Order Book and Matching Engine](07-Order-Book-and-Matching-Engine.md), [Market Data Feed Handlers and Protocols](08-Market-Data-Feed-Handlers-and-Protocols.md), [Backtester and Simulator Design](09-Backtester-and-Simulator-Design.md), [Risk Checks and Order Management Systems](13-Risk-Checks-and-Order-Management.md).
 - Front-to-back trading and risk systems: [Front-to-Back Architecture](../18-Pricing-and-Risk-Systems/01-Front-to-Back-Architecture.md).
 - Senior systems design interview cases: [Systems Design Problem Set](../18-Pricing-and-Risk-Systems/18-Systems-Design-Problem-Set.md).
@@ -308,5 +312,5 @@ If retransmission is too slow or unavailable, rebuild from a snapshot and replay
 - Leslie Lamport, "Time, Clocks, and the Ordering of Events in a Distributed System", *Communications of the ACM* 21(7), 1978.
 - Diego Ongaro and John Ousterhout, "In Search of an Understandable Consensus Algorithm", USENIX ATC 2014 (Raft).
 - Martin Fowler, "The LMAX Architecture" (martinfowler.com, 2011), and the LMAX Disruptor technical paper (2011).
-- Larry Harris, *Trading and Exchanges: Market Microstructure for Practitioners* (Oxford University Press, 2003), chapters 5 (Market Structures) and 6 (Order-Driven Market Mechanisms).
+- Larry Harris, *Trading and Exchanges: Market Microstructure for Practitioners* (Oxford University Press, 2002), chapters 5 (Market Structures) and 6 (Order-Driven Market Mechanisms).
 - SEC, *In the Matter of Knight Capital Americas LLC*, Release No. 34-70694, 2013.
