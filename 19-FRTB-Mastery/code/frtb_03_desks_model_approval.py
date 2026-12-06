@@ -7,8 +7,8 @@ Every number quoted in 03-Trading-Desks-and-Model-Approval.md is printed and ass
   against exact fractions, and the 10% IMA share of MAR32.2;
 - the quarterly desk path of MAR32.43 and MAR32.44 (`rules.desk_eligibility.state_path`) against a
   transition table typed from the text;
-- the probability that desk backtesting fails a correct or a mis-scaled model, exact multinomial sum against
-  the binomial tail and a seeded simulation within 4 standard errors.
+- the probability that desk backtesting fails a correct or a mis-scaled model, exact multinomial sum (engine)
+  against a sum conditioned on the 99% count, the binomial tail and a seeded simulation within 4 standard errors.
 
 Desk P&L series are simulated with seed 20261204: Student-t P&L with 5 degrees of freedom and unit variance.
 
@@ -217,6 +217,27 @@ def failure_probability(k: float) -> float:
     return DE.desk_backtest_failure_probability(N_DAYS, 1.0 - p99, 1.0 - p975)
 
 
+def failure_probability_conditional(k: float) -> float:
+    """Independent route to the same probability: condition on the 99% count instead of summing the multinomial.
+
+    Given A = a exceptions at 99%, each of the other n - a days is a 97.5%-only exception with probability
+    q = (p975 - p99) / (1 - p99), so P(pass) = sum_{a <= 12} P(Bin(n, p99) = a) P(Bin(n - a, q) <= 30 - a).
+    The exception rates use the complementary error function rather than NormalDist.cdf.
+    """
+    p99 = 0.5 * math.erfc(Z99 / (k * math.sqrt(2.0)))
+    p975 = 0.5 * math.erfc(Z975 / (k * math.sqrt(2.0)))
+    q = (p975 - p99) / (1.0 - p99)
+
+    def binom_pmf(i: int, n: int, p: float) -> float:
+        return math.comb(n, i) * p**i * (1.0 - p) ** (n - i)
+
+    pass_prob = 0.0
+    for a in range(DE.DESK_LIMIT_99 + 1):
+        tail_ok = sum(binom_pmf(b, N_DAYS - a, q) for b in range(DE.DESK_LIMIT_975 - a + 1))
+        pass_prob += binom_pmf(a, N_DAYS, p99) * tail_ok
+    return 1.0 - pass_prob
+
+
 def strictness() -> dict[str, float]:
     print("[4] Probability that a desk fails MAR32.19 over 250 days")
     p0 = failure_probability(1.0)
@@ -224,8 +245,10 @@ def strictness() -> dict[str, float]:
     b975 = DE.binomial_tail(30, N_DAYS, 0.025)
     assert b99 <= p0 <= b99 + b975 + 1e-15
     assert f"{p0:.3e}" == "1.936e-06" and f"{b975:.1e}" == "3.9e-13"
+    assert f"{failure_probability_conditional(1.0):.3e}" == "1.936e-06"
     print(f"  correct model: {p0:.3e} (binomial 99% tail {b99:.3e}; the 97.5% tail adds at most {b975:.1e})")
     p125, p15 = failure_probability(1.25), failure_probability(1.5)
+    assert close(p125, failure_probability_conditional(1.25), rel=1e-9) and close(p15, failure_probability_conditional(1.5), rel=1e-9)
     assert f"{p125:.2%}" == "5.36%" and f"{p15:.1%}" == "75.0%"
     assert f"{1.0 - p125:.1%}" == "94.6%"
     # Seeded simulation of the k = 1.5 case.
@@ -246,8 +269,10 @@ def strictness() -> dict[str, float]:
         mid = 0.5 * (lo + hi)
         lo, hi = (mid, hi) if failure_probability(mid) < 0.5 else (lo, mid)
     assert f"{lo:.4f}" == "1.4193" and round(1.0 - 1.0 / lo, 2) == 0.30
+    # Independent route: the conditional sum brackets 50% between the neighbours of the quoted 1.4193.
+    assert failure_probability_conditional(1.41925) < 0.5 < failure_probability_conditional(1.41935)
     p99_half, _ = exception_probs(lo)
-    assert f"{p99_half:.4f}" == "0.0506"
+    assert f"{p99_half:.4f}" == "0.0506" and f"{0.5 * math.erfc(Z99 / (lo * math.sqrt(2.0))):.4f}" == "0.0506"
     print(f"  50% failure needs true volatility {lo:.4f} times the model's (daily 99% exception rate {p99_half:.4f})")
     return {"p0": p0, "k50": lo}
 

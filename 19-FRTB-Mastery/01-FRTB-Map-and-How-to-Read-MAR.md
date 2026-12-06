@@ -81,7 +81,7 @@ Either way, risk-weighted assets are 12.5 times the capital requirement (MAR20.1
 Because $12.5 \times 8\% = 1$, an RWA of $12.5K$ needs total capital of exactly $K$ at the 8% minimum of RBC20.1: the multiplier only converts a capital number into the RWA currency in which credit and operational risk are expressed.
 RBC20.9 then defines market risk RWA as the trading book and banking book FX and commodity RWA from MAR20 to MAR23, MAR30 to MAR33 or MAR40, plus CVA RWA from MAR50.
 Finally RBC20.4 sets the RWA used in the ratios as the larger of the bank's own-approach RWA and 72.5% of the RWA under the standardised approaches only, the output floor.
-An IMA bank therefore feeds the floor with its standardised market risk number, which is why MAR11.8 makes every IMA bank compute the SA for all desks.
+For an IMA bank the market risk input to the floor base is the standardised approach, not the model (RBC20.11(5)), which is the all-desk SA that MAR11.8(1) already makes it compute.
 
 ### Who must compute what (MAR11.7 to MAR11.9)
 
@@ -109,7 +109,7 @@ An IMA bank therefore feeds the floor with its standardised market risk number, 
 The changes from d352 to d457 that a practitioner sees every day:
 
 - The simplified standardised approach became a recalibrated Basel II standardised approach with scaling factors 1.30, 3.50, 1.90 and 1.20 for interest rate, equity, commodity and FX risk (MAR40.2), not the reduced SbM d408 had floated.
-- GIRR, FX and some CSR risk weights were recalibrated, with the $\sqrt 2$ reduction for specified currencies and pairs (MAR21.44, MAR21.88).
+- GIRR, FX and some CSR risk weights were recalibrated (MAR21.42, MAR21.53, MAR21.87); the bank's optional $\sqrt 2$ reduction for specified currencies and pairs was already in d352 and was kept, with FX extended to first-order crosses of the specified pairs (MAR21.44, MAR21.88).
 - The P&L attribution test was rebuilt on two metrics, Spearman correlation and the Kolmogorov-Smirnov distance, with an amber zone that keeps a desk on the IMA under a capital surcharge (MAR32.42 to MAR32.44, MAR33.45).
 - The risk factor eligibility test was clarified, including the 24 observations with no 90-day period of fewer than four, or 100 observations (MAR31.13).
 - The capital estimate: the 2019 framework was expected to raise total market risk capital by a weighted average of about 22% over Basel 2.5, against about 40% for the 2016 version (BCBS press release, 14 January 2019).
@@ -125,7 +125,7 @@ The 1,096 days between d352 and d457 and the 1,461 days between the first and th
 4. Check the version: the Basel Framework keeps every chapter version with its effective date, and the national rule may follow an older or a newer text.
 5. Separate the Basel standard from the national rule: the EU's CRR3, the UK's PRA Rulebook and the US proposal number the same requirements differently and add their own choices (notes [02](02-Scope-Boundary-and-Internal-Risk-Transfers.md), [03](03-Trading-Desks-and-Model-Approval.md) and [23](23-Global-Implementation-Status-2026.md)).
 6. Watch for formulas that differ from the words: MAR33.41 says "weighted average" but its formula uses plain averages, and MAR33.17 adds SES terms linearly; an engine must document which it implements.
-7. Watch for national discretions written into the text: the $\sqrt 2$ election (MAR21.44), zero sovereign DRC risk weights (MAR22.7), the dealer exception for capital instruments (MAR11.5).
+7. Watch for discretions written into the text, and whose they are: the $\sqrt 2$ election is the bank's (MAR21.44), while zero sovereign DRC risk weights (MAR22.7) and the dealer exception for capital instruments (MAR11.5) are national discretions.
 
 ### Glossary
 

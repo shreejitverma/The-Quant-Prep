@@ -14,8 +14,8 @@ GIRR (bucket = qualifier = ISO currency, MAR21.41; onshore and offshore curves a
   delta      label1 = tenor in years (MAR21.8(1)), label2 = curve name (for example OIS, IBOR3M).
              Inflation: label1 empty, label2 = INFLATION or INFLATION:<curve>.
              Cross-currency basis: label1 empty, label2 = XCCY or XCCY:<curve>.
-  vega       label1 = option maturity, label2 = residual maturity of the underlying (MAR21.8(2)).
-  curvature  label1 and label2 empty: one risk factor per currency (MAR21.8(3)).
+  vega       label1 = option maturity, label2 = residual maturity of the underlying (MAR21.8(4)).
+  curvature  label1 and label2 empty: one risk factor per currency (MAR21.8(5)).
 CSR non-securitisation and CSR securitisation CTP (bucket = number, qualifier = issuer name)
   delta      label1 = tenor, label2 = BOND or CDS (MAR21.9(1), MAR21.11(2)).
   vega       label1 = option maturity; label2 is ignored (FAQ1 to MAR21.94).

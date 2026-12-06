@@ -201,6 +201,9 @@ def csr_delta(girr: dict[str, object]) -> dict[str, object]:
     girr_total = float(np.sum(girr["adjoint"]))  # type: ignore[arg-type]
     print(f"  total CS01 sensitivity {money(adjoint.sum())} = total PV01 sensitivity {money(girr_total)}")
     assert close(float(adjoint.sum()), girr_total, rel=1e-12)
+    # The bumped ladders do not share that total: each carries the diagonal convexity of its own tenor mapping.
+    girr_bump_total = float(np.sum(girr["bump"]))  # type: ignore[arg-type]
+    assert bump.sum() > girr_total and girr_bump_total > girr_total and abs(bump.sum() - girr_bump_total) > 1.0
     assert bump[0] == 0.0 and bump[4] == 0.0  # no flow maps to 0.5y or 10y
     return {"bump": bump, "adjoint": adjoint}
 
@@ -245,6 +248,9 @@ def equity() -> dict[str, float]:
     cvr_down_cf = -(EQ_QTY * bs_call(s0 * (1.0 - rw), *args) - value + rw * delta)
     assert close(cvr_up, cvr_up_cf, rel=1e-5, abs_tol=1.0) and close(cvr_down, cvr_down_cf, rel=1e-5, abs_tol=1.0)
     gamma_approx = -EQ_QTY * 0.5 * g["gamma"] * (rw * s0) ** 2
+    # Independent route to the gamma in that estimate: a central second difference of the price, h = 0.01.
+    gamma_fd = (bs_call(s0 + 0.01, *args) - 2.0 * price + bs_call(s0 - 0.01, *args)) / 0.01**2
+    assert close(gamma_fd, g["gamma"], rel=1e-6) and round(-EQ_QTY * 0.5 * gamma_fd * (rw * s0) ** 2) == round(gamma_approx)
     print(f"  price {price:.4f}; position value {money(value)}")
     print(f"  delta   s = {money(delta)} (bump)   {money(delta_analytic)} (Delta x S x quantity); gap {delta / delta_analytic - 1.0:+.3%}")
     print(f"  repo    s = {money(repo)} (bump)   {money(repo_analytic)} (analytic)")
@@ -332,6 +338,9 @@ def girr_curvature(girr: dict[str, object], config: SbmConfig) -> dict[str, floa
     cvr_down = -(down - base + rw * delta_sum)
     df = np.exp(-(W_R @ ZERO + W_S @ SPREAD) * BOND_TIMES)
     convexity = float(BOND_FLOWS @ (BOND_TIMES**2 * df))  # V'' for a parallel shift
+    # Independent route: V'' by a central second difference of the loop pricer under a 1 bp parallel shift.
+    convexity_fd = (bond_value_loops(list(ZERO + BP), list(SPREAD)) - 2.0 * base + bond_value_loops(list(ZERO - BP), list(SPREAD))) / BP**2
+    assert close(convexity_fd, convexity, rel=1e-6) and round(-0.5 * convexity_fd * rw * rw) == round(-0.5 * convexity * rw * rw)
     print(
         f"  RW = 1.7% / sqrt(2) = {rw:.5%}; CVR+ = {money(cvr_up)}, CVR- = "
         f"{money(cvr_down)}; -0.5 V'' RW^2 = {money(-0.5 * convexity * rw * rw)}"
@@ -408,6 +417,29 @@ def crif_and_capital(girr, csr, eq, fxs, cty, curv, config: SbmConfig) -> dict[s
     rho_c = np.full((3, 3), 0.65) + 0.35 * np.eye(3)
     assert close(out["CSR_NS_DELTA"], math.sqrt(float(ws_c @ rho_c @ ws_c)), rel=1e-12)
     assert close(out["medium"], sum(m.capital for m in medium.measures), rel=1e-12)
+    # Independent route to all three scenario totals (MAR21.6, MAR21.7): rebuild every line by hand with the
+    # scenario-adjusted correlations. Single-factor lines (commodity delta, equity vega and curvature) and the zero
+    # GIRR curvature do not depend on the scenario.
+
+    def adjusted(r: float, scenario: str) -> float:
+        return {"medium": r, "high": min(1.25 * r, 1.0), "low": max(2.0 * r - 1.0, 0.75 * r)}[scenario]
+
+    def adjusted_matrix(m: np.ndarray, scenario: str) -> np.ndarray:
+        out_m = np.vectorize(lambda r: adjusted(float(r), scenario))(m)
+        np.fill_diagonal(out_m, 1.0)
+        return out_m
+
+    fixed = 0.35 * cty["s"] + 0.55 * r2 * abs(eq["vega"]) + max(eq["cvr_up"], eq["cvr_down"], 0.0)
+    by_hand = {}
+    for sc in ("medium", "high", "low"):
+        girr_k = math.sqrt(float(ws @ adjusted_matrix(rho, sc) @ ws))
+        csr_k = math.sqrt(float(ws_c @ adjusted_matrix(rho_c, sc) @ ws_c))
+        eq_k = math.sqrt(ws_spot**2 + ws_repo**2 + 2.0 * adjusted(0.999, sc) * ws_spot * ws_repo)
+        fx_arg = ws_eur**2 + ws_jpy**2 + 2.0 * adjusted(0.60, sc) * ws_eur * ws_jpy  # K_b = |WS_b|, S_b = WS_b per currency
+        assert fx_arg > 0.0  # no MAR21.4(5)(b) alternative specification needed
+        by_hand[sc] = girr_k + csr_k + eq_k + math.sqrt(fx_arg) + fixed
+        assert close(out[sc], by_hand[sc], rel=1e-12), (sc, out[sc], by_hand[sc])
+    assert close(out["sbm"], max(by_hand.values()), rel=1e-12) and max(by_hand, key=by_hand.get) == "high"
     out["ws_girr_3y"], out["ws_eq_spot"], out["ws_eq_repo"] = float(ws[2]), ws_spot, ws_repo
     out["ws_fx_eur"], out["ws_fx_jpy"] = ws_eur, ws_jpy
     print(f"  WS: GIRR 3y {money(ws[2])}; equity spot {money(ws_spot)}, repo {money(ws_repo)}; FX EUR {money(ws_eur)}, JPY {money(ws_jpy)}")

@@ -5,7 +5,7 @@ tier: advanced
 status: solid
 prereqs: [frtb-trading-and-banking-book-boundary, credit-risk-capital-sa-and-irb, frtb-default-risk-charge-and-residual-risk-add-on, frtb-map-and-how-to-read-mar]
 est_hours: 6
-sources: [Basel Framework RBC25 Boundary between the banking book and the trading book (version effective 1 January 2023 read on bis.org on 4 December 2026), Basel Framework MAR11 and MAR12 (versions effective 1 January 2023), Basel Framework CRE20 (version effective 30 November 2026) and CRE22 (version effective 1 January 2023), PRA Rulebook Trading Book (CRR) Part (version in force from 1 January 2027 read on 4 December 2026), ECB guide to internal models (June 2026) Market risk CRR3 chapter section 2, CRR Article 104a consolidated text (Regulation (EU) No 575/2013 as amended read on 4 December 2026), EBA Single Rulebook Q&A 2023_6769 (rejected 24 April 2023), US joint proposal Regulatory Capital Rules Category I and II Banking Organizations (Federal Register 27 March 2026 document 2026-05959) sections __.203 __.204(f) and __.205(g), ECB Targeted Review of Internal Models project report (April 2021) section 4.4]
+sources: [Basel Framework RBC25 Boundary between the banking book and the trading book (version effective 1 January 2023 read on bis.org on 4 December 2026), Basel Framework MAR11 and MAR12 (versions effective 1 January 2023), Basel Framework CRE20 (version effective 30 November 2026) and CRE22 (version effective 1 January 2023), PRA Rulebook Trading Book (CRR) Part (version in force from 1 January 2027 read on 4 December 2026), ECB guide to internal models (June 2026) Market risk CRR3 chapter section 2, CRR Article 104a consolidated text (Regulation (EU) No 575/2013 as amended read on 4 December 2026), EBA Single Rulebook Q&A 2023_6769 (rejected 24 April 2023), US joint proposal Regulatory Capital Rule Category I and II Banking Organizations (Federal Register 27 March 2026 document 2026-05959) sections __.203 __.204(f) and __.205(g), ECB Targeted Review of Internal Models project report (April 2021) section 4.4]
 ---
 
 # Scope, Boundary and Internal Risk Transfers
@@ -280,7 +280,7 @@ Only up to EUR 2.7 billion may be excluded from the net open position, and only 
 - Basel Committee on Banking Supervision, *The Basel Framework*, RBC25, MAR11 and MAR12 (bis.org, read 4 December 2026).
 - Prudential Regulation Authority, *PRA Rulebook: Trading Book (CRR) Part*, rules in force from 1 January 2027.
 - European Central Bank, *ECB guide to internal models*, June 2026, Market risk CRR3 chapter, section 2.
-- Board of Governors of the Federal Reserve System, OCC and FDIC, *Regulatory Capital Rules: Category I and II Banking Organizations, Banking Organizations with Significant Trading Activity, and Optional Adoption for Other Banking Organizations*, proposed rule, Federal Register, 27 March 2026.
+- Board of Governors of the Federal Reserve System, OCC and FDIC, *Regulatory Capital Rule: Category I and II Banking Organizations, Banking Organizations with Significant Trading Activity, and Optional Adoption for Other Banking Organizations*, proposed rule, Federal Register, 27 March 2026.
 - European Central Bank, *Targeted Review of Internal Models: Project report*, April 2021, section 4.4.
 
 ## In this repo and The-Distinguished-Engineer

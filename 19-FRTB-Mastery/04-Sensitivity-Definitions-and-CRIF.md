@@ -55,8 +55,8 @@ FAQ1 to MAR21.16 allows an alternative formulation of a sensitivity if the bank 
 Details that are easy to miss:
 
 - An OIS curve and a term-rate swap curve in the same currency are two curves, and so are two term-rate curves of different tenor and the onshore and offshore curves of one currency (MAR21.8(1)(c)).
-- Inflation and cross-currency basis have no term structure: all sensitivities for a currency are added to one number (MAR21.8(1)(d) and (e)), and FAQ3 to MAR21.8 allows tenor-level sensitivities to be summed.
-- There is no curvature requirement for inflation and cross-currency basis (MAR21.8(3)(b)), and no vega or curvature requirement for equity repo rates (MAR21.12).
+- Inflation and cross-currency basis have no term structure: all sensitivities for a currency are added to one number (MAR21.8(2) and (3)), and FAQ3 to MAR21.8 allows tenor-level sensitivities to be summed.
+- There is no curvature requirement for inflation and cross-currency basis (MAR21.8(5)(b)), and no vega or curvature requirement for equity repo rates (MAR21.12).
 - Spot commodity positions go to the 0-year tenor and futures to the tenor of the contract (FAQ2 to MAR21.13).
 - A trade between two non-reporting currencies has two FX risk factors, one for each currency against the reporting currency (MAR21.14(1)(a)).
 - Sensitivities must be assigned to the prescribed tenors by linear interpolation or the method most consistent with the bank's pricing functions (footnote 3 to MAR21.8); capital may not be computed on internal tenors (FAQ2 to MAR21.8).
@@ -200,7 +200,7 @@ With the $\sqrt 2$ election for USD, the 3y weighted sensitivity is $1.2\% / \sq
 ### Example 2: the same bond's CS01
 
 Shifting the issuer spread at each CSR tenor gives -7,405,268 at 1y, -183,692,302 at 3y and -169,768,897 at 5y.
-The total equals the total PV01 sensitivity, -360,902,519, because a fixed-rate bond discounts at $r + cs$ and a parallel move in either curve is the same move.
+As exact derivatives (the adjoint), the total equals the total PV01 sensitivity, -360,902,519, because a fixed-rate bond discounts at $r + cs$ and a parallel move in either curve is the same move; the bumped ladders sum to slightly different numbers because each carries its own convexity term.
 The distribution differs: the CSR grid has no 2-year vertex, so the 2-year coupon is split between 1y and 3y.
 
 ### Example 3: a short equity call, all three measures
@@ -375,9 +375,9 @@ FX delta combines EUR at 2,262,566 and JPY at -1,129,110 with $\gamma = 60\%$.
 > The choice changes delta for skewed surfaces, and the curvature revaluation must use the same assumption as the delta (FAQ1 to MAR21.5).
 
 > [!question]- frtb-sens-inflation-xccy | How are inflation and cross-currency basis treated as GIRR risk factors?
-> Each is one flat risk factor per currency with no term structure, so all sensitivities are added to a single number (MAR21.8(1)(d) and (e)).
-> Both carry a 1.6% risk weight (MAR21.43), and neither has a curvature requirement (MAR21.8(3)(b)).
-> Cross-currency basis is measured over USD or over EUR, never both (MAR21.8(1)(e)).
+> Each is one flat risk factor per currency with no term structure, so all sensitivities are added to a single number (MAR21.8(2) and (3)).
+> Both carry a 1.6% risk weight (MAR21.43), and neither has a curvature requirement (MAR21.8(5)(b)).
+> Cross-currency basis is measured over USD or over EUR, never both (MAR21.8(3)(a) and (b)).
 
 > [!question]- frtb-sens-index-lookthrough | When may a bank skip look-through for an equity or credit index?
 > When the index is listed and widely recognised, can be looked through, has at least 20 constituents, has no constituent above 25%, has its largest 10% of constituents below 60% of the index and has total constituent market capitalisation of at least USD 40 billion (MAR21.31).

@@ -45,8 +45,8 @@ def scenario_correlation(rho: float, scenario: Scenario) -> float:
 GIRR_TENORS = (0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 15.0, 20.0, 30.0)  # MAR21.8(1)
 CSR_TENORS = (0.5, 1.0, 3.0, 5.0, 10.0)  # MAR21.9(1)(b), MAR21.10(2)(b), MAR21.11(2)(b)
 COMMODITY_TENORS = (0.0, 0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 15.0, 20.0, 30.0)  # MAR21.13(1)(b)
-VEGA_OPTION_MATURITIES = (0.5, 1.0, 3.0, 5.0, 10.0)  # MAR21.8(2)(a) and the vega paragraphs of MAR21.9 to MAR21.14
-GIRR_VEGA_UNDERLYING_MATURITIES = (0.5, 1.0, 3.0, 5.0, 10.0)  # MAR21.8(2)(b)
+VEGA_OPTION_MATURITIES = (0.5, 1.0, 3.0, 5.0, 10.0)  # MAR21.8(4)(a) and the vega paragraphs of MAR21.9 to MAR21.14
+GIRR_VEGA_UNDERLYING_MATURITIES = (0.5, 1.0, 3.0, 5.0, 10.0)  # MAR21.8(4)(b)
 
 # ---------------------------------------------------------------------------
 # GIRR delta (MAR21.41 to MAR21.50)

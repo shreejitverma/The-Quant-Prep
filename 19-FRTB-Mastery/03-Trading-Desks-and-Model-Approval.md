@@ -5,7 +5,7 @@ tier: advanced
 status: solid
 prereqs: [frtb-backtesting-and-pla-testing, frtb-internal-model-approach-es, frtb-implementation-challenges-and-desk-strategy, frtb-map-and-how-to-read-mar, scope-boundary-and-internal-risk-transfers]
 est_hours: 6
-sources: [Basel Framework MAR10 MAR11 MAR12 MAR30 MAR32 MAR33 MAR90 MAR99 RBC25 (versions effective 1 January 2023 read on bis.org on 4 December 2026), ECB guide to internal models (June 2026) Market risk CRR3 chapter section 2, PRA Rulebook Trading Book (CRR) Part Article 104b (in force from 1 January 2027), US joint proposal Regulatory Capital Rules Category I and II Banking Organizations (Federal Register 27 March 2026 document 2026-05959) definitions and sections __.204 and __.212, BCBS Minimum capital requirements for market risk d457 (January 2019)]
+sources: [Basel Framework MAR10 MAR11 MAR12 MAR30 MAR32 MAR33 MAR90 MAR99 RBC25 (versions effective 1 January 2023 read on bis.org on 4 December 2026), ECB guide to internal models (June 2026) Market risk CRR3 chapter section 2, PRA Rulebook Trading Book (CRR) Part Article 104b (in force from 1 January 2027), US joint proposal Regulatory Capital Rule Category I and II Banking Organizations (Federal Register 27 March 2026 document 2026-05959) definitions and sections __.204 and __.212, BCBS Minimum capital requirements for market risk d457 (January 2019)]
 ---
 
 # Trading Desks and Model Approval
