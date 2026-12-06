@@ -65,7 +65,8 @@ One director, Paolo Mancuso, asks whether Oriel should go further and repurchase
 He wants to know the highest pretax interest rate on the loan at which such a repurchase, evaluated on its own at the current share price and trailing price-to-earnings ratio, would not reduce earnings per share, assuming net income is otherwise unchanged.
 
 Okafor's colleague Ines Barros is responsible for Ferndale's dividend-safety screens.
-She plans to recompute Oriel's 2026 FCFE coverage ratio if the board chooses the repurchase, using the forecasts in Exhibit 2.
+She plans to recompute Oriel's 2026 FCFE coverage ratio if the board chooses the repurchase.
+For that calculation, she holds the total regular cash dividend and the other Exhibit 2 forecasts unchanged.
 
 ## Questions
 

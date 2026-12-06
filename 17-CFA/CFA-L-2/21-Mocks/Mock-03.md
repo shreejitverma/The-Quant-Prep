@@ -710,6 +710,7 @@ Dubois is estimating Varenna's cost of capital so that she can evaluate a propos
 | Bond V2, senior unsecured, convertible into common shares | 2.75% | 6 | 101.20 | Trades daily in size |
 | Bank term loan | 3.10% fixed | 4 | Not traded | Arranged three years ago, before Varenna was downgraded from A to BBB |
 
+Both bond prices are on coupon dates, with the next coupon one year away.
 Coldharbour's policy is to estimate the pre-tax cost of debt from the yield to maturity on the company's most liquid option-free bond whenever one exists.
 
 **Exhibit 2: Varenna equity inputs (TKR terms)**
@@ -738,9 +739,10 @@ Dubois forecasts that the carryforwards will shelter all of Varenna's taxable in
 
 On 11 February, Dubois's colleague Anders Holm sends her two statements about how conditions in Country T will affect Varenna's cost of capital.
 
-Statement 1: "The central bank's recent policy rate increases and the widening of domestic credit spreads as the economy slows will both raise Varenna's cost of debt, and the slowdown is also likely to raise the equity risk premium that investors demand."
+Statement 1: "Long-term government yields have risen since the central bank tightened policy, and domestic credit spreads have widened as the economy slows.
+Both changes raise Varenna's cost of debt, and the slowdown is also likely to raise the equity risk premium."
 
-Statement 2: "The government's increase in the corporate tax rate from 20% to 26%, effective next year, will lower Varenna's WACC because it makes the interest tax shield more valuable."
+Statement 2: "The government's increase in the corporate tax rate from 20% to 26%, effective next year, will lower Varenna's WACC during the plant's construction period because it makes the interest tax shield more valuable."
 
 Dubois replies that she will address Holm's statements in her report after she finishes her debt and equity estimates.
 
@@ -1934,7 +1936,7 @@ If the quote is attractive instead, he wants the trades that would lock in the d
 > A (6.30%) is wrong because it omits the Year 3 dividend from the final cash flow, using $CF_3 = 66.00$, which gives an IRR of 6.3006%.
 > C (8.26%) is wrong because it substitutes the constant growth model with the consensus EPS growth rate: $1.60/58.00 + 0.055 = 0.027586 + 0.055 = 8.2586\%$.
 > That shortcut assumes the price grows at 5.50% a year, but Dubois's forecast price implies only $(66.00/58.00)^{1/3} - 1 = 4.4012\%$ a year.
-> 4. **A.** Statement 1 is correct: tighter monetary policy raises the benchmark rate, a slowing economy widens credit spreads, and because $r_d = r_f + \text{spread}$ the cost of debt rises; recessions also raise the equity risk premium.
+> 4. **A.** Statement 1 is correct: long-term government yields and credit spreads have both risen, and because $r_d = r_f + \text{spread}$ the cost of debt rises; recessions also raise the equity risk premium.
 > Statement 2 is incorrect: a higher tax rate lowers the after-tax cost of debt only if the company has taxable income against which to deduct its interest.
 > Varenna's carryforwards shelter all of its taxable income for the next five years, so its interest deductions produce no tax saving over that period and the tax increase does not lower its after-tax cost of debt or its WACC.
 > B is wrong because it accepts the tax argument while ignoring that Varenna has no taxable income to shield.

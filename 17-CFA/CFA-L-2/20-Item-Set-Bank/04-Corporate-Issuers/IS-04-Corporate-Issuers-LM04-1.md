@@ -66,10 +66,12 @@ Kestrel shares fell 4% on the announcement day.
 | Before-tax cost of debt | 5.4% | 5.8% |
 | Cost of equity | 9.4% | 9.6% |
 
+Raman values the stock consideration at the last closing price before the announcement and assumes the transaction closes at the start of Year 1.
 For capital structure work, Raman assumes book debt equals market value, Kestrel's share price stays at USD62.00, and cash is not netted against debt.
 
 On an investor call on 22 April 2026, Kestrel's CFO, Daniel Okafor, explained that the board had also considered buying a 30% stake in Orsolo or forming a jointly owned reagent venture with Orsolo.
-Okafor then stated: "Our share price is near an all-time high, and high security prices are a well-documented driver of acquisition activity. The USD150 million of savings will come from closing two overlapping reagent plants, a cost synergy based on economies of scale."
+Okafor then stated: "Our share price is near an all-time high, and high security prices are a well-documented driver of acquisition activity.
+The USD150 million of savings will come from closing two overlapping reagent plants, a cost synergy based on economies of scale."
 
 In a note dated 23 April 2026, Raman's colleague Lena Fischer wrote: "Because Kestrel is buying in a strong economy at a high share price, the deal is more likely to create shareholder value than an otherwise identical deal struck during a recession."
 
@@ -120,12 +122,12 @@ In a note dated 23 April 2026, Raman's colleague Lena Fischer wrote: "Because Ke
 > Interest expense $= 290 + 55 + 0.06 \times 800 = 393.0000$; interest income $= 39 - 0.03 \times 280 = 30.6000$.
 > EBT $= 1{,}935 - 393.0000 + 30.6000 = 1{,}572.6000$; tax $= 0.24 \times 1{,}572.6000 = 377.4240$; net income $= 1{,}195.1760$.
 > Shares $= 420 + 27 = 447$ million; pro forma EPS $= 1{,}195.1760/447 = 2.6738$.
-> Standalone EPS is $1{,}200.0/420 = 2.8572$, so the deal is dilutive by about USD0.18 even though EBITDA rises.
+> Standalone EPS is $1{,}200.0/420 = 2.8571$, so the deal is dilutive by about USD0.18 even though EBITDA rises.
 > B is wrong because it divides by the pre-deal 420 million shares: $1{,}195.1760/420 = 2.8457$.
 > C is wrong because it omits the after-tax intangible amortization: $(1{,}195.1760 + 120 \times 0.76)/447 = 1{,}286.3760/447 = 2.8778$, which would wrongly suggest accretion.
 > 4. **B.** Post-deal debt $= 5{,}200 + 800 + 850 = 6{,}850$; post-deal equity $= 447 \times 62.00 = 27{,}714$.
 > $w_d = 6{,}850/34{,}564 = 0.1982$ and $w_e = 0.8018$.
-> $WACC = 0.1982 \times 5.8\% \times (1 - 0.24) + 0.8018 \times 9.6\% = 0.8736\% + 7.6975\% = 8.5710\%$.
+> $WACC = 0.1982 \times 5.8\% \times (1 - 0.24) + 0.8018 \times 9.6\% = 0.8736\% + 7.6974\% = 8.5710\%$.
 > A is wrong because it is the pre-deal WACC, with pre-deal weights ($w_d = 5{,}200/31{,}240 = 0.1665$) and pre-deal costs: $0.1665 \times 5.4\% \times 0.76 + 0.8335 \times 9.4\% = 8.5185\%$; it ignores how the deal changes both weights and component costs.
 > C is wrong because it omits the debt tax shield: $0.1982 \times 5.8\% + 0.8018 \times 9.6\% = 8.8469\%$.
 > 5. **C.** Among equity investment, joint venture, and acquisition, only an acquisition transfers control, and it requires substantially more capital than the other two.

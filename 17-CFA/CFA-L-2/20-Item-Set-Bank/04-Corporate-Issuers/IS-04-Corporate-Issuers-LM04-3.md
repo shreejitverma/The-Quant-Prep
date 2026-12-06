@@ -50,7 +50,7 @@ Aurelia shares fell 7% on the announcement day.
 | 9.5% | 11.0% | 8.6% | 12.4% | 10.2% |
 
 The clinics being sold have a carrying amount of EUR400 million and generate EUR22 million of annual depreciation.
-Aurelia's accounting policy defers the EUR240 million gain and amortizes it on a straight-line basis over the lease term as a credit within D&A.
+For her pro forma model, Moreau defers the EUR240 million gain and amortizes it on a straight-line basis over the lease term as a credit within D&A.
 After EUR40 million of taxes and fees, the remaining proceeds will retire 7.0% debt.
 Moreau treats the full rent as an operating expense and excludes lease liabilities from the total debt she measures against her rating grid.
 
@@ -71,7 +71,8 @@ Moreau treats the full rent as an operating expense and excludes lease liabiliti
 Moreau expects Medivo to report a net loss of EUR64 million next year.
 Aurelia will amortize EUR6 million a year of fair value adjustments on the investment.
 The EUR180 million comes from cash that currently earns 2.5%.
-Consistent with her firm's model, Moreau tax-effects both Aurelia's share of Medivo's loss and the forgone interest income at 25%.
+The stake gives Aurelia significant influence over Medivo, and Moreau assumes a full year of equity-method results.
+Consistent with her firm's model, Moreau applies a 25% tax benefit to the equity-method loss including fair value amortization, and tax-effects the forgone interest at the same rate.
 
 ## Questions
 
@@ -84,13 +85,13 @@ Consistent with her firm's model, Moreau tax-effects both Aurelia's share of Med
    - B. 3.44%.
    - C. 3.59%.
 3. The capitalization rate on the clinic transactions: (LOS: los-04-04-g)
-   - A. is 5.75% and compares unfavorably with comparable transactions, because it is below the median.
-   - B. is 5.75% and is supported by comparable transactions, because it lies between the 25th and 75th percentiles.
-   - C. is 5.75% and compares favorably with comparable transactions, because it is below the median.
+   - A. is 5.75% and compares unfavorably for Aurelia, because it is below the median.
+   - B. is 5.75% and is neutral for Aurelia relative to the median, because it lies between the 25th and 75th percentiles.
+   - C. is 5.75% and compares favorably for Aurelia, because it is below the median.
 4. Considering only the clinic transactions, Aurelia's pro forma debt to EBITDA, EBIT interest coverage, and implied rating on Moreau's grid are closest to: (LOS: los-04-04-g)
    - A. 3.47x, 2.72x, and BB.
    - B. 3.80x, 2.37x, and BB.
-   - C. 5.31x, 1.70x, and B.
+   - C. 5.31x, 1.70x, and no rating on the grid.
 5. Considering only the Medivo investment, Aurelia's pro forma EPS for next year is closest to: (LOS: los-04-04-e)
    - A. EUR0.39.
    - B. EUR0.43.
@@ -115,14 +116,14 @@ Consistent with her firm's model, Moreau tax-effects both Aurelia's share of Med
 > 3. **C.** Because Aurelia pays operating costs and taxes, rent approximates the buyer's NOI: cap rate $= 36.8/640 = 5.75\%$.
 > The cap rate is the reciprocal of a valuation multiple, so a cap rate below the 6.25% median means a higher price for Aurelia as seller; the transaction compares favorably.
 > A is wrong because it reads a low cap rate as a low price, reversing the direction.
-> B is wrong because "supported" describes a cap rate at the median; being inside the interquartile range does not make a rate 50 bps below the median neutral.
+> B is wrong because being inside the interquartile range does not make a rate 50 bps below the median neutral for the seller.
 > 4. **B.** Pre-program EBITDA $= 252 + 180 = 432$; debt to EBITDA $= 2{,}100/432 = 4.8611$x and coverage $= 252/147 = 1.7143$x, a B rating.
 > Gain amortization $= 240/20 = 12$; D&A $= 180 - 22 - 12 = 146$.
 > EBIT $= 252 - 36.8 + 22 + 12 = 249.2$; EBITDA $= 249.2 + 146 = 395.2$, so EBITDA falls by exactly the rent.
 > Debt retired $= 640 - 40 = 600$; debt $= 1{,}500$; interest $= 147 - 0.07 \times 600 = 105$.
 > Debt to EBITDA $= 1{,}500/395.2 = 3.7955$x and coverage $= 249.2/105 = 2.3733$x; both fall in the BB bands, a one-notch improvement.
 > A is wrong because it forgets that rent is an operating expense: EBITDA stays at 432 ($1{,}500/432 = 3.4722$x) and EBIT becomes $252 + 22 + 12 = 286$ ($286/105 = 2.7238$x).
-> C is wrong because it ignores the debt retirement: $2{,}100/395.2 = 5.3138$x and $249.2/147 = 1.6952$x.
+> C is wrong because it ignores the debt retirement: $2{,}100/395.2 = 5.3138$x, outside the grid, and $249.2/147 = 1.6952$x.
 > 5. **B.** Equity-method income $= 0.25 \times (-64) - 6 = -22.0000$; forgone interest income $= 0.025 \times 180 = 4.5000$.
 > Pretax drag $= 22.0000 + 4.5000 = 26.5000$; after tax $= 26.5000 \times 0.75 = 19.8750$.
 > Net income $= 84.375 - 19.875 = 64.500$; EPS $= 64.500/150 = 0.4300$, down from $84.375/150 = 0.5625$ with no change in the share count.
@@ -137,7 +138,7 @@ Consistent with her firm's model, Moreau tax-effects both Aurelia's share of Med
 
 1. B treats a sale leaseback as a divestment although the asset use is retained; C calls a voluntary program a reorganization without any court process.
 2. A divides by revenue instead of operating expenses; C uses the mean instead of the median peer margin.
-3. A reverses the cap rate to price relationship; B confuses "supported" (at the median) with "inside the range".
+3. A reverses the cap rate to price relationship; B treats a below-median rate as neutral because it falls within the interquartile range.
 4. A omits the rent from EBITDA and EBIT; C omits the debt retirement from debt and interest.
 5. A skips the tax effect required by the stated model; C forgets the fair value amortization in the equity-method line.
 6. A trusts the announcement-day reaction; B uses market capitalization instead of enterprise value for the size test.

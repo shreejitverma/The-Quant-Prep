@@ -38,7 +38,7 @@ Exhibit 1: Morava bonds held by Adriatic Pension Fund
 | Conventional notes | 2037 | 96.40 | 8.4 | 168 | 25 |
 
 Morava's interpolated conventional spread at the 2033 maturity is 140 bp.
-The green bond ranks pari passu with Morava's conventional notes and carries the same credit rating.
+The green bond ranks pari passu with Morava's conventional notes and carries the same credit rating and recourse.
 Its proceeds were designated for three onshore wind farms under the Green Bond Principles.
 
 Kovac makes two statements to the fund's investment committee.
@@ -75,7 +75,7 @@ Exhibit 2: Morava governance features
    - A. Statement 1 only.
    - B. Statement 2 only.
    - C. Both statements.
-3. Using Kovac's spread assumption, the approximate percentage price change on the 2037 notes is closest to: (LOS: los-04-02-d)
+3. Using Kovac's spread assumption and holding benchmark yields constant, the approximate percentage price change on the 2037 notes is closest to: (LOS: los-04-02-d)
    - A. -8.25%.
    - B. -6.30%.
    - C. -0.84%.
@@ -83,7 +83,7 @@ Exhibit 2: Morava governance features
    - A. be essentially the same, because the green bond carries the same rating and recourse.
    - B. assume a higher recovery rate, because proceeds are designated for specific wind farms.
    - C. assume that the green bond's spread premium will persist to maturity.
-5. If Kovac's expectation about the green bond is correct, the approximate percentage price change on the green bond is closest to: (LOS: los-04-02-d)
+5. If Kovac's expectation about the green bond is correct and benchmark yields are unchanged, the approximate percentage price change on the green bond is closest to: (LOS: los-04-02-d)
    - A. -8.18%.
    - B. -0.50%.
    - C. +0.50%.

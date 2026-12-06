@@ -115,9 +115,10 @@ She also notes that the recapitalization would move Tessaro's D/E above the peer
 > 4. **C.** Weights at the new structure: $w_d = 1{,}800/4{,}600 = 0.3913$ and $w_e = 2{,}800/4{,}600 = 0.6087$.
 > $\text{WACC} = 0.3913(4.35) + 0.6087(9.3451) = 1.7022 + 5.6883 = 7.3905\%$, or about 7.39%.
 > Before the recapitalization, $\text{WACC} = 0.1304(3.60) + 0.8696(8.0120) = 0.4696 + 6.9670 = 7.4366\%$, so the WACC falls by only about 0.05 percentage points.
-> Brandvold's argument fails because both the cost of equity and the cost of debt rise with leverage, offsetting almost all of the shift toward cheaper debt; the remaining small decline reflects the added interest tax shield.
+> Both component costs rise, offsetting almost all of the effect of the higher debt weight.
+> The new D/E of 0.6429 is about 0.09 from the peer median of 0.55, compared with a gap of 0.40 before the recapitalization.
 > A (6.13%) is wrong because it uses the D/E ratio as the debt weight: $0.6429(4.35) + 0.3571(9.3451) = 2.7964 + 3.3375 = 6.1340\%$.
-> B (6.58%) is wrong because it applies the new weights but keeps the pre-recapitalization cost of equity, which is Brandvold's error: $0.3913(4.35) + 0.6087(8.0120) = 1.7022 + 4.8769 = 6.5791\%$.
+> B (6.58%) is wrong because it applies the new weights but keeps the pre-recapitalization cost of equity: $0.3913(4.35) + 0.6087(8.0120) = 1.7022 + 4.8769 = 6.5791\%$.
 
 ## Distractor design
 
