@@ -14,15 +14,24 @@ lam * sigma^2 * x'^2 is the Almgren-Chriss variance penalty; reward = -cost. Sha
 5. Simulator gap: the policy that is optimal for impact eta = 1, run in a market with eta = 2.
 6. A market-making MDP solved by value iteration: optimal quote offsets skew against inventory.
 
-Run: uv run --no-project --with numpy python 10-Machine-Learning-for-Finance/code/rl_execution_q_learning.py
+Independent routes: the execution DP against enumeration of all 1,001 integer schedules; the Almgren-Chriss closed form
+against a direct tridiagonal solve; the learned Q-table at the start state against the exact Q* from backward
+induction; E[max of 10 normals] by two different integrals (density and survival function) and by simulation within
+four standard errors; the market-making value iteration against policy iteration (exact linear solves).
+
+Run: python 10-Machine-Learning-for-Finance/code/ml_08_reinforcement_learning.py
 """
 
 from __future__ import annotations
 
 import itertools
 import math
+import os
 
-import numpy as np
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
+import numpy as np  # noqa: E402
 
 
 def check(label: str, value: float, expected: float, tol: float, fmt: str = ".4f") -> float:
@@ -31,7 +40,7 @@ def check(label: str, value: float, expected: float, tol: float, fmt: str = ".4f
     print(f"{label} = {printed}")
     quoted = f"{expected:{fmt}}"
     assert abs(value - expected) <= tol + 1e-12, f"{label}: got {value}, expected {expected} +/- {tol}"
-    assert printed.lstrip("-") == quoted.lstrip("-") or printed == quoted, f"{label}: prints {printed}, note quotes {quoted}"
+    assert printed == quoted, f"{label}: prints {printed}, note quotes {quoted}"
     return value
 
 
@@ -195,8 +204,11 @@ def section_q_learning() -> None:
             x -= n
         print(f"{tag} greedy schedule = {path}")
         check(f"{tag}: greedy schedule matches DP (1 = yes)", float(path == greedy_path(pol, total)), 1.0, 0, ".0f")
+        # Check the learned policy's value separately from the learned table entry.
+        realised_value = -schedule_cost(path, total)
+        check_below(f"{tag}: |greedy policy value - DP value|", abs(realised_value + v[0, total]), 1e-12)
         v_hat = max(q[0][total])
-        check(f"{tag}: learned value of the start state minus true value (-V*)", v_hat - (-v[0, total]), exp_bias, 5e-3, ".2f")
+        check(f"{tag}: seed-5 start-state value error vs exact greedy policy value", v_hat - realised_value, exp_bias, 5e-3, ".2f")
 
 
 # ---------------------------------------------------------------------------
@@ -212,24 +224,32 @@ def section_max_bias() -> None:
     cdf = 0.5 * (1 + np.vectorize(math.erf)(grid / math.sqrt(2)))
     dens = 10 * phi * cdf**9
     check("E[max of 10 iid N(0,1)] by quadrature", float(np.trapezoid(grid * dens, grid)), 1.5388, 5e-5)
+    # Second integral: E[M] = int_0^inf (1 - F^10) dx - int_-inf^0 F^10 dx, using only the CDF.
+    pos, neg = grid >= 0, grid <= 0
+    surv = float(np.trapezoid(1 - cdf[pos] ** 10, grid[pos]) - np.trapezoid(cdf[neg] ** 10, grid[neg]))
+    print(f"E[max]: density integral {float(np.trapezoid(grid * dens, grid)):.12f}, survival integral {surv:.12f}")
+    check_below("E[max]: density integral vs survival integral", abs(surv - float(np.trapezoid(grid * dens, grid))), 1e-8)
     rng = np.random.default_rng(6)
-    check("E[max of 10 iid N(0,1)] simulated, 200k draws", float(rng.standard_normal((200_000, 10)).max(axis=1).mean()), 1.538, 5e-4, ".3f")
+    mx = rng.standard_normal((200_000, 10)).max(axis=1)
+    check("E[max of 10 iid N(0,1)] simulated, 200k draws", float(mx.mean()), 1.538, 5e-4, ".3f")
+    assert abs(mx.mean() - surv) < 4 * mx.std() / math.sqrt(mx.size), "simulation within four standard errors"
 
     # Sutton and Barto (2nd ed.) Example 6.7: from A, "right" ends with reward 0; "left" goes to B with reward 0, where
     # each of 10 actions ends with reward N(-0.1, 1). Going left is a mistake, but max over noisy B-values looks positive.
     runs, episodes, eps, alpha = 2000, 300, 0.1, 0.1
+    rates = []
     for double, tag, exp in [(False, "Q-learning", 0.378), (True, "double Q-learning", 0.117)]:
         r = np.random.default_rng(7)
         qa = np.zeros((2, runs, 2))  # [table, run, action at A]: 0 = left, 1 = right
         qb = np.zeros((2, runs, 10))
-        left_count = np.zeros(episodes)
+        left_count = np.zeros(runs)
         idx = np.arange(runs)
-        for e in range(episodes):
+        for _ in range(episodes):
             tot_a = qa[0] + qa[1] if double else qa[0]
             greedy = np.where(tot_a[:, 0] == tot_a[:, 1], r.integers(0, 2, runs), np.argmax(tot_a, axis=1))
             act = np.where(r.random(runs) < eps, r.integers(0, 2, runs), greedy)
             left = act == 0
-            left_count[e] = left.mean()
+            left_count += left
             tot_b = qb[0] + qb[1] if double else qb[0]
             noise_tb = tot_b + 1e-9 * r.random((runs, 10))  # random tie-break
             b_greedy = np.argmax(noise_tb, axis=1)
@@ -247,7 +267,13 @@ def section_max_bias() -> None:
             # Update at B for runs that went left (terminal next state).
             sel = idx[left]
             qb[which[sel], sel, b_act[sel]] += alpha * (reward_b[sel] - qb[which[sel], sel, b_act[sel]])
-        check(f"{tag}: share of left actions from A, episodes 1-300 (optimal 0.05)", float(left_count.mean()), exp, 5e-4, ".3f")
+        rate = left_count / episodes
+        rates.append(rate)
+        check(f"{tag}: share of left actions from A, episodes 1-300 (optimal 0.05)", float(rate.mean()), exp, 5e-4, ".3f")
+    improvement = rates[0] - rates[1]
+    se = float(improvement.std(ddof=1)) / math.sqrt(runs)
+    print(f"double Q-learning reduction in left actions = {improvement.mean():.3f} (paired run standard error {se:.3f})")
+    assert improvement.mean() > 4 * se
 
 
 # ---------------------------------------------------------------------------
@@ -322,6 +348,49 @@ def section_market_making() -> None:
         if diff < 1e-12:
             break
     check_below("value iteration converged, final sup-norm change", diff, 1e-11)
+
+    # Independent route: policy iteration, evaluating each policy exactly by a linear solve.
+    def q_value(i: int, db: float, da: float, vv: np.ndarray) -> float:
+        q = inv[i]
+        pb = math.exp(-db) if q < q_max else 0.0
+        pa = math.exp(-da) if q > -q_max else 0.0
+        out = 0.0
+        for buy, pbuy in ((1, pb), (0, 1 - pb)):
+            for sell, psell in ((1, pa), (0, 1 - pa)):
+                if pbuy * psell == 0.0:
+                    continue
+                q2 = q + buy - sell
+                out += pbuy * psell * (db * buy + da * sell - phi * q2 * q2 + gamma * vv[q2 + q_max])
+        return out
+
+    policy = [(1.0, 1.0)] * len(inv)
+    for _ in range(50):
+        trans, rew = np.zeros((len(inv), len(inv))), np.zeros(len(inv))
+        for i, (db, da) in enumerate(policy):
+            q = inv[i]
+            pb = math.exp(-db) if q < q_max else 0.0
+            pa = math.exp(-da) if q > -q_max else 0.0
+            for buy, pbuy in ((1, pb), (0, 1 - pb)):
+                for sell, psell in ((1, pa), (0, 1 - pa)):
+                    if pbuy * psell == 0.0:
+                        continue
+                    q2 = q + buy - sell
+                    trans[i, q2 + q_max] += pbuy * psell
+                    rew[i] += pbuy * psell * (db * buy + da * sell - phi * q2 * q2)
+        v_pi = np.linalg.solve(np.eye(len(inv)) - gamma * trans, rew)
+        new_policy = [
+            max(((db, da) for db in offsets for da in offsets), key=lambda a, i=i: q_value(i, a[0], a[1], v_pi)) for i in range(len(inv))
+        ]
+        if all(q_value(i, *new_policy[i], v_pi) <= q_value(i, *policy[i], v_pi) + 1e-12 for i in range(len(inv))):
+            break
+        policy = new_policy
+    check_below("policy iteration vs value iteration: max |V difference|", float(np.abs(v_pi - v).max()), 1e-9)
+    for i, q in enumerate(inv):
+        if q < q_max:
+            assert policy[i][0] == best_act[i][0], f"bid offset at {q} differs between policy and value iteration"
+        if q > -q_max:
+            assert policy[i][1] == best_act[i][1], f"ask offset at {q} differs between policy and value iteration"
+    print("policy iteration reproduces every posted quote offset")
     # At the limits one side is not quoted (its offset is irrelevant), so report the posted side only.
     bids = {q: a[0] for q, a in zip(inv, best_act, strict=True) if q < q_max}
     asks = {q: a[1] for q, a in zip(inv, best_act, strict=True) if q > -q_max}

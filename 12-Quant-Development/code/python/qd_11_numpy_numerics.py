@@ -1,21 +1,39 @@
 """NumPy numerics: broadcasting, memory layout, views and copies, floating point, overflow, rolling windows.
 
-Backs the numbers in 12-Quant-Development/11-Numerical-Python-NumPy-and-Numba.md.
-Every value quoted in the note is printed and asserted here. Timings are machine-dependent:
-they are printed for illustration and asserted only against loose sanity bounds.
+Backs every number in 12-Quant-Development/11-Numerical-Python-NumPy-and-Numba.md.
+Independent routes used here:
+- layout, broadcasting and view facts against hand-derived strides and byte counts;
+- the sequential float32 sum of ten million 0.1s by stepping through each binade analytically (inside a
+  binade every addition adds the same rounded increment), against np.cumsum;
+- the float64 loop-summation error against a random-walk prediction from the actual partial sums;
+- the summation error bounds of Higham chapter 4 on an input that attains the naive bound, against
+  math.fsum, with a Kahan loop;
+- the naive variance by exact integer arithmetic with rounding to the nearest double after every step;
+- the cumsum rolling-mean error against its rounding-error theory;
+- the EWMA closed form's first overflow by exact decimal arithmetic.
+Timings are machine-dependent: they are printed for illustration and asserted only against loose bounds.
 
-Run: uv run --no-project --with numpy python 12-Quant-Development/code/python/numpy_numerics.py
+Run: uv run --no-project --with numpy python 12-Quant-Development/code/python/qd_11_numpy_numerics.py
 """
 
 from __future__ import annotations
 
 import math
+import os
 import sys
 import time
+import warnings
+from decimal import Decimal, localcontext
+from fractions import Fraction
 
-import numpy as np
-from numpy.lib.stride_tricks import sliding_window_view
-from pcg_stream import PcgStream
+# One BLAS thread: every reduction in a fixed order, and no thread oversubscription on shared CI runners.
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
+import numpy as np  # noqa: E402
+from binary64 import round_binary64_integer  # noqa: E402
+from numpy.lib.stride_tricks import sliding_window_view  # noqa: E402
+from pcg_stream import PcgStream  # noqa: E402
 
 
 def section(title: str) -> None:
@@ -142,6 +160,7 @@ def summation() -> None:
     assert f"{100 * (seq - exact) / exact:.2f}" == "8.79"
     assert f"{exact:.4f}" == "1000000.0149"
     assert seq == 1087937.0
+    assert sequential_float32_sum_by_binades(float(np.float32(0.1)), n) == seq
     # np.sum's blocking (and so its last digits, 1000000.1250 on the author's machine) depends on platform and
     # NumPy version; note 11 labels it so and the script asserts only that its
     # relative error is below 0.01%, against 8.79% for the sequential sum.
@@ -156,7 +175,14 @@ def summation() -> None:
         loop += v
     ex = math.fsum(y.tolist())
     print(f"float64 n=1e6: |loop - fsum| {abs(loop - ex):.3e}, |np.sum - fsum| {abs(float(np.sum(y)) - ex):.3e}")
-    assert abs(float(np.sum(y)) - ex) <= abs(loop - ex) + 1e-6
+    assert abs(float(np.sum(y)) - ex) <= abs(loop - ex)
+    # Second route: each addition rounds to the ulp of the running total, an error roughly uniform on
+    # [-ulp/2, ulp/2], so the accumulated error has standard deviation sqrt(sum ulp(S_k)^2 / 12).
+    partial = np.cumsum(y)  # strictly sequential, so these are the loop's own running totals
+    assert float(partial[-1]) == loop
+    sd_pred = math.sqrt(float(np.sum(np.spacing(partial) ** 2)) / 12)
+    print(f"   predicted error sd from the running totals' ulps {sd_pred:.1e}; observed {abs(loop - ex) / sd_pred:.2f} sd")
+    assert abs(loop - ex) < 4 * sd_pred and f"{sd_pred:.1e}" == "1.4e-05"
     assert f"{abs(loop - ex):.3e}" == "8.076e-06" and f"{abs(loop - ex):.1e}" == "8.1e-06"
     # Since Python 3.12 the built-in sum() of floats is compensated (Neumaier), unlike a += loop.
     tenth = [0.1] * 10
@@ -167,6 +193,82 @@ def summation() -> None:
     assert acc == 0.9999999999999999
     if sys.version_info >= (3, 12):
         assert sum(tenth) == 1.0
+    summation_bounds()
+
+
+def kahan(xs: list[float]) -> float:
+    total = comp = 0.0
+    for v in xs:
+        yv = v - comp
+        t = total + yv
+        comp = (t - total) - yv
+        total = t
+    return total
+
+
+def sequential_float32_sum_by_binades(step: float, n: int) -> float:
+    """Exact result of adding float32 `step` n times left to right in float32, without a loop over n.
+
+    Inside one binade [2^e, 2^(e+1)) the running total is a multiple of its ulp q, so total + step rounds
+    to total + round(step / q) * q, the same increment every time unless step / q is a tie. Bulk steps
+    advance to just below the next power of two; crossing steps and ties are done exactly with numpy.
+    """
+    total, done = Fraction(0), 0
+    step_f = Fraction(step)
+    f32 = np.float32
+    while done < n:
+        if total == 0:
+            total, done = step_f, done + 1
+            continue
+        e = math.floor(math.log2(total))
+        while Fraction(2) ** e > total:
+            e -= 1
+        while Fraction(2) ** (e + 1) <= total:
+            e += 1
+        q = Fraction(2) ** (e - 23)
+        ratio = step_f / q
+        if ratio.denominator == 2:  # a rounding tie: its direction depends on the total, so step exactly
+            total = Fraction(float(f32(float(total)) + f32(step)))
+            done += 1
+            continue
+        inc = q * round(ratio)
+        if inc == 0:
+            break  # stagnation: adding step no longer changes the total
+        room = (Fraction(2) ** (e + 1) - total - inc) // inc  # bulk steps that stay inside the binade
+        bulk = max(0, min(int(room), n - done))
+        total += bulk * inc
+        done += bulk
+        if done < n:  # one exact float32 step, possibly crossing into the next binade
+            total = Fraction(float(f32(float(total)) + f32(step)))
+            done += 1
+    return float(total)
+
+
+def summation_bounds() -> None:
+    """Higham ch 4 bounds, on an input that attains the naive one: 1 followed by n copies of u = 2^-53."""
+    n = 1_000_000
+    u = 2.0**-53
+    xs = [1.0] + [u] * n
+    exact = Fraction(1) + n * Fraction(u)
+    abs_sum = exact  # all terms are positive
+    err_naive = abs(Fraction(sum_loop(xs)) - exact)
+    err_kahan = abs(Fraction(kahan(xs)) - exact)
+    err_fsum = abs(Fraction(math.fsum(xs)) - exact)
+    print(f"   1 + {n:,} copies of 2^-53: loop error {float(err_naive):.3e}, bound (n-1)u sum|x| = {float(n * Fraction(u) * abs_sum):.3e}")
+    print(f"   Kahan error {float(err_kahan):.1e} <= 2u sum|x| = {float(2 * Fraction(u) * abs_sum):.1e}; fsum error {float(err_fsum):.1e}")
+    # The loop rounds 1 + u back to 1 every time (a tie, to even), so it loses all n terms: error n u,
+    # which is the first-order naive bound (n terms after the first) to within a factor 1 + n u.
+    assert err_naive == n * Fraction(u) and err_naive <= n * Fraction(u) * abs_sum
+    assert err_kahan == 0 and err_fsum == 0  # both return the exact sum on 1 + 10^6 * 2^-53
+    assert err_kahan <= 2 * Fraction(u) * abs_sum and err_fsum <= Fraction(u) * abs_sum
+    assert f"{float(err_naive):.2e}" == "1.11e-10"
+
+
+def sum_loop(xs: list[float]) -> float:
+    total = 0.0
+    for v in xs:
+        total += v
+    return total
 
 
 def variance() -> None:
@@ -201,6 +303,15 @@ def variance() -> None:
     assert nv == -170.66666666666666 and f"{nv:.2f}" == "-170.67"
     assert f"{sum_sq:.1e}" == "4.0e+18"
 
+    # Second route: exact integers with pure-integer IEEE 754 binary64 round-to-nearest-even (no float()).
+    xs = [10**9 + d for d in (4, 7, 13, 16)]
+    s1 = s2 = 0
+    for v in xs:
+        s1 = round_binary64_integer(s1 + v)
+        s2 = round_binary64_integer(s2 + round_binary64_integer(v * v))
+    numerator = round_binary64_integer(s2 - round_binary64_integer(s1 * s1) // 4)
+    assert numerator == -512 and numerator / 3 == nv and Fraction(90, 3) == 30
+
 
 def overflow() -> None:
     section("Fixed-width integer overflow")
@@ -218,7 +329,16 @@ def overflow() -> None:
     assert wrong == right - 2**32  # exactly 2^32 less
     u = np.array([3], dtype=np.uint32) - np.array([5], dtype=np.uint32)
     print("uint32 3 - 5 =", int(u[0]))
-    assert int(u[0]) == 4_294_967_294
+    assert int(u[0]) == 4_294_967_294 == 3 - 5 + 2**32
+    # Arrays wrap silently; NumPy scalars warn.
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        _ = np.array([2**31 - 1], dtype=np.int32) + np.int32(1)
+        array_warnings = len(caught)
+        _ = np.int32(2**31 - 1) + np.int32(1)
+        scalar_warnings = len(caught) - array_warnings
+    print(f"overflow warnings: array {array_warnings}, scalar {scalar_warnings}")
+    assert array_warnings == 0 and scalar_warnings == 1 and issubclass(caught[-1].category, RuntimeWarning)
 
 
 def rolling() -> None:
@@ -299,6 +419,25 @@ def ewma_closed_form() -> None:
     bad = int(np.count_nonzero(~np.isfinite(closed(long))))
     print(f"closed form vs loop n=1000: max err {e_short:.1e}; n=10000: {bad} non-finite outputs")
     assert e_short < 1e-9 and bad == 3265
+    # Second route: once the running sum of x_s (1 - alpha)^(-s) overflows, every later output is non-finite
+    # (inf, or nan where (1 - alpha)^t has underflowed to 0). Find the first overflowing index exactly.
+    out = closed(long)
+    first_bad = int(np.flatnonzero(~np.isfinite(out))[0])
+    assert np.all(~np.isfinite(out[first_bad:])) and np.all(np.isfinite(out[:first_bad]))
+    dbl_max = Decimal(float(np.finfo(np.float64).max))
+    with localcontext() as ctx:
+        ctx.prec, ctx.Emax = 50, 10**6
+        base = Decimal(1 - alpha)  # the double nearest 0.9, exactly
+        acc = Decimal(0)
+        first_overflow = None
+        for s_ in range(1, len(long)):
+            term = Decimal(float(long[s_])) / base**s_
+            acc += term
+            if abs(term) > dbl_max or abs(acc) > dbl_max:
+                first_overflow = s_
+                break
+    print(f"first non-finite output at index {first_bad:,}; exact decimal arithmetic overflows double at index {first_overflow:,}")
+    assert first_overflow == first_bad == 6735 and len(long) - first_overflow == 3265 and math.ceil(limit) - first_bad == 2
 
 
 def timing() -> None:

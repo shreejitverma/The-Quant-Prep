@@ -11,15 +11,25 @@ Backs 10-Machine-Learning-for-Finance/05-Neural-Networks-and-Sequence-Models.md.
    the cell-state path dc_T/dc_0 against the product of forget gates.
 6. Scaled dot-product attention: why divide by sqrt(d_k); a causal mask makes outputs blind to future inputs.
 
-Run: uv run --no-project --with numpy python 10-Machine-Learning-for-Finance/code/nn_backprop_lstm.py
+Independent routes: analytic gradients against central differences and complex-step derivatives; the random-feature
+output layer by normal equations against an orthogonal (lstsq) solve; test-sample R^2 of the true and the oracle linear
+forecasts within four standard errors of their population values; Adam's first step against its closed form
+(signed update including epsilon); the attention outputs against an explicit per-query loop; the simulated
+softmax concentration against a separate 200,000-row simulation.
+
+Run: python 10-Machine-Learning-for-Finance/code/ml_05_sequence_models.py
 """
 
 from __future__ import annotations
 
 import cmath
 import math
+import os
 
-import numpy as np
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
+import numpy as np  # noqa: E402
 
 
 def check(label: str, value: float, expected: float, tol: float, fmt: str = ".4f") -> float:
@@ -28,8 +38,28 @@ def check(label: str, value: float, expected: float, tol: float, fmt: str = ".4f
     print(f"{label} = {printed}")
     quoted = f"{expected:{fmt}}"
     assert abs(value - expected) <= tol + 1e-12, f"{label}: got {value}, expected {expected} +/- {tol}"
-    assert printed.lstrip("-") == quoted.lstrip("-") or printed == quoted, f"{label}: prints {printed}, note quotes {quoted}"
+    assert printed == quoted, f"{label}: prints {printed}, note quotes {quoted}"
     return value
+
+
+def check_regression_scores(
+    label: str,
+    train: np.ndarray,
+    test: np.ndarray,
+    y_train: np.ndarray,
+    y_test: np.ndarray,
+    coefficients: np.ndarray,
+    penalty: float,
+) -> None:
+    if penalty:
+        design = np.vstack([train, math.sqrt(penalty) * np.eye(train.shape[1])])
+        target = np.concatenate([y_train, np.zeros(train.shape[1])])
+    else:
+        design, target = train, y_train
+    reference = np.linalg.lstsq(design, target, rcond=None)[0]
+    for split, features, y in (("train", train, y_train), ("test", test, y_test)):
+        gap = abs(r2(y, features @ coefficients) - r2(y, features @ reference))
+        check_below(f"{label}: {split} R^2 gap between normal equations and lstsq", gap, 1e-10)
 
 
 def check_below(label: str, value: float, bound: float) -> None:
@@ -37,6 +67,21 @@ def check_below(label: str, value: float, bound: float) -> None:
     print(f"{label} = {value:.2e}")
     print(f"{label} bound = {bound:g}")
     assert value < bound, f"{label}: {value} is not below {bound}"
+
+
+def within_4se(label: str, estimate: float, expected: float, se: float) -> None:
+    """Assert a seeded estimate lies within four standard errors of an independently computed value."""
+    print(f"{label}: estimate {estimate:.4f}, independent value {expected:.4f}, standard error {se:.4f}")
+    assert abs(estimate - expected) <= 4 * se, f"{label}: {estimate} vs {expected} +/- 4 x {se}"
+
+
+def r2_se(y: np.ndarray, yhat: np.ndarray) -> float:
+    """Delta-method standard error of 1 - sum((y - yhat)^2) / sum(y^2) with iid rows."""
+    a, b = (y - yhat) ** 2, y**2
+    ma, mb = a.mean(), b.mean()
+    cov = np.cov(a, b)
+    grad = np.array([-1 / mb, ma / mb**2])
+    return float(math.sqrt(grad @ cov @ grad / y.size))
 
 
 def sigmoid(z: np.ndarray) -> np.ndarray:
@@ -197,17 +242,22 @@ def section_low_snr() -> None:
     check("population R^2 of the true function", 0.05 / 1.05, 0.0476, 5e-5)
     check("population R^2 of the best linear model", 0.01 / 1.05, 0.0095, 5e-5)
     check("test R^2 of the true function (sample)", r2(y_te, f_te), 0.0529, 5e-5)
+    within_4se("test R^2 of the true function vs population 0.05/1.05", r2(y_te, f_te), 0.05 / 1.05, r2_se(y_te, f_te))
     # Independent check of the population variance of the signal by Monte Carlo (seed 11, 2 million draws).
     xm = np.random.default_rng(11).standard_normal((2_000_000, 3))
     signal_mc = 0.2 * xm[:, 0] * xm[:, 1] + 0.1 * xm[:, 2]
-    check("Monte Carlo variance of 0.2 x1 x2 + 0.1 x3 (theory 0.05)", float(signal_mc.var()), 0.050, 5e-4, ".3f")
-    # The best linear predictor is 0.1 x3 (x1 x2 is uncorrelated with every x_j); its test-sample R^2 is the linear ceiling.
+    signal_var_se = float((signal_mc**2).std(ddof=1)) / math.sqrt(signal_mc.size)
+    within_4se("Monte Carlo variance of 0.2 x1 x2 + 0.1 x3 vs theory", float(signal_mc.var()), 0.05, signal_var_se)
+    # The best linear predictor in population is 0.1 x3 (x1 x2 is uncorrelated with every x_j).
     lin_ceiling = r2(y_te, 0.1 * x_te[:, 2])
-    check("test R^2 of the oracle linear forecast 0.1 x3 (linear ceiling)", lin_ceiling, 0.0100, 5e-5)
+    check("test R^2 of the oracle linear forecast 0.1 x3", lin_ceiling, 0.0100, 5e-5)
+    within_4se("oracle linear test R^2 vs population 0.01/1.05", lin_ceiling, 0.01 / 1.05, r2_se(y_te, 0.1 * x_te[:, 2]))
 
     xa = np.hstack([x_tr, np.ones((x_tr.shape[0], 1))])
     beta = np.linalg.solve(xa.T @ xa + 10.0 * np.eye(p + 1), xa.T @ y_tr)
-    pred_te = np.hstack([x_te, np.ones((x_te.shape[0], 1))]) @ beta
+    xa_te = np.hstack([x_te, np.ones((x_te.shape[0], 1))])
+    pred_te = xa_te @ beta
+    check_regression_scores("linear ridge", xa, xa_te, y_tr, y_te, beta, penalty=10.0)
     check("ridge train R^2", r2(y_tr, xa @ beta), 0.0141, 5e-5)
     check("ridge test R^2", r2(y_te, pred_te), 0.0017, 5e-5)
 
@@ -218,12 +268,21 @@ def section_low_snr() -> None:
     b_rf = 0.5 * np.random.default_rng(10).standard_normal(width)
     h_tr, h_te = np.tanh(x_tr @ w_rf + b_rf), np.tanh(x_te @ w_rf + b_rf)
     out_ls = np.linalg.solve(h_tr.T @ h_tr, h_tr.T @ y_tr)
+    check_regression_scores("random-feature least squares", h_tr, h_te, y_tr, y_te, out_ls, penalty=0.0)
     check("random-feature net (1000 units, least squares) train R^2", r2(y_tr, h_tr @ out_ls), 0.363, 5e-4, ".3f")
     check("random-feature net (1000 units, least squares) test R^2", r2(y_te, h_te @ out_ls), -0.539, 5e-4, ".3f")
     out_ridge = np.linalg.solve(h_tr.T @ h_tr + 1000.0 * np.eye(width), h_tr.T @ y_tr)
+    check_regression_scores("random-feature ridge", h_tr, h_te, y_tr, y_te, out_ridge, penalty=1000.0)
     check("random-feature net, ridge penalty 1000, train R^2", r2(y_tr, h_tr @ out_ridge), 0.063, 5e-4, ".3f")
     check("random-feature net, ridge penalty 1000, test R^2", r2(y_te, h_te @ out_ridge), 0.018, 5e-4, ".3f")
 
+    # Adam's bias-corrected moments on the first step are g and g**2.
+    probe = init_mlp(np.random.default_rng(100), p, 16)
+    _, g0 = mlp_loss_grad(probe, x_tr, y_tr, 1e-3)
+    stepped, _ = train_adam({k: v.copy() for k, v in probe.items()}, x_tr, y_tr, epochs=1, lr=0.01, wd=1e-3)
+    moves = np.concatenate([(stepped[k] - probe[k]).ravel() for k in probe])
+    expect = np.concatenate([-0.01 * g0[k].ravel() / (np.abs(g0[k]).ravel() + 1e-8) for k in probe])
+    check_below("Adam first step: max |delta - (-lr*g/(|g| + epsilon))|", float(np.abs(moves - expect).max()), 1e-12)
     check("small MLP 10-16-1 parameter count", sum(a.size for a in init_mlp(np.random.default_rng(0), p, 16).values()), 193, 0, ".0f")
     test_r2 = []
     preds = []
@@ -237,13 +296,24 @@ def section_low_snr() -> None:
     check("small MLP (16 hidden, wd 1e-3, early stopping) mean test R^2 over 5 seeds", float(np.mean(test_r2)), 0.016, 5e-4, ".3f")
     check("small MLP min test R^2 over 5 seeds", float(np.min(test_r2)), 0.0125, 5e-5)
     check("small MLP max test R^2 over 5 seeds", float(np.max(test_r2)), 0.0221, 5e-5)
-    ens = r2(y_te, np.mean(preds, axis=0))
+    ensemble_pred = np.mean(preds, axis=0)
+    ens = r2(y_te, ensemble_pred)
     check("5-seed ensemble test R^2", ens, 0.027, 5e-4, ".3f")
     check("ratio of best to worst seed test R^2", float(np.max(test_r2) / np.min(test_r2)), 1.8, 0.05, ".1f")
-    # Beating the linear ceiling can only come from the nonlinear (x1 x2) part of the signal.
     rf_ridge_te = r2(y_te, h_te @ out_ridge)
-    assert ens > lin_ceiling and rf_ridge_te > lin_ceiling and min(test_r2) > lin_ceiling, "nonlinear models must beat the linear ceiling"
-    print("ensemble, ridge random-feature net and every MLP seed beat the linear ceiling: True")
+    assert ens > lin_ceiling and rf_ridge_te > lin_ceiling and min(test_r2) > lin_ceiling, "nonlinear models beat the oracle on these rows"
+    print("ensemble, ridge random-feature net and every MLP seed beat the linear oracle on the sampled rows")
+    for tag, pred in [(f"MLP seed {seed}", pred) for seed, pred in enumerate(preds, 100)] + [("MLP ensemble", ensemble_pred)]:
+        # Given the test features, (y - pred)^2 is a noncentral chi-square with 1 df and noncentrality (f - pred)^2.
+        bias2 = float(np.mean((f_te - pred) ** 2))
+        within_4se(
+            f"{tag}: test MSE vs conditional MSE", float(np.mean((y_te - pred) ** 2)), 1 + bias2, math.sqrt((2 + 4 * bias2) / y_te.size)
+        )
+    # Strip out the test noise and compare paired squared errors over the test features.
+    gain = (f_te - 0.1 * x_te[:, 2]) ** 2 - (f_te - ensemble_pred) ** 2
+    gain_se = float(gain.std(ddof=1)) / math.sqrt(gain.size)
+    assert gain.mean() > 4 * gain_se, "ensemble gain over the best population linear predictor"
+    print(f"ensemble MSE gain over the linear oracle after integrating out test noise = {gain.mean():.4f} (SE {gain_se:.4f})")
 
 
 # ---------------------------------------------------------------------------
@@ -433,16 +503,26 @@ def section_attention() -> None:
     k = rng.standard_normal((200_000, dk))
     dots = (q * k).sum(axis=1)
     check("sd of q.k for d_k 64, unit-variance entries (theory sqrt(64))", float(dots.std()), 8.0, 0.05, ".1f")
-    # Average largest softmax weight over 16 keys, raw versus scaled logits.
+    # Independent-logit toy: redraw both q and k for each logit.
     logits = (q[:16_000] * k[:16_000]).sum(axis=1).reshape(1000, 16)
-    check("mean max attention weight over 16 keys, unscaled", float(softmax_rows(logits).max(axis=1).mean()), 0.853, 5e-4, ".3f")
-    check(
-        "mean max attention weight over 16 keys, scaled by 1/sqrt(d_k)",
-        float(softmax_rows(logits / 8).max(axis=1).mean()),
-        0.245,
-        5e-4,
-        ".3f",
-    )
+    # Each product of two standard normals has variance 1 and fourth moment 9.
+    # The fourth moment of a sum of d_k independent products is 3*d_k**2 + 6*d_k.
+    within_4se("sd of q.k vs sqrt(64)", float(dots.std()), 8.0, math.sqrt((dk + 3) / (2 * dots.size)))
+    reference_rng = np.random.default_rng(80)
+    # Given q, q.k is N(0, ||q||**2), and each independent ||q||**2 is chi-square(dk).
+    shape = (200_000, 16)
+    reference_logits = np.sqrt(reference_rng.chisquare(dk, size=shape)) * reference_rng.standard_normal(shape)
+    for scale, exp, exp_ref in [(1.0, 0.853, 0.848), (math.sqrt(dk), 0.245, 0.249)]:
+        mx = softmax_rows(logits / scale).max(axis=1)
+        tag = "unscaled" if scale == 1.0 else "scaled by 1/sqrt(d_k)"
+        check(f"mean max attention weight over 16 keys, {tag}", float(mx.mean()), exp, 5e-4, ".3f")
+        # The maximum weight is 1 / sum(exp(logit - max_logit)).
+        shifted = (reference_logits - reference_logits.max(axis=1, keepdims=True)) / scale
+        ref = 1 / np.exp(shifted).sum(axis=1)
+        check(f"mean max attention weight, {tag}, 200,000-row reference", float(ref.mean()), exp_ref, 5e-4, ".3f")
+        difference_se = math.sqrt(mx.var(ddof=1) / mx.size + ref.var(ddof=1) / ref.size)
+        assert abs(mx.mean() - ref.mean()) < 2 * difference_se, "the note says within two standard errors"
+        within_4se(f"mean max weight, {tag}, vs 200,000-row reference", float(mx.mean()), float(ref.mean()), difference_se)
 
     t, dm = 10, 8
     x = rng.standard_normal((t, dm))
@@ -451,6 +531,26 @@ def section_attention() -> None:
     x2[6:] += 5.0 * rng.standard_normal((t - 6, dm))  # change the "future" rows 6..9
     causal_diff = float(np.abs(self_attention(x, wq, wk, wv, True)[:6] - self_attention(x2, wq, wk, wv, True)[:6]).max())
     full_diff = float(np.abs(self_attention(x, wq, wk, wv, False)[:6] - self_attention(x2, wq, wk, wv, False)[:6]).max())
+
+    # Independent route: attention computed query by query with explicit loops over keys.
+    def loop_attention(xx: np.ndarray, causal: bool) -> np.ndarray:
+        out = np.zeros((t, dm))
+        for i in range(t):
+            keys = range(i + 1) if causal else range(t)
+            sc = [float((xx[i] @ wq) @ (xx[j] @ wk)) / math.sqrt(dm) for j in keys]
+            top = max(sc)
+            ws = [math.exp(v - top) for v in sc]
+            for j, wgt in zip(keys, ws, strict=True):
+                out[i] += wgt / sum(ws) * (xx[j] @ wv)
+        return out
+
+    for causal in (True, False):
+        for xx in (x, x2):
+            gap = float(np.abs(self_attention(xx, wq, wk, wv, causal) - loop_attention(xx, causal)).max())
+            assert gap < 1e-12, f"vectorised and loop attention disagree by {gap}"
+    perm = rng.permutation(t)
+    gap = float(np.abs(self_attention(x[perm], wq, wk, wv, False) - self_attention(x, wq, wk, wv, False)[perm]).max())
+    check_below("unmasked self-attention is permutation-equivariant: max |f(Px) - P f(x)|", gap, 1e-12)
     check("causal attention: max change in outputs 0-5 when inputs 6-9 change", causal_diff, 0.0, 0.0, ".1f")
     check("unmasked attention: max change in outputs 0-5", full_diff, 9.93, 5e-3, ".2f")
     # Build the weight matrices of one layer (4 heads; the head split does not change the count) and count them.

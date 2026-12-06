@@ -5,7 +5,7 @@ tier: core
 status: solid
 prereqs: [order-book-and-matching-engine, concurrency-lock-free-and-memory-pools, market-data-feed-handlers-and-protocols, backtester-and-simulator-design, risk-checks-and-order-management, testing-trading-and-numerical-code]
 est_hours: 6
-sources: [Nasdaq - TotalView-ITCH 5.0 Interface Specification (version 5.0 - 03/06/2015), Nasdaq - MoldUDP64 Protocol Specification V1.00, 17 CFR 240.15c3-5 - Risk management controls for brokers or dealers with market access (75 FR 69825 - Nov 15 2010), SEC Release No. 34-70694 - In the Matter of Knight Capital Americas LLC (October 16 2013), FIX Trading Community - FIX 4.4 specification, Higham - Accuracy and Stability of Numerical Algorithms 2nd ed (SIAM 2002) ch 1 2 4, Toth Lemperiere Deremble de Lataillade Kockelkoren and Bouchaud - Anomalous Price Impact and the Critical Nature of Liquidity in Financial Markets - Physical Review X 1 021006 (2011), Borror - Q for Mortals]
+sources: [Nasdaq - TotalView-ITCH 5.0 Interface Specification (version 5.0 - 03/06/2015), Nasdaq - MoldUDP64 Protocol Specification V1.00, 17 CFR 240.15c3-5 - Risk management controls for brokers or dealers with market access (75 FR 69825 - Nov 15 2010), SEC Release No. 34-70694 - In the Matter of Knight Capital Americas LLC (October 16 2013), FIX Trading Community - FIX 4.4 specification Volume 4 (Order Cancel/Replace Request and Appendix D scenarios C.3.a to C.3.c), Higham - Accuracy and Stability of Numerical Algorithms 2nd ed (SIAM 2002) ch 1 2 4, Toth Lemperiere Deremble de Lataillade Kockelkoren and Bouchaud - Anomalous Price Impact and the Critical Nature of Liquidity in Financial Markets - Physical Review X 1 021006 (2011), Borror - Q for Mortals]
 ---
 
 # Quant Dev Problem Set
@@ -13,7 +13,7 @@ sources: [Nasdaq - TotalView-ITCH 5.0 Interface Specification (version 5.0 - 03/
 ## TL;DR
 
 - Quant-dev interviews test whether you can turn a systems question into numbers: bytes per message, packets per second, bits on the wire, sequence numbers to request, shares ahead in a queue, worst-case exposure, ulps of error.
-- State assumptions first, compute with them, then name the assumption most likely to be wrong; every answer here follows that pattern and every number is printed and asserted by [quant_dev_problem_set.py](code/python/quant_dev_problem_set.py).
+- State assumptions first, compute with them, then name the assumption most likely to be wrong; every answer here follows that pattern, and every number is printed and asserted by [qd_15_problem_set.py](code/python/qd_15_problem_set.py) and re-derived a second way there (packets built byte by byte, exact rational arithmetic, message-level simulation, seeded Monte Carlo, quadrature).
 - Feed handlers: batch to save bandwidth, sequence numbers to find gaps, A/B lines to avoid most retransmissions, snapshots to start late.
 - Simulators and pricers: the fill model and the bump size are where naive answers are quietly wrong.
 - Risk and testing: check the worst case including open orders, make every handler idempotent, and size test tolerances so a correct build almost never fails.
@@ -82,7 +82,7 @@ The first packet applies 1001 to 1003, so the next expected is 1004.
 The second starts at 1007, so 1004 to 1006 are missing: buffer 1007 and 1008 and send a MoldUDP64 Request Packet with sequence number 1004 and requested message count 3.
 The retransmission fills 1004 to 1006; apply them and then drain the buffer, applying 1007 and 1008, so the next expected is 1009.
 The last packet carries 1005 and 1006, both below 1009, so both are dropped as duplicates (2 duplicates in total).
-Eight messages are applied, each exactly once, in sequence order.
+Eight messages are applied, each exactly once, in sequence order: 10 sequence numbers arrived, 8 of them distinct.
 
 ### 3. Book state after an ITCH message sequence
 
@@ -99,16 +99,17 @@ The trap is keying the replacement by the old reference number: every later mess
 With order-level data you know which cancels are ahead: ahead goes $4000 \to 2500 \to 1500 \to 300$, and the final 600-share trade eats the last 300 ahead and fills your 300 on that event.
 With only aggregated level sizes you cannot tell where the cancel came from; the pessimistic rule (cancels come from behind you) leaves ahead at $4000 - 1500 - 1200 - 600 = 700$, so you are not filled, and it takes one more 1,000-share trade to fill you.
 The two rules bracket reality; a simulator should say which one it uses and report results under both.
+The script checks the order-level answer by pushing the events through an explicit FIFO of resting orders.
 
 ### 5. Optimal finite-difference bump for delta
 
 "Black-Scholes call, $S = K = 100$, $r = 5\%$, $\sigma = 20\%$, $T = 1$. Analytic delta 0.6368. Which bump size?"
 Forward difference has truncation $\tfrac{h}{2}\Gamma$ and round-off $\epsilon C/h$, optimal near $\sqrt{\epsilon}S = 1.49 \times 10^{-6}$; central difference has truncation $O(h^2)$, optimal near $\epsilon^{1/3}S = 6.06 \times 10^{-4}$.
 Measured errors on the reference machine: forward at its optimal $h$ is $1.7 \times 10^{-8}$, central at its optimal $h$ is $3.0 \times 10^{-11}$.
-Both are mostly truncation, $\tfrac{h}{2}\Gamma = 1.40 \times 10^{-8}$ and $\tfrac{h^2}{6}|\partial^3 C/\partial S^3| = 3.15 \times 10^{-11}$; round-off moves the last digit with the platform's libm.
-With $h = 1$ the errors are $9.29 \times 10^{-3}$ (forward, close to $\Gamma/2 = 0.0094$) and $8.60 \times 10^{-5}$ (central).
+Both are mostly truncation, $\tfrac{h}{2}\Gamma = 1.40 \times 10^{-8}$ and $\tfrac{h^2}{6}|\partial^3 C/\partial S^3| = 3.15 \times 10^{-11}$; round-off moves the last digit with the platform's libm, so the script asserts these two measured errors only within a band.
+With $h = 1$ the errors are $9.29 \times 10^{-3}$ (forward, close to $\Gamma/2 = 0.0094$) and $8.60 \times 10^{-5}$ (central), the same to three figures when the three prices come from numerical integration of the payoff instead of the formula.
 With $h = 10^{-12}$ the central error explodes to the order of $10^{-2}$ ($8.0 \times 10^{-3}$ on the reference machine; the digits depend on libm rounding), for two reasons.
-First, $100 \pm 10^{-12}$ is not representable (one ulp at 100 is $1.42 \times 10^{-14}$), so the step actually taken is $0.9948$ times the nominal one, and dividing by the nominal $2h$ alone costs $3.3 \times 10^{-3}$ of delta.
+First, $100 \pm 10^{-12}$ is not representable (one ulp at 100 is $2^{-46} \approx 1.42 \times 10^{-14}$), so each side moves by the nearest whole number of ulps, 70, and the step actually taken is $70 \times 2^{-46}/10^{-12} = 0.9948$ times the nominal one; dividing by the nominal $2h$ alone costs $3.3 \times 10^{-3}$ of delta.
 Second, the two prices agree in almost every digit, so their round-off divided by a tiny $h$ supplies the rest.
 Computing the step as $(S + h) - (S - h)$ removes the first error, not the second.
 
@@ -132,12 +133,13 @@ Netting the open sells (which would give 8,500) assumes fills you do not control
 
 "Buy 1,000. Fills: 300 at 10.00, 200 at 10.02, 500 at 10.05. Give CumQty, LeavesQty and AvgPx after each fill. Separately, you send a replace to quantity 600 while 500 are already filled. What is left?"
 After fill 1: 300, 700, 10.0000; fill 2: 500, 500, 10.008; fill 3: 1000, 0, 10.029 with $\text{AvgPx} = (3000 + 2004 + 5025)/1000$.
-In FIX, OrderQty on a cancel/replace is the total intended quantity including what has already executed, so after the replace LeavesQty is $600 - 500 = 100$, not 600.
+In FIX 4.4 (Volume 4, Order Cancel/Replace Request `35=G` and Appendix D scenarios `C.3.a` to `C.3.c`), OrderQty (tag 38) on a cancel/replace is the total intended order quantity including what has already executed (CumQty), so after the replace LeavesQty is $600 - 500 = 100$, not 600.
 
 ### 9. Why a statistical test suite is flaky
 
 "200 Monte Carlo regression tests each assert the estimate is within 3 standard errors of a reference. How often does a correct build fail CI?"
 $P(|Z| > 3) = 0.00270$ per test, so $1 - (1 - 0.0027)^{200} = 0.418$: almost half of all runs fail with no bug.
+Simulating 20,000 such suites with seeded normals gives about 0.418 too.
 At 4 standard errors, $P(|Z|>4) = 6.33 \times 10^{-5}$ and the suite fails 0.0126 of the time; better still, fix the seed so the result is deterministic and compare against a golden value, and keep a separate statistical test that runs with fresh seeds and a tight false-alarm budget.
 With payoff standard deviation 15 and 100,000 paths the standard error is 0.0474, so a 4-SE tolerance is 0.190.
 
@@ -177,7 +179,7 @@ With payoff standard deviation 15 and 100,000 paths the standard error is 0.0474
 > Heartbeat packets (message count 0) carry the next expected sequence number, typically about once per second; if it is ahead of yours, you have a gap. Count 0xFFFF signals end of session.
 
 > [!question]- qd-ps-ab-double-loss | Each line independently loses a packet with probability $10^{-5}$; 20 million packets per day. How often is a packet lost on both lines?
-> Expected 0.002 per day, about once per 500 trading days, versus about 400 single-line losses per day (200 on each line) that arbitration hides. In practice losses are correlated (shared infrastructure, microbursts), so plan for retransmission anyway.
+> Expected 0.002 per day, about once per 500 trading days, versus about 400 single-line losses per day (200 on each line) that arbitration hides; a seeded simulation of 200,000 days agrees within 4 standard errors. In practice losses are correlated (shared infrastructure, microbursts), so plan for retransmission anyway.
 
 > [!question]- qd-ps-itch-price-range | Does an ITCH Price(4) field fit in a signed 32-bit integer?
 > Yes. The maximum is 200,000.0000, raw 2,000,000,000 (0x77359400), below $2^{31} - 1 = 2{,}147{,}483{,}647$; the field is unsigned 32-bit on the wire.
@@ -207,7 +209,7 @@ With payoff standard deviation 15 and 100,000 paths the standard error is 0.0474
 > At 50 us after the print. The simulator must match it against the book as it stood at 50 us, not at 0, including queue changes and price moves in between.
 
 > [!question]- qd-ps-sqrt-impact | Square-root impact with $Y = 1$, daily volatility 2%, order 500,000 shares, daily volume 10 million: impact in bp and dollars at a 40-dollar stock?
-> 44.7 bp, about 89,443 dollars. $0.02\sqrt{0.05} = 0.00447$; times $500{,}000 \times 40$.
+> 44.7 bp, about 89,443 dollars. $0.02\sqrt{0.05} \approx 0.0044721$; times $500{,}000 \times 40$ gives 89,443 dollars (using the rounded 0.00447 gives 89,400).
 
 > [!question]- qd-ps-bs-known-answer | Known-answer test: Black-Scholes call and put with $S = K = 100$, $r = 5\%$, $\sigma = 20\%$, $T = 1$, no dividends?
 > Call 10.4506, put 5.5735. Parity check $C - P = K(1 - e^{-rT}) = 4.8771$. Delta 0.6368, gamma 0.018762, vega 37.524 per unit vol.
@@ -261,7 +263,7 @@ With payoff standard deviation 15 and 100,000 paths the standard error is 0.0474
 > 1000, 0, 10.029: $(3000 + 2004 + 5025)/1000$. After the second fill AvgPx is 10.008 with LeavesQty 500.
 
 > [!question]- qd-ps-replace-race | A 1,000 order has 500 filled when your replace to OrderQty 600 is accepted. LeavesQty?
-> $100$. FIX OrderQty on a cancel/replace is the total intended quantity including what has already executed, so leaves = $600 - 500$.
+> $100$. In FIX 4.4 (Volume 4, Order Cancel/Replace Request and Appendix D, `C.3.a`), OrderQty (tag 38) on a cancel/replace is the total intended quantity including what has already executed, so leaves = $600 - 500$.
 
 > [!question]- qd-ps-knight-paragraphs | Which parts of Rule 15c3-5 did the SEC find Knight Capital violated?
 > (c)(1)(ii) erroneous-order controls, (c)(1)(i) aggregate capital thresholds, (b) twice (inadequate written description of controls, and no technology governance over code deployment and unused code), (e)(1) review, and (e)(2) the defective 2012 CEO certification (SEC Release No. 34-70694).
@@ -286,7 +288,7 @@ With payoff standard deviation 15 and 100,000 paths the standard error is 0.0474
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [quant_dev_problem_set.py](code/python/quant_dev_problem_set.py) computes, prints and asserts every number above.
+- Code: [qd_15_problem_set.py](code/python/qd_15_problem_set.py) computes, prints and asserts every number above.
 - [LeetCode quant set (C++) (The-Distinguished-Engineer)](https://github.com/shreejitverma/The-Distinguished-Engineer/blob/main/02-Programming-Languages/C%2B%2B/LeetCode-Quant-Complete-CPP-Full.md)
 - Concept notes: [08](08-Market-Data-Feed-Handlers-and-Protocols.md), [09](09-Backtester-and-Simulator-Design.md), [10](10-Pricing-Library-Design.md), [11](11-Numerical-Python-NumPy-and-Numba.md), [12](12-Tick-Data-Storage-and-Time-Series-Databases.md), [13](13-Risk-Checks-and-Order-Management.md), [14](14-Testing-Trading-and-Numerical-Code.md).
 
@@ -296,6 +298,7 @@ With payoff standard deviation 15 and 100,000 paths the standard error is 0.0474
 - Nasdaq, *MoldUDP64 Protocol Specification*, version 1.00.
 - 17 CFR 240.15c3-5, Risk management controls for brokers or dealers with market access (75 FR 69825, November 15, 2010).
 - SEC, *In the Matter of Knight Capital Americas LLC*, Release No. 34-70694 (October 16, 2013).
+- FIX Trading Community, *FIX 4.4 Specification*, Volume 4 (Order Cancel/Replace Request `35=G` and Appendix D, Order State Change Matrices, scenarios `C.3.a` to `C.3.c`).
 - Nicholas Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd edition (SIAM 2002), chapters 1, 2 and 4.
 - Bence Toth, Yves Lemperiere, Cyril Deremble, Joachim de Lataillade, Julien Kockelkoren and Jean-Philippe Bouchaud, "Anomalous Price Impact and the Critical Nature of Liquidity in Financial Markets", *Physical Review X* 1, 021006 (2011): evidence for and a mechanism behind the square-root impact law.
 - Jeffry Borror, *Q for Mortals*.

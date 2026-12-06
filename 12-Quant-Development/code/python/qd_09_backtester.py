@@ -1,6 +1,16 @@
 """Event-driven backtester with latency, FIFO queue position and a book-walking fill model.
 
-Backs the numbers in 12-Quant-Development/09-Backtester-and-Simulator-Design.md.
+Backs every number in 12-Quant-Development/09-Backtester-and-Simulator-Design.md.
+Independent routes used here:
+- the known-answer tape is traced by hand in the note; the script asserts the simulator's queue log and
+  fills against that hand trace, and recomputes the PnL from the hand-traced fills in exact cents with
+  `fractions.Fraction`, not from the simulator's float cash;
+- the bid-ask-bounce look-ahead is checked against its closed forms (h/2 for the same-print fill, -h for
+  the next-event fill) within 4 standard errors, with the same-print standard error from batch means
+  because consecutive trades share prints;
+- the square-root impact figures are checked by exact arithmetic on the squares, and the 2/3 average-cost
+  factor by numerical quadrature;
+- determinism by replaying the seeded tape in fresh processes with different hash seeds against a pinned digest.
 
 Design (one instrument, prices in integer ticks of $0.01, times in integer microseconds):
 
@@ -24,7 +34,7 @@ Design (one instrument, prices in integer ticks of $0.01, times in integer micro
   events (the standard "no market impact on replay" assumption, stated explicitly).
 * Fees: passive fills earn a rebate, aggressive fills pay a fee, per share.
 
-Run: uv run --no-project --with numpy python 12-Quant-Development/code/python/event_backtester.py
+Run: uv run --no-project --with numpy python 12-Quant-Development/code/python/qd_09_backtester.py
 """
 
 from __future__ import annotations
@@ -36,6 +46,7 @@ import os
 import subprocess
 import sys
 from dataclasses import dataclass, field
+from fractions import Fraction
 
 import numpy as np
 from pcg_stream import PcgStream
@@ -380,12 +391,18 @@ def run_random(seed: int) -> Engine:
 
 
 def bid_ask_bounce(seed: int, n: int, half_spread: float) -> tuple[float, float]:
+    """Mean PnL per trade of the two fill assumptions (see bid_ask_bounce_series)."""
+    same, nxt = bid_ask_bounce_series(seed, n, half_spread)
+    return float(same.mean()), float(nxt.mean())
+
+
+def bid_ask_bounce_series(seed: int, n: int, half_spread: float) -> tuple[np.ndarray, np.ndarray]:
     """Contrarian strategy on trade prints that bounce between bid and ask around a random-walk mid.
 
     Signal at print t: buy one unit after a down-tick, sell one unit after an up-tick.
     Same-print fill (look-ahead): execute at the very print that produced the signal.
     Realistic fill: execute on the next event, crossing the spread (buy at ask, sell at bid).
-    Returns the mean PnL per trade, in the same units as the mid, for both assumptions,
+    Returns the PnL of every trade, in the same units as the mid, for both assumptions,
     each holding its position for one print and marking out at the mid of the print after its entry.
     """
     rng = PcgStream(seed)
@@ -401,7 +418,7 @@ def bid_ask_bounce(seed: int, n: int, half_spread: float) -> tuple[float, float]
     entry = mid[t + 1] + sig * half_spread
     pnl_next = sig * (mid[t + 2] - entry)
     mask = sig != 0
-    return float(pnl_same[mask].mean()), float(pnl_next[mask].mean())
+    return pnl_same[mask], pnl_next[mask]
 
 
 # --------------------------------------------------------------------------- impact arithmetic
@@ -451,6 +468,12 @@ def main() -> None:
     assert abs(gross - (-1.40)) < 1e-9
     assert abs(pf.fees - 0.10) < 1e-12
     assert abs((gross - pf.fees) - (-1.50)) < 1e-9
+    # Second route: the note's hand-traced fills in exact dollars, independent of the simulator's float cash.
+    hand_fills = [("B", 50, "100.00", "M"), ("B", 50, "100.00", "M"), ("S", 60, "99.99", "T"), ("S", 40, "99.98", "T")]
+    cash = sum((-q if side == "B" else q) * Fraction(px) for side, q, px, _ in hand_fills)
+    fees = sum(q * (Fraction("-0.0020") if liq == "M" else Fraction("0.0030")) for _, q, _, liq in hand_fills)
+    assert cash == Fraction("-1.40") and fees == Fraction("0.10") and cash - fees == Fraction("-1.50")
+    assert [(q, int(Fraction(px) * 100)) for _, q, px, _ in hand_fills] == [(f.qty, f.price) for f in pf.fills]
 
     # Same scenario with zero latency: the strategy joins at t=0 and is in the same queue position
     # (the book did not change between 0 and 15), but exits at t=60 against the t=58 book.
@@ -465,6 +488,9 @@ def main() -> None:
     assert abs(latency_cost - 0.40) < 1e-9
     assert fills0 == [(50, 50, 10000, "M"), (60, 50, 10000, "M"), (60, 100, 9999, "T")]
     assert abs(net0 - (-1.10)) < 1e-9
+    cash0 = -100 * Fraction("100.00") + 100 * Fraction("99.99")
+    assert cash0 == Fraction("-1.00") and cash0 - Fraction("0.10") == Fraction("-1.10")
+    assert (cash0 - Fraction("0.10")) - (cash - fees) == Fraction("0.40") == 40 * Fraction("0.01")
 
     print("Determinism")
     a = run_random(7)
@@ -489,17 +515,27 @@ def main() -> None:
 
     print("Look-ahead: bid-ask bounce")
     print("  inputs: seed 11, 200,000 prints, half-spread 0.005, mid step sd 0.001")
-    same, nxt = bid_ask_bounce(seed=11, n=200_000, half_spread=0.005)
+    same_s, next_s = bid_ask_bounce_series(seed=11, n=200_000, half_spread=0.005)
+    same, nxt = float(same_s.mean()), float(next_s.mean())
     print(f"  mean PnL per trade, same-print fill {same:+.5f}, next-event fill {nxt:+.5f}")
+    # Consecutive same-print trades share a print, so their PnLs are correlated: estimate the standard
+    # error from 100 batch means of contiguous trades, which are close to independent.
+    batches = same_s[: len(same_s) // 100 * 100].reshape(100, -1).mean(axis=1)
+    se_same = float(batches.std(ddof=1) / np.sqrt(100))
+    # Analytic long-run SE for lag-1 dependent same-print trades: Var = sigma^2 + 3/4 h^2, Cov_1 = -1/4 h sigma sqrt(2/pi).
+    se_analytic = math.sqrt((0.001**2 + 0.75 * 0.005**2 - 0.5 * 0.005 * 0.001 * math.sqrt(2.0 / math.pi)) / len(same_s))
+    print(f"  same-print standard error from batch means {se_same:.1e} (analytic {se_analytic:.1e}); z = {(same - 0.0025) / se_same:+.2f}")
+    assert abs(same - 0.0025) < 4 * se_same and f"{se_same:.1e}" == "9.5e-06"
+    assert abs(se_same - se_analytic) / se_analytic < 0.15
+    assert f"{0.001 / np.sqrt(200_000):.1e}" == "2.2e-06"
     # Theory: half the time consecutive prints sit on opposite sides; then the contrarian signal earns the
     # half-spread h. Otherwise the signal is noise with zero mean. So E[same] is about h / 2 = 0.0025.
     print(f"  theory: same-print about h/2 = {0.005 / 2:.4f}, next-event about -h = {-0.005:.4f}")
     # Note 09 example 3 quotes the seed-11 printed value +0.00249 and the theory value about +0.0025.
     assert f"{same:+.5f}" == "+0.00249"
-    assert abs(same - 0.0025) < 0.0002
     # A realistic fill pays the half-spread h and then holds one mid step, which is independent of the
     # signal and has mean 0, so E[next] = -h; the standard error is 0.001 / sqrt(trades), about 2.2e-6.
-    assert f"{nxt:+.4f}" == "-0.0050" and abs(nxt - (-0.005)) < 5 * 0.001 / np.sqrt(200_000)
+    assert f"{nxt:+.4f}" == "-0.0050" and abs(nxt - (-0.005)) < 4 * 0.001 / math.sqrt(len(next_s))
 
     print("Square-root impact")
     for vol, part in ((0.02, 0.01), (0.02, 0.04), (0.015, 0.10)):
@@ -509,6 +545,15 @@ def main() -> None:
     assert f"{sqrt_impact_bps(0.02, 0.01):.1f}" == "20.0"
     assert f"{sqrt_impact_bps(0.02, 0.04):.1f}" == "40.0"
     assert f"{sqrt_impact_bps(0.015, 0.10):.1f}" == "47.4"
+    # Second route: the first two are exact (sqrt(1/100) = 1/10, sqrt(4/100) = 2/10), the third by squaring.
+    assert Fraction("0.02") * Fraction(1, 10) * 10_000 == 20 and Fraction("0.02") * Fraction(2, 10) * 10_000 == 40
+    assert 47.35**2 < (0.015 * 1e4) ** 2 * 0.10 < 47.45**2
+    # If impact grows as sqrt(q) while the metaorder executes, the average cost per share is 2/3 of the final
+    # impact: midpoint-rule quadrature of sqrt(q / Q) over [0, Q].
+    m = 1_000_000
+    avg = float(np.mean(np.sqrt((np.arange(m) + 0.5) / m)))
+    print(f"  average of sqrt(q / Q) over the metaorder by quadrature {avg:.6f} (2/3 = {2 / 3:.6f})")
+    assert abs(avg - 2 / 3) < 1e-6
 
     print("all assertions passed")
 

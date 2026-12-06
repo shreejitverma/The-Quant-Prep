@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <iostream>
 #include <random>
+#include <stdexcept>
 #include <vector>
 
 namespace {
@@ -424,6 +425,43 @@ void test_itch_counters_account_for_every_message() {
     EXPECT(bb.applied + bb.skipped + bb.errors == 6);
 }
 
+// frame() must refuse what its 2-byte length cannot describe instead of writing the size
+// modulo 65,536, and must leave the stream untouched when it refuses.
+void test_itch_frame_rejects_unframeable_messages() {
+    namespace it = lob::itch;
+    const char stock[9] = "TEST    ";
+    std::vector<std::uint8_t> stream;
+    it::frame(stream, it::encode_add(1, 0, 1, 'B', 100, stock, 500));
+    const std::vector<std::uint8_t> before = stream;
+    EXPECT(before.size() == 2 + 36 && before[0] == 0 && before[1] == 36);
+
+    auto refused_with = [&](const std::vector<std::uint8_t>& msg) -> int {
+        try {
+            it::frame(stream, msg);
+        } catch (const std::length_error&) {
+            return 1;
+        } catch (const std::invalid_argument&) {
+            return 2;
+        }
+        return 0;
+    };
+    // 65,536 bytes would be written as length 0, 65,537 as length 1: both refused.
+    EXPECT(refused_with(std::vector<std::uint8_t>(65'536, 'A')) == 1);
+    EXPECT(refused_with(std::vector<std::uint8_t>(65'537, 'A')) == 1);
+    EXPECT(refused_with({}) == 2);
+    EXPECT(stream == before);  // nothing half-written
+
+    // The largest framable message goes through with length 0xFFFF and the stream still parses:
+    // the add before it is applied and the oversized 'A' block (longer than its 36 bytes) is too.
+    std::vector<std::uint8_t> big = it::encode_add(1, 0, 2, 'S', 50, stock, 600);
+    big.resize(it::kMaxFramedLength, 0);
+    EXPECT(refused_with(big) == 0);
+    EXPECT(stream.size() == before.size() + 2 + 65'535 && stream[38] == 0xFF && stream[39] == 0xFF);
+    it::BookBuilder bb(1);
+    EXPECT(bb.apply_stream(stream.data(), stream.size()) == it::Status::Ok);
+    EXPECT(bb.applied == 2 && bb.errors == 0 && bb.bid_shares(500) == 100 && bb.ask_shares(600) == 50);
+}
+
 }  // namespace
 
 int main() {
@@ -439,6 +477,7 @@ int main() {
     test_itch_errors();
     test_itch_rejects_do_not_mutate();
     test_itch_counters_account_for_every_message();
+    test_itch_frame_rejects_unframeable_messages();
     std::cout << (g_total - g_failures) << "/" << g_total << " assertions passed" << std::endl;
     return g_failures == 0 ? 0 : 1;
 }

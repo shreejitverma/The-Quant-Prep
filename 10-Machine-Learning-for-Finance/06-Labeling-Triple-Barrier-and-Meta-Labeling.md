@@ -33,7 +33,9 @@ sources: [Lopez de Prado - Advances in Financial Machine Learning (Wiley 2018) c
 Labeling every bar produces heavily overlapping, mostly uninformative samples.
 Lopez de Prado (2018, section 2.5.2) samples events with a symmetric CUSUM filter (the CUSUM idea goes back to Page 1954): keep running sums $S^+_t = \max(0, S^+_{t-1} + r_t)$ and $S^-_t = \min(0, S^-_{t-1} + r_t)$, and record an event and reset the sum whenever $S^+_t > h$ or $S^-_t < -h$.
 An event therefore means "price has moved by about $h$ since the last event", which adapts the sampling rate to activity.
-On 100,000 iid standard normal returns (seed 1) the filter fires about 41.93 times per 100 bars at $h = 1$ standard deviation, 19.75 at $h = 2$ and 7.45 at $h = 4$; these are seeded simulation values, good to about one percent.
+On 100,000 iid standard normal returns (seed 1), the filter fires about 41.93, 19.75 and 7.45 times per 100 bars at thresholds of 1, 2 and 4 standard deviations.
+Using batch means of the event indicators in both streams, the combined standard errors versus an independent 400,000-bar run are about 0.126, 0.090 and 0.055 events per 100 bars.
+The observed differences are about 0.75, 2.14 and 0.10 combined standard errors, respectively.
 
 ### Fixed-horizon labels and their problems
 
@@ -43,7 +45,7 @@ The textbook label is $y_t = \mathrm{sign}(r_{t,t+h})$ if $|r_{t,t+h}| > \tau$, 
 - Path blindness: a position that would have hit its stop on day 2 is labelled a winner if price recovers by day $h$; no risk manager would hold it.
 - Fixed clock: in calendar time, labels pack many information events into busy days and almost none into quiet ones.
 
-A first fix is a dynamic threshold $\tau_t = k\,\hat\sigma_t\sqrt h$ from a point-in-time volatility estimate (Lopez de Prado, section 3.3); at $k = 1$ the theoretical non-zero fraction is $2(1 - \Phi(1)) = 0.317$ in every regime.
+A first fix is a dynamic threshold $\tau_t = k\,\hat\sigma_t\sqrt h$ from a point-in-time volatility estimate (Lopez de Prado, section 3.3); for independent Gaussian returns with volatility constant over the horizon, using the true volatility at $k = 1$ gives a non-zero fraction of $2(1 - \Phi(1)) = 0.317$ in every regime.
 
 ### The triple-barrier method
 
@@ -54,6 +56,7 @@ For an event at $t_0$ with volatility estimate $\hat\sigma_{t_0}$ (an exponentia
 - vertical barrier at $t_0 + h$.
 
 The label is $+1$ or $-1$ by whichever horizontal barrier is touched first; if the vertical barrier comes first, the label is either the sign of the return at $t_0 + h$ or 0, a choice that must be stated.
+In the worked examples a horizontal touch on the final day takes priority over expiry.
 The touch time $t_1$ is stored with the label: it defines the label's information interval $[t_0, t_1]$, which drives purging, embargo and uniqueness weights (see [Time-Series Cross-Validation: Purging and Embargo](02-Time-Series-Cross-Validation-Purging-Embargo.md)).
 Barriers can be switched off: no vertical barrier gives pure take-profit/stop-loss labels, no horizontal barriers gives fixed-horizon labels again, and side-specific barriers are used once a side is known.
 With a known side $s \in \{-1, +1\}$ the barriers are applied to the side-adjusted return $s\,r$, so for a short the profit-taking barrier sits below the entry price and the stop above it, and $k_{\text{pt}}$ and $k_{\text{sl}}$ may differ (Lopez de Prado, section 3.5).
@@ -121,7 +124,7 @@ $$
 z = \frac{p - \tfrac12}{\sqrt{p(1-p)}}, \qquad m = 2\Phi(z) - 1 \in (-1, 1).
 $$
 
-Sizes are small near $p = \tfrac12$ and grow smoothly: $p = 0.55$ gives 0.0801, $p = 0.6$ gives 0.1617 and $p = 0.7$ gives 0.3375.
+For an interior probability, sizes are small near $p = \tfrac12$ and grow smoothly: $p = 0.55$ gives 0.0801, $p = 0.6$ gives 0.1617 and $p = 0.7$ gives 0.3375.
 The signed position is the primary side times the size, $s_t\,m$.
 In meta-labeling $p$ is the probability that the primary side wins, so $m < 0$ (that is, $p < \tfrac12$) means skip the bet, not reverse it: the meta model was never trained to pick the opposite side, and the simulation below sets the size to zero when $p \le \tfrac12$.
 In practice sizes from overlapping bets are averaged and discretised to avoid churning on tiny changes in $p$ (sections 10.4 and 10.5).
@@ -135,7 +138,7 @@ Lopez de Prado also uses average uniqueness to set the bootstrap sample size in 
 
 ## Worked examples
 
-All numbers come from [triple_barrier_meta_labeling.py](code/triple_barrier_meta_labeling.py); simulation results are seeded and quoted as "about".
+All numbers come from [ml_06_triple_barrier.py](code/ml_06_triple_barrier.py); simulation results are seeded and quoted as "about".
 
 ### Example 1: CUSUM events by hand
 
@@ -175,9 +178,12 @@ The fixed threshold more than doubles the labelled fraction in the high-volatili
 The control row changes only the volatility input, from the EWMA estimate to the true value, and lands both regimes near the theoretical 0.317, so the remaining gap in the EWMA row comes from the estimate itself.
 A second control keeps the EWMA estimate but drops the first 300 days of each 2,000-day block: the fractions become 0.318 and 0.317, so the gap is the estimate's lag after each regime switch (too wide just after vol falls, too narrow just after it rises).
 The triple barrier labels more events than the fixed-horizon rule at the same width, because every fixed-horizon non-zero label is also a barrier touch (a path that ends beyond the barrier must have crossed it) and some paths touch and come back.
-The path matters: about 3.2% of the barrier touches have a 5-day return of the opposite sign (stopped out and then recovered, or the reverse), so a fixed-horizon label would call them the other way.
+The path matters: about 3.2% of the barrier touches have a 5-day return of the opposite sign (stopped out and then recovered, or the reverse), so a terminal sign label would call them the other way.
+A thresholded fixed-horizon label could instead be zero.
 About 0.570 of events end at the vertical barrier and get label 0 under this rule.
-The mean holding period of these triple-barrier labels is about 4.27 days, the average concurrency is the same 4.27 (one label starts per bar, so mean concurrency equals mean length), and the average uniqueness is about 0.238 against 0.200 for fixed 5-day labels run through the same routine.
+The mean holding period is about 4.27 days, and average concurrency is about 4.27 active labels per bar with a small sample-edge effect.
+The average uniqueness is about 0.238 versus about 0.200 for fixed 5-day labels run through the same routine.
+A day-by-day scan checks the first-touch side and holding period for every event, including final-day touches and expiry.
 
 ### Example 4: meta-labeling a weak primary model
 
@@ -190,15 +196,18 @@ The meta model is a logistic regression on $z$ and an irrelevant feature, fitted
 | Meta threshold 0.5 | 0.547 | 0.679 | 0.712 | 0.695 | 0.358 | 0.275 |
 | Meta threshold 0.6 | 0.387 | 0.735 | 0.545 | 0.626 | 0.470 | 0.306 |
 | Meta threshold 0.7 | 0.237 | 0.787 | 0.357 | 0.491 | 0.573 | 0.290 |
-| Meta, size $2\Phi(z) - 1$ when $p > 0.5$ | 0.547 | - | - | - | - | 0.329 |
+| Meta, size $2\Phi(z_p) - 1$ when $\hat p > 0.5$ | 0.547 | - | - | - | - | 0.329 |
 | Oracle filter, true $p > 0.5$ | - | - | - | - | - | 0.278 |
 
+In the sizing row, $z_p = (\hat p - \tfrac12)/\sqrt{\hat p(1-\hat p)}$ uses the fitted probability, while $z$ is the input context feature.
 Per-event Sharpe is the mean over the standard deviation of P&L per event, counting skipped events as zero.
-Going from the primary to a 0.5 threshold barely moves $F_1$ (0.685 to 0.695) but multiplies the per-event Sharpe by about 6.4 as precision rises from 0.521 to 0.679; with symmetric unit barriers the P&L per bet is exactly $2 \times \text{precision} - 1$, which reproduces the table from the unrounded precisions (0.52145 gives 0.043 and 0.78653 gives 0.573; the rounded 0.521 and 0.787 would give 0.042 and 0.574).
-Raising the threshold keeps raising precision and P&L per bet, but among the three thresholds the per-event Sharpe peaks at 0.6 and falls back to about 0.290 at 0.7 as recall drops; scanning thresholds from 0.30 to 0.895 in steps of 0.005 puts the best filter at 0.635 with about 0.308.
-An oracle filter that knows the true probability does no better: about 0.278 at 0.5 and about 0.308 at its best threshold.
+Going from the primary to a 0.5 threshold barely moves $F_1$ (0.685 to 0.695) but multiplies the per-event Sharpe by about 6.4 as precision rises from 0.521 to 0.679; with symmetric unit barriers the P&L per bet is exactly $2 \times \text{precision} - 1$, which reproduces the table using more digits of the precisions (0.52145 gives 0.043 and 0.78653 gives 0.573; the rounded 0.521 and 0.787 would give 0.042 and 0.574).
+Raising the threshold keeps raising precision and P&L per bet, but among the three thresholds the per-event Sharpe peaks at 0.6 and falls back to about 0.290 at 0.7 as recall drops; an exploratory scan on the same test events from 0.30 to 0.895 in steps of 0.005 puts the best filter at 0.635 with about 0.308.
+On these same events, the oracle filter scores about 0.278 at 0.5 and about 0.308 at its best scanned threshold.
 Continuous sizing (mean size about 0.332 when betting) reaches about 0.329, above every filter including the oracle ones, because it puts more capital on events with a higher predicted success probability.
-For $\pm1$ payoffs, mean over standard deviation of $s \cdot \text{P\&L}$ is maximised by a size proportional to $E[\text{P\&L} \mid p] = 2p - 1$ (Cauchy-Schwarz); doing that with the true $p$ (betting only when $p > \tfrac12$) gives about 0.331, so the $2\Phi(z) - 1$ rule with an estimated $p$ comes close to that ceiling.
+For $\pm1$ payoffs, mean over standard deviation of $s \cdot \text{P\&L}$ is maximised by a size proportional to $E[\text{P\&L} \mid p] = 2p - 1$ (Cauchy-Schwarz), and with sizes restricted to $s \ge 0$ by $\max(2p - 1, 0)$; doing that with the true $p$ gives about 0.331 on the test events, against a population value of $\sqrt{E[s^2]/(1 - E[s^2])} = 0.333$.
+The $2\Phi(z_p) - 1$ rule using the fitted probability $\hat p$ has a population per-event Sharpe of 0.332, so it comes close to that ceiling.
+For the three fixed meta thresholds, each take rate, precision, recall and Sharpe lies within four standard errors of the population value of the same fitted rule, computed by quadrature over the two features; the coefficient on $z$ is 1.1 standard errors from its true value and the noise coefficient 2.3 standard errors from zero (standard errors about 0.019 and 0.016).
 
 ### Example 5: a high hit rate with no edge
 
@@ -225,6 +234,7 @@ Any claim of "67% winners" from such a strategy says nothing about skill; compar
 
 > [!question]- ml-label-triple-barrier-def | Define the triple-barrier label.
 > For an event at $t_0$: profit barrier $+k_{\text{pt}}\hat\sigma_{t_0}$, stop barrier $-k_{\text{sl}}\hat\sigma_{t_0}$, vertical barrier $t_0 + h$; the label is the sign of the first horizontal barrier touched, and on a vertical touch either the sign of the return or 0.
+> In the worked examples a horizontal touch on the final day takes priority over expiry.
 > The touch time $t_1$ is stored for purging and weighting.
 
 > [!question]- ml-label-gamblers-ruin | A symmetric random walk starts at 0 with barriers at $+a$ and $-b$. Probability of hitting $+a$ first, and expected time?
@@ -301,7 +311,7 @@ Any claim of "67% winners" from such a strategy says nothing about skill; compar
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [triple_barrier_meta_labeling.py](code/triple_barrier_meta_labeling.py) prints and asserts every number in this note (CUSUM events, exact lattice barrier probabilities with gambler's-ruin, path-enumeration and Monte Carlo checks, fixed against scaled labels across regimes with two controls, uniqueness with a brute-force check, and the meta-labeling study with a threshold scan and bet sizing).
+- Code: [ml_06_triple_barrier.py](code/ml_06_triple_barrier.py) prints and asserts every number in this note (CUSUM events against a direct scan, exact lattice barrier probabilities with gambler's-ruin, path-enumeration and Monte Carlo checks, the Brownian formula against a fine lattice, fixed against scaled labels across regimes with two controls and closed-form checks, triple-barrier labels against a brute-force path scan, uniqueness with a brute-force check, and the meta-labeling study against population values with a threshold scan and bet sizing).
 - Related: [Time-Series Cross-Validation: Purging and Embargo](02-Time-Series-Cross-Validation-Purging-Embargo.md) for $t_1$-based purging, [Feature Importance and Interpretability](07-Feature-Importance-and-Interpretability.md) for what the secondary model uses, [Kelly Criterion and Position Sizing](../11-Risk-and-Trading/01-Kelly-Criterion-and-Position-Sizing.md) for sizing from an edge.
 
 ## Further reading

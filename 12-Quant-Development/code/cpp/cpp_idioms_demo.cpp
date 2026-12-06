@@ -38,10 +38,23 @@ int main() {
     std::printf("0.1 + 0.2 == 0.3 ? %s, difference %.6e\n", sum == 0.3 ? "true" : "false", sum - 0.3);
     check(sum - 0.3 == 0x1p-54 && prints_as(sum - 0.3, "%.6e", "5.551115e-17"), "0.1 + 0.2 - 0.3 = 2^-54 = 5.551115e-17");
     double px = 100.0;
-    for (int i = 0; i < 1000; ++i) px += 0.01;  // walk up 1000 ticks of 0.01
+    double rounding = 0.0;  // sum of the exact rounding errors of the 1000 additions (Knuth TwoSum)
+    for (int i = 0; i < 1000; ++i) {  // walk up 1000 ticks of 0.01
+        const double a = px;
+        const double b = 0.01;
+        const double s = a + b;
+        const double bv = s - a;
+        rounding += (a - (s - bv)) + (b - bv);  // exactly (a + b) - s in real arithmetic
+        px = s;
+    }
     std::printf("100.0 + 1000 x 0.01 in double = %.15f (exact 110), error %.3e\n", px, px - 110.0);
     check(prints_as(px, "%.15f", "110.000000000005116") && prints_as(px - 110.0, "%.3e", "5.116e-12"),
           "accumulated double drift: 110.000000000005116, error 5.116e-12");
+    // Independent route: in real arithmetic px + rounding = 100 + 1000 * double(0.01), and double(0.01)
+    // exceeds 0.01 by 2.0817e-19 (its exact binary expansion), so the drift must be 2.0817e-16 - rounding.
+    const double predicted_drift = 1000 * 2.0816681711721685e-19 - rounding;
+    std::printf("drift predicted from the 1000 rounding errors = %.3e\n", predicted_drift);
+    check(prints_as(predicted_drift, "%.3e", "5.116e-12"), "drift reconstructed from per-step rounding errors");
     Price ip = *parse_price("100");
     const Price tick = *parse_price("0.01");
     for (int i = 0; i < 1000; ++i) ip = ip + tick;

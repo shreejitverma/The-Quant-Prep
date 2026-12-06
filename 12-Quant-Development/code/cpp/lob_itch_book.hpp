@@ -24,6 +24,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <stdexcept>
 #include <unordered_map>
 #include <vector>
 
@@ -267,8 +268,16 @@ inline std::vector<std::uint8_t> encode_replace(std::uint16_t locate, std::uint6
     return m;
 }
 
-// Appends one message as a [u16 length][message] block.
+// Appends one message as a [u16 length][message] block. The length field is 2 bytes, so a
+// message over 65,535 bytes cannot be framed: writing its size modulo 65,536 would produce a
+// stream whose block boundaries are wrong from that point on (a 65,536-byte message would get
+// length 0). An empty message is refused too, because apply_stream() treats a zero-length block
+// as malformed. Both throw before the stream is touched.
+inline constexpr std::size_t kMaxFramedLength = 0xFFFF;
+
 inline void frame(std::vector<std::uint8_t>& stream, const std::vector<std::uint8_t>& msg) {
+    if (msg.empty()) throw std::invalid_argument("lob::itch::frame: empty message");
+    if (msg.size() > kMaxFramedLength) throw std::length_error("lob::itch::frame: message longer than 65535 bytes");
     put_be(stream, msg.size(), 2);
     stream.insert(stream.end(), msg.begin(), msg.end());
 }

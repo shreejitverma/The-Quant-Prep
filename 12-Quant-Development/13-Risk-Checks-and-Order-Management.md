@@ -145,7 +145,7 @@ Design principles that interviews probe:
 | 8 | ExecutionReport | from venue |
 | 9 | OrderCancelReject | from venue |
 
-Key tags: ClOrdID (11) is the client's id for each request (every cancel and replace gets a new one), OrigClOrdID (41) names the last accepted ClOrdID of the order being cancelled or replaced, OrderID (37) is the venue's id, ExecID (17) is unique per execution report, OrderQty (38), Price (44), Side (54), Symbol (55), LastQty (32) and LastPx (31) describe the latest fill, CumQty (14) and LeavesQty (151) the totals, and AvgPx (6) the average fill price.
+Key tags: ClOrdID (11) is the client's id for each request (every cancel and replace gets a new one), OrigClOrdID (41) names the previous ClOrdID of the order being cancelled or replaced (the last one the venue has not rejected and not the first of the day), OrderID (37) is the venue's id, ExecID (17) is unique per execution report, OrderQty (38), Price (44), Side (54), Symbol (55), LastQty (32) and LastPx (31) describe the latest fill, CumQty (14) and LeavesQty (151) the totals, and AvgPx (6) the average fill price.
 
 ExecType (150) says what this report is about; OrdStatus (39) says what state the order is in afterwards.
 FIX 4.4 values of ExecType: 0 New, 3 Done for day, 4 Canceled, 5 Replaced, 6 Pending Cancel, 7 Stopped, 8 Rejected, 9 Suspended, A Pending New, B Calculated, C Expired, D Restated, E Pending Replace, F Trade (partial fill or fill), G Trade Correct, H Trade Cancel, I Order Status; the older values 1 and 2 (partial fill, fill) were replaced by F.
@@ -194,6 +194,7 @@ stateDiagram-v2
     PendingReplace --> Canceled: unsolicited 150=4, our replace becomes moot
     PendingReplace --> Expired: 150=C, our replace becomes moot
     PendingReplace --> Rejected: 150=8, the replace was sent before the ack
+    Filled --> PendingReplace: 35=G sent to raise the quantity of a filled order
     Filled --> [*]
     Canceled --> [*]
     Rejected --> [*]
@@ -211,15 +212,28 @@ The transitions that bite in production:
   A reject for a request the venue accepted, a reject naming the order's own ClOrdID, and a Pending Cancel, Canceled or Replaced report naming a request that is not in flight are reconciliation failures.
 - **Replace in flight.** Until 150=5 arrives, either the old or the new terms can execute, so exposure is max(old leaves, new leaves) at the worse price.
   A replace cannot leave an order below CumQty: if fills crossing the request reach or pass the new quantity, the venue amends the order quantity to CumQty and reports 150=5 with OrdStatus Filled (C.3.b, C.3.c).
-- **Cancel over a pending replace.** A cancel may be sent while a replace is still in flight, with OrigClOrdID set to the last accepted ClOrdID; the order is then Pending Cancel, either set of terms can still execute, and the venue answers the replace and the cancel separately.
+- **Cancel over a pending replace.** A cancel may be sent while a replace is still in flight; the order is then Pending Cancel, either set of terms can still execute, and the venue answers the replace and the cancel separately.
+  Its OrigClOrdID is the last ClOrdID the venue has not rejected, which is the replace's own ClOrdID while that replace is in flight: Appendix D chains a second request this way "on an optimistic basis" (D.2.a), and a venue may instead refuse the second request because the order is pending replace (D.2.d).
+  With no request in flight that is simply the last accepted ClOrdID.
   Refusing that cancel would leave the order live under the kill switch until the replace resolves.
+- **Lineage of an answer.** The venue's answer to a cancel or replace (150=6, 150=E, 150=5, or the 150=4 that confirms your cancel) carries in OrigClOrdID the ClOrdID the venue last accepted for the order, and that is not always the OrigClOrdID you sent.
+  A cancel chained behind a replace in flight goes out naming the replace; the venue answers it against the replace if it accepted the replace, and against the older ClOrdID if it rejected it.
+  So check each answer against the ClOrdID your own book last saw accepted, not against the request's outbound OrigClOrdID and not against "any id in this order's chain", and require a fill to name that ClOrdID too.
+  Otherwise, after A is replaced by B, a 150=5 for a later replace that names A (or names nothing) commits new terms, and a fill naming the superseded A is booked.
+  The acknowledgement of a request also carries its own pending OrdStatus, as in the re-opening scenario below (C.1.c), or Pending Cancel when your cancel is also in flight, since Pending Cancel outranks Pending New and Pending Replace; the pre-request status tolerated on a fill that crossed your request is not tolerated on the ack of that request.
 - **Unsolicited cancels and expiries.** IOC remainders, end of day, venue-side risk or cancel-on-disconnect produce 150=4 or 150=C with no request from you, on the order's current ClOrdID.
   The order ends even when your cancel or replace is in flight; that request becomes moot, and the venue's later reject for it is the too-late answer above.
   One that arrives before the New ack is also an implicit acknowledgement, like a fill before the ack below: the order was live at the venue, and the late ack, if it still comes, is counted and ignored.
 - **Fill before acknowledgement.** Some flows deliver a fill before the New ack; treat it as an implicit acknowledgement.
-  The late ack still shows the pre-fill quantities (CumQty 0, LeavesQty the order quantity), so check that it adds up to the order, then count it and ignore it rather than treat it as an illegal transition.
+  The late ack still shows the pre-fill quantities (CumQty 0, LeavesQty the order quantity), so check each field against the order as first entered (CumQty between 0 and the original quantity and no more than your own CumQty, LeavesQty the rest of the original quantity), then count it and ignore it rather than treat it as an illegal transition.
+  Checking only that the two add up is not enough: after a 100-share order is re-opened and reaches CumQty 120, an "ack" with CumQty 110 and LeavesQty -10 still adds up to 100.
   Likewise a cancel sent before the ack can be followed by the ack itself (150=0, OrdStatus 0) and only then by the cancel (B.1.d, B.1.e).
-- **Terminal means terminal.** A report that moves a Filled, Canceled, Rejected or Expired order is not a state change you apply; it is evidence that your book and the venue's disagree.
+- **Re-opening a filled order.** FIX 4.4 lets a replace that raises OrderQty above CumQty re-open a Filled order: the venue answers Pending Replace (150=E) with LeavesQty 0, then 150=5 with OrdStatus Partially filled and the new LeavesQty, or rejects with 35=9 and OrdStatus Filled (C.1.c).
+  The same thing happens by accident when a replace that raises the quantity crosses the fill that completes the order.
+  So a Filled order with such a replace in flight is not finished: the extra quantity counts as open exposure from the moment the replace is sent, and the order stays on the kill switch's cancel list until the venue answers.
+- **Ended means ended.** A report that moves a Canceled, Rejected or Expired order, or a Filled order with no replace in flight, is not a state change you apply; it is evidence that your book and the venue's disagree.
+- **Refuse a message whole.** A report that fails reconciliation must leave the book exactly as it was: apply it to a copy and commit only if the result agrees with the report's CumQty, LeavesQty and OrdStatus.
+  Half-applying it (taking the new terms of a replace whose quantities are wrong, or zeroing the leaves on a cancel confirmation with the wrong CumQty) hides exposure at the moment the kill switch needs the truth.
 
 Patching these races one branch at a time is how gateways end up with a false kill on one race and a silent hole on the next.
 The repo's gateway keeps, for every order, a ledger of each ClOrdID it sent (the order, each cancel, each replace) and the state of that request: in flight, implied (filled or ended by the venue before its ack), accepted, rejected, or moot (the order ended first).
@@ -294,7 +308,7 @@ The confirmation (150=5, ClOrdID R3, OrigClOrdID O3b) applies the new terms: qua
 
 A report arrives saying the already Filled O1 was Canceled.
 The state machine rejects the transition as illegal and latches the kill switch with the reason "execution report does not reconcile with the order book".
-The gateway returns cancels for the 2 live orders, O10b and O3b, each under its current ClOrdID, which for O3b is R3 after the replace (a cancel with OrigClOrdID O3b would be rejected by the venue).
+The gateway returns cancels for the 2 live orders, O10b and O3b, each under its last accepted ClOrdID, which for O3b is R3 after the replace (the venue no longer knows the order as O3b).
 It rejects the new order O11 with "kill switch" and still accepts the cancel request for R3.
 Re-arming is a separate, deliberate human action.
 
@@ -314,6 +328,7 @@ Re-arming is a separate, deliberate human action.
 - Floating-point prices in limit checks: in IEEE double, $100.0 \times (1 + 0.15)$ evaluates to 114.99999999999999, so a 15% collar wrongly rejects a buy at exactly 115.00, while the integer-cent comparison accepts it.
   Use integer ticks or cents.
 - Unchecked integer overflow in qty $\times$ price for absurd inputs: validate ranges first, and saturate aggregates such as gross exposure, which can pass int64 even when every input is in range, so an unrepresentable total fails the check closed instead of wrapping negative.
+  Reject on the saturated value itself, before doing arithmetic with it: a replace's worst case pairs the larger quantity with the larger price, and subtracting the order's present notional from a saturated product can leave exactly the credit that remains, which passes.
 - A kill switch that only stops the strategy but leaves resting orders live, or that unlatches automatically.
 - Post-trade monitoring that depends on a human watching a screen; the control has to stop order entry automatically.
 
@@ -341,7 +356,7 @@ Re-arming is a separate, deliberate human action.
 > After the content checks, so only orders that would actually go out consume rate; a burst of rejected orders should not block valid ones. Cancels must never be throttled or blocked, because they reduce risk; replaces count because they can add risk.
 
 > [!question]- qd-oms-kill-switch | Describe a kill switch that fails safe.
-> Latched on manual action or automatically on reconciliation failures, limit breaches or loss of drop copy; when on it rejects all new orders and replaces, sends cancels for every live order under its current ClOrdID (or relies on venue mass cancel and cancel-on-disconnect), still allows cancels, keeps the first reason, and is re-armed only by a human after review.
+> Latched on manual action or automatically on reconciliation failures, limit breaches or loss of drop copy; when on it rejects all new orders and replaces, sends cancels for every live order under its last non-rejected ClOrdID (or relies on venue mass cancel and cancel-on-disconnect), still allows cancels, keeps the first reason, and is re-armed only by a human after review.
 
 > [!question]- qd-oms-cum-leaves | State the quantity invariant of an execution report and what to do if it fails.
 > For a live order CumQty (14) + LeavesQty (151) = OrderQty (38), and CumQty increases by LastQty (32) on each fill. If a report breaks it, or LastQty exceeds LeavesQty (overfill), your book and the venue's disagree: stop sending new risk, cancel, and reconcile by hand.
@@ -362,7 +377,7 @@ Re-arming is a separate, deliberate human action.
 > On the worst case while it is in flight: either set of terms can execute, so count max(old leaves, new leaves) = 300 shares at the worse price 105.00. The repo's gateway then reports a worst-case long of 900 and gross exposure of USD 101,550 for the example book.
 
 > [!question]- qd-oms-clordid-chain | Why does every cancel and replace need its own ClOrdID, and how do you key the order?
-> FIX requires each request to carry a unique ClOrdID (11) with OrigClOrdID (41) naming the order's last accepted ClOrdID, so replies can be matched to the request. Key the order internally by its first ClOrdID and keep an alias map from every id in the chain, or use the venue's OrderID (37).
+> FIX requires each request to carry a unique ClOrdID (11) with OrigClOrdID (41) naming the order's last non-rejected ClOrdID (the last accepted one, or a replace still in flight), so replies can be matched to the request. Key the order internally by its first ClOrdID and keep an alias map from every id in the chain, or use the venue's OrderID (37).
 
 > [!question]- qd-oms-avgpx | O1 fills 200 at 100.00 and 300 at 99.98. What is AvgPx (6)?
 > 99.988: $(200 \times 100.00 + 300 \times 99.98)/500$.
@@ -379,12 +394,18 @@ Re-arming is a separate, deliberate human action.
 > [!question]- qd-oms-pending-precedence | Your order has a cancel pending and a fill arrives for all remaining shares. What OrdStatus does the fill carry under FIX 4.4, and what comes next?
 > OrdStatus 6 (Pending Cancel) if the venue had already acknowledged the cancel, because pending states outrank Filled; LeavesQty is 0. The venue then rejects the cancel with 35=9 carrying OrdStatus 2 (Filled), and only then is the order terminal in your book (FIX 4.4 Appendix D, B.1.c).
 
+> [!question]- qd-oms-reopen-filled | Your order is Filled and a replace raising its quantity from 100 to 120 is in flight. What is your open exposure, and what can the venue answer?
+> 20 shares at the worse of the two prices, from the moment the replace is sent. FIX 4.4 (Appendix D, C.1.c) lets the venue re-open the order: 150=5 with OrdStatus Partially filled, CumQty 100 and LeavesQty 20, or a 35=9 reject with OrdStatus Filled. Treating Filled as final would count zero exposure and then trip the kill switch on a legal report.
+
+> [!question]- qd-oms-atomic-refusal | An execution report fails reconciliation. What state should the order be left in?
+> Exactly the state before the report. Apply the report to a copy and commit only if the result agrees with its CumQty, LeavesQty and OrdStatus; then latch the kill switch. Half-applying it, for example zeroing LeavesQty on a cancel confirmation whose CumQty is wrong, removes exposure from the book just when the kill switch needs to know what is still live.
+
 > [!question]- qd-oms-hot-path | How do you keep pre-trade checks fast enough for an HFT order path?
 > One thread owns the risk state and processes orders and execution reports in sequence, so there are no locks; integer arithmetic on preallocated per-symbol state; constant-time checks (running totals of open quantity and notional instead of scans); no allocation or I/O on the path, with logging off-thread. Hardware or venue-provided risk layers take the same checks further.
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [pretrade_risk_oms.hpp](code/cpp/pretrade_risk_oms.hpp) (gateway, checks, state machine, idempotent reports, kill switch), [pretrade_risk_oms.cpp](code/cpp/pretrade_risk_oms.cpp) (every number above, printed and asserted), [tests/test_pretrade_risk_oms.cpp](code/cpp/tests/test_pretrade_risk_oms.cpp) (each check at its boundary, illegal transitions, duplicates, overfills, fill and cancel races, late acks, responses matched to the request ledger, contradictory answers, replace exposure, bad references, exposure overflow, kill switch, and a seeded model check that drives the gateway against an independently written venue with crossing messages, two-phase requests, replays and injected faults).
+- Code: [pretrade_risk_oms.hpp](code/cpp/pretrade_risk_oms.hpp) (gateway, checks, state machine, idempotent reports, kill switch), [pretrade_risk_oms.cpp](code/cpp/pretrade_risk_oms.cpp) (every number above, printed and asserted), [tests/test_pretrade_risk_oms.cpp](code/cpp/tests/test_pretrade_risk_oms.cpp) (each check at its boundary, illegal transitions, duplicates, overfills, fill and cancel races, late acks and their field bounds, responses matched to the request ledger, the ClOrdID and OrigClOrdID lineage and pending OrdStatus of each answer, contradictory answers, replace exposure, the re-opening of a filled order, refused reports leaving the book unchanged, bad references, exposure overflow, kill switch, and a seeded model check that drives the gateway against an independently written venue with crossing messages, two-phase requests, re-opened orders, replays and eight kinds of injected fault, each of which must trip the kill switch without changing the book).
 - Intraday risk and pre-trade limits: [Intraday Risk and Pre-Trade Limits](../18-Pricing-and-Risk-Systems/08-Intraday-Risk-and-Pre-Trade-Limits.md).
 - Enterprise risk engine architecture: [Risk Engine Architecture](../18-Pricing-and-Risk-Systems/07-Risk-Engine.md).
 - Order types and venue mechanics: [Limit Order Books and Order Types](../07-Market-Microstructure/01-Limit-Order-Books-and-Order-Types.md).

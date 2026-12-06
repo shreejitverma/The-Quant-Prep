@@ -98,7 +98,7 @@ $$
 
 $E[\max_a\hat Q(s, a)] \ge \max_aE[\hat Q(s, a)]$: the max of noisy, unbiased estimates is biased upward (Sutton and Barto, section 6.7).
 For ten actions whose estimates are independent $N(0, 1)$ errors around the same true value, the expected max is 1.5388 standard errors above it.
-Double Q-learning (van Hasselt 2010) keeps two tables, selects the best next action with one and evaluates it with the other, so the selection noise and evaluation noise are independent.
+Double Q-learning (van Hasselt 2010) keeps two tables, selects the best next action with one and evaluates it with the other, which avoids evaluating a selected maximum with the same estimates used to select it.
 The price is a possible bias in the other direction: van Hasselt shows the double estimator can underestimate the maximum.
 In trading, where rewards are dominated by price noise, this bias makes a learned policy look more profitable than it is and favours actions with noisy payoffs.
 
@@ -108,10 +108,10 @@ Value-based methods need a max over actions, which is awkward for continuous act
 Policy-gradient methods parameterise the policy $\pi_\theta(a \mid s)$ and climb the expected return $J(\theta)$ directly; the policy gradient theorem (Sutton and Barto, section 13.2) gives
 
 $$
-\nabla_\theta J(\theta) = E_\pi\big[\nabla_\theta\ln\pi_\theta(A_t \mid S_t)\,\big(G_t - b(S_t)\big)\big],
+\nabla_\theta J(\theta) = E_\pi\left[\sum_{t=0}^{T-1}\nabla_\theta\ln\pi_\theta(A_t \mid S_t)\,\big(G_t - b(S_t)\big)\right],
 $$
 
-where $G_t$ is the return from step $t$ (the discount factor is omitted here, as in an episodic problem with $\gamma = 1$) and $b$ is any baseline that does not depend on the action.
+Here $T$ is the episode length, $G_t$ is the undiscounted return from step $t$ and $b$ is any baseline that does not depend on the action.
 The baseline leaves the gradient unbiased because $\sum_a\pi_\theta(a \mid s)\nabla_\theta\ln\pi_\theta(a \mid s) = \nabla_\theta\sum_a\pi_\theta(a \mid s) = \nabla_\theta 1 = 0$, and a good baseline (an estimate of $V(s)$) cuts its variance, which matters when rewards are mostly price noise.
 REINFORCE uses the Monte Carlo return (section 13.3); actor-critic methods replace $G_t - V(S_t)$ by the TD error $r + \gamma V(S_{t+1}) - V(S_t)$ of a learned critic (section 13.5), trading variance for bias.
 
@@ -147,7 +147,7 @@ flowchart LR
 
 ## Worked examples
 
-All numbers come from [rl_execution_q_learning.py](code/rl_execution_q_learning.py); simulation results are seeded and quoted as "about".
+All numbers come from [ml_08_reinforcement_learning.py](code/ml_08_reinforcement_learning.py); simulation results are seeded and quoted as "about".
 The execution examples use impact $\eta = 1$ and risk penalty $\lambda\sigma^2 = 0.5$ per share squared.
 
 ### Example 1: Bellman by hand
@@ -180,7 +180,7 @@ TWAP is 56.9% dearer than the optimum: it pays less impact (20.00 against 36.00)
 
 Simulate 200,000 episodes (seed 5) in which the risk cost of a step is $0.5\,(x_{k+1}\Delta P)^2$ with $\Delta P \sim N(0, 1)$, whose expectation is the $0.5x_{k+1}^2$ of Example 2, and learn with $\varepsilon = 0.2$ exploration and step $1/\text{visits}$.
 The greedy policy of the learned table is $(5, 3, 1, 1, 0)$, the DP optimum, and its start-state value is about 0.08 above the true $-51.00$; double Q-learning also recovers the optimum, with a start-state value about 0.05 above.
-Both are single seeded runs: the sign and size of the remaining error are not a ranking of the two methods.
+These approximate value errors are seed-dependent observations from one run per method.
 The agent used 200,000 simulated episodes to learn what a single backward-induction sweep computes from the model: model-free learning pays for not knowing the dynamics.
 
 ### Example 4: maximisation bias
@@ -197,7 +197,7 @@ No amount of training in the wrong simulator fixes this; calibrating impact to y
 
 ### Example 6: a market-making MDP
 
-Inventory between $-3$ (short) and $+3$ (long), offsets of 0.5, 1.0 or 1.5 ticks below the mid for the bid and above it for the ask, independent fill probability $e^{-\delta}$ per side per period, reward equal to the offset earned on each fill minus $0.1q'^2$ on the inventory $q'$ after fills, a constant mid price (the penalty stands in for price risk), discount 0.99; value iteration converges to a sup-norm change below $10^{-11}$.
+Inventory between $-3$ (short) and $+3$ (long), offsets of 0.5, 1.0 or 1.5 ticks below the mid for the bid and above it for the ask, independent fill probability $e^{-\delta}$ per side per period, reward equal to the offset earned on each fill minus $0.1q'^2$ on the inventory $q'$ after fills, a constant mid price (the penalty stands in for price risk), discount 0.99; value iteration converges to a sup-norm change below $10^{-11}$, and policy iteration with exact linear solves gives the same values and quotes.
 
 | Inventory | $-3$ | $-2$ | $-1$ | $0$ | $+1$ | $+2$ | $+3$ |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -258,7 +258,7 @@ The value of being flat exceeds the value of holding $+3$ by about 2.439, the pr
 > Q-learning's target takes such a max at every step, so values and the attractiveness of noisy actions are overstated.
 
 > [!question]- ml-rl-double-q | How does double Q-learning fix maximisation bias?
-> Two tables: one selects $\arg\max_{a'}Q_A(s', a')$, the other evaluates it with $Q_B$, so selection and evaluation errors are independent (van Hasselt 2010); the double estimator can underestimate instead.
+> Two tables: one selects $\arg\max_{a'}Q_A(s', a')$, the other evaluates it with $Q_B$, so the same noisy estimates no longer both select and evaluate the action (van Hasselt 2010).
 > In Sutton and Barto's Example 6.7 the share of bad "left" actions over the first 300 episodes fell from about 0.378 to 0.117 in the note's run (optimal 0.05).
 
 > [!question]- ml-rl-deadly-triad | What is the deadly triad?
@@ -303,7 +303,7 @@ The value of being flat exceeds the value of holding $+3$ by about 2.439, the pr
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [rl_execution_q_learning.py](code/rl_execution_q_learning.py) prints and asserts every number in this note (Bellman by hand, the execution DP against TWAP and Almgren-Chriss, Q-learning and double Q-learning, maximisation bias, the simulator gap, and the market-making value iteration).
+- Code: [ml_08_reinforcement_learning.py](code/ml_08_reinforcement_learning.py) prints and asserts every number in this note (Bellman by hand, the execution DP against enumeration of every schedule, TWAP and Almgren-Chriss, Q-learning and double Q-learning against the exact $Q^*$, maximisation bias by two integrals and simulation, the simulator gap, and the market-making value iteration against policy iteration).
 - Related: [Optimal Execution: Almgren-Chriss](../07-Market-Microstructure/07-Optimal-Execution-Almgren-Chriss.md), [Inventory Risk and Avellaneda-Stoikov](../08-Market-Making/03-Inventory-Risk-and-Avellaneda-Stoikov.md), [Market Impact Models](../07-Market-Microstructure/06-Market-Impact-Models.md).
 
 ## Further reading
