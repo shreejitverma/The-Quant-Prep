@@ -51,7 +51,8 @@ The universe has a mean debt-to-equity ratio of 0.85, a median of 0.78, and a st
 
 During a call, the vendor's representative, Duncan Pryce, makes two statements.
 
-Statement 1: "In the macroeconomic model, we build the surprise series first and then estimate each stock's sensitivities by time-series regression. In the fundamental model, we specify the sensitivities first as standardized attributes and then estimate the factor returns by cross-sectional regression."
+Statement 1: "In the macroeconomic model, we build the surprise series first and then estimate each stock's sensitivities by time-series regression.
+In the fundamental model, we specify the sensitivities first as standardized attributes and then estimate the factor returns by cross-sectional regression."
 
 Statement 2: "Because both models are linear, the intercept in the fundamental model can be read as the stock's expected return, exactly as in the macroeconomic model."
 

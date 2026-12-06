@@ -44,7 +44,9 @@ He then checks P3 and P4 against the resulting APT equation.
 
 At the committee meeting, Achterberg and Okonjo each comment on the model.
 
-Achterberg (9 May): "The APT is attractive to us because it needs fewer and weaker assumptions than the CAPM. It assumes that a factor model describes returns, that diversification can eliminate asset-specific risk, and that no arbitrage opportunities exist among well-diversified portfolios. It does not require that investors choose portfolios using only means, variances, and correlations."
+Achterberg (9 May): "The APT is attractive to us because it needs fewer and weaker assumptions than the CAPM.
+It assumes that a factor model describes returns, that diversification can eliminate asset-specific risk, and that no arbitrage opportunities exist among well-diversified portfolios.
+It does not require that investors choose portfolios using only means, variances, and correlations."
 
 Okonjo (9 May): "The APT itself establishes that business cycle risk and inflation risk are the two priced factors, which is why I built a two-factor model rather than a three-factor one."
 

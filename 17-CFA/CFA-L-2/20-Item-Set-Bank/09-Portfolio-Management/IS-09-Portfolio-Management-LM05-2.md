@@ -47,7 +47,7 @@ Exhibit 2: Three-month index options available for the overlay
 
 | Contract | Delta |
 |---|---|
-| Call, strike 5% out of the money | 0.60 |
+| Call, strike 5% in the money | 0.60 |
 | Put, strike 5% out of the money | -0.40 |
 
 Abara and Wren then discuss the stress testing program.

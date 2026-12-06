@@ -188,13 +188,13 @@ Exhibit 2: Value at each year-end of EUR 1.000 invested at the start of 2012 (mo
 
 | Year-end | Value | Year-end | Value |
 |---|---|---|---|
-| Start of 2012 | 1.000 | 2018 | 1.106 |
-| 2012 | 1.084 | 2019 | 1.244 |
-| 2013 | 1.172 | 2020 | 1.302 |
-| 2014 | 1.251 | 2021 | 1.221 |
-| 2015 | 1.103 | 2022 | 1.318 |
-| 2016 | 1.035 | 2023 | 1.395 |
-| 2017 | 0.982 | 2024 | 1.452 |
+| Start of 2012 | 1.000 | 2018 | 1.125 |
+| 2012 | 1.084 | 2019 | 1.280 |
+| 2013 | 1.172 | 2020 | 1.445 |
+| 2014 | 1.251 | 2021 | 1.385 |
+| 2015 | 1.103 | 2022 | 1.560 |
+| 2016 | 1.035 | 2023 | 1.760 |
+| 2017 | 0.982 | 2024 | 1.981 |
 
 Ferrer asks whether rebalancing weekly would let the strategy react faster to new earnings.
 Zubiri reruns the backtest with weekly rebalancing and reports the annualized statistics in Exhibit 3.
@@ -225,7 +225,7 @@ He proposes to treat every company's quarterly EPS as available one month after 
    - C. Corvia.
 2. Measured on the year-end values in Exhibit 2, the maximum drawdown of the strategy is closest to: (LOS: los-09-06-c)
    - A. -21.5%.
-   - B. -32.4%.
+   - B. -50.4%.
    - C. -11.8%.
 3. Using Almendra's convention, moving from monthly to weekly rebalancing changes the strategy's Sortino ratio by approximately: (LOS: los-09-06-c)
    - A. -0.10.
@@ -494,11 +494,11 @@ Feldmann asks Reyes for a stress case in which the foundation holds ETF G for si
    - A. 9.0 months.
    - B. 10.3 months.
    - C. 18.0 months.
-2. In the base case, the expected net annual benefit to the foundation of Feldmann's proposal, implemented with the ETF that has the lower 12-month holding-period cost, is closest to: (LOS: los-09-03-h)
+2. In the base case, using Reyes's method to select the ETF with the lower 12-month holding-period cost, the expected net annual benefit to the foundation of Feldmann's proposal is closest to: (LOS: los-09-03-h)
    - A. USD 0.50 million.
    - B. USD 1.36 million.
    - C. USD 2.19 million.
-3. For the ETF used in Question 2, the lowest price per share at which an AP could fill Reyes's order with newly created shares without a loss, and the party that bears the creation costs, are: (LOS: los-09-03-a)
+3. For the ETF used in Question 2, the lowest price per share at which an AP could fill Reyes's order with newly created shares without a loss, and the party that bears the creation costs, are closest to: (LOS: los-09-03-a)
    - A. USD 32.03, borne by the foundation through the price it pays.
    - B. USD 32.11, borne by the foundation through the price it pays.
    - C. USD 32.11, borne by all ETF G shareholders in proportion to their holdings.
@@ -1057,9 +1057,11 @@ She also asks him to report the expected returns the model implies for two hypot
 
 At the committee meeting, Obi and Wierzbicki each comment on the model.
 
-Obi (14 March): "One drawback of the APT for us is that, like the CAPM, it requires investors to choose portfolios using only the means, variances, and correlations of returns. Its advantage is that it allows more than one factor."
+Obi (14 March): "One drawback of the APT for us is that, like the CAPM, it requires investors to choose portfolios using only the means, variances, and correlations of returns.
+Its advantage is that it allows more than one factor."
 
-Wierzbicki (14 March): "The APT does not need a risk-free asset. When none exists, the intercept of the pricing equation is the expected return on a well-diversified portfolio with zero sensitivity to every factor, and the model still rules out arbitrage among well-diversified portfolios."
+Wierzbicki (14 March): "The APT does not need a risk-free asset.
+When none exists, the intercept of the pricing equation is the expected return on a well-diversified portfolio with zero sensitivity to every factor, and the model still rules out arbitrage among well-diversified portfolios."
 
 A committee member asks whether the approved list should be trimmed if one of the portfolios turns out to be mispriced.
 Obi replies that the committee should first understand how the mispricing would be exploited and what would happen to prices as other investors traded on it.
@@ -1679,8 +1681,8 @@ Her draft offers three candidate reasons, and Thibodeau asks her to keep only th
 > B is wrong because it ranks on the lowest P/E: Bellcourt's P/E is $12.00/(-0.60) = -20.0$, the lowest number only because its earnings are negative, which is exactly why the curriculum prefers earnings yield (here $-5.00\%$, correctly ranked last) to P/E.
 > 2. **A.** Maximum drawdown is the worst percentage fall from a running peak to a later trough.
 > The running peak of 1.251 (end of 2014) is followed by a trough of 0.982 (end of 2017), so $\text{MDD} = (0.982 - 1.251)/1.251 = -0.2690/1.251 = -21.5028\%$, or about -21.5%.
-> No later decline from a running peak is larger; the 2021 fall from 1.302 to 1.221 is $-6.2212\%$.
-> B is wrong because it pairs the lowest value with the highest value, which comes after the trough: $(0.982 - 1.452)/1.452 = -32.3691\%$.
+> No later decline from a running peak is larger; the 2021 fall from 1.445 to 1.385 is $-4.1522\%$.
+> B is wrong because it pairs the lowest value with the highest value, which comes after the trough: $(0.982 - 1.981)/1.981 = -50.4291\%$.
 > A drawdown must be measured from a peak that precedes the trough.
 > C is wrong because it takes the largest single-year loss, 2015: $(1.103 - 1.251)/1.251 = -11.8305\%$, and ignores that the decline continued for two more years.
 > 3. **B.** Sortino ratio $= (r_p - r_{\text{target}})/\sigma_{\text{downside}}$ with a target of 0% and net-of-cost returns.
@@ -1688,7 +1690,7 @@ Her draft offers three candidate reasons, and Thibodeau asks her to keep only th
 > Weekly: $4.95/5.10 = 0.9706$.
 > Change $= 0.9706 - 1.2000 = -0.2294$, or about -0.23, so weekly rebalancing makes the strategy worse because the extra trading costs outweigh the gain from faster signals.
 > Gross returns rise by $6.60 - 5.70 = 0.90$ percentage points, but costs rise from $0.30$ to $1.65$ percentage points a year.
-> A is wrong because it uses Sharpe-style total volatility instead of downside deviation: $5.40/7.20 - 4.95/7.60 = 0.7500 - 0.6513 = 0.0987$, a fall of about 0.10.
+> A is wrong because it uses Sharpe-style total volatility instead of downside deviation: $4.95/7.60 - 5.40/7.20 = 0.6513 - 0.7500 = -0.0987$, a fall of about 0.10.
 > C is wrong because it uses gross-of-cost returns: $6.60/5.10 - 5.70/4.50 = 1.2941 - 1.2667 = +0.0275$; many strategies that look better at higher frequencies fail once transaction costs are included.
 > The 0.5% cash rate is not deducted, because Almendra's target return is zero.
 > 4. **C.** Using EPS figures before they were actually public is look-ahead bias.

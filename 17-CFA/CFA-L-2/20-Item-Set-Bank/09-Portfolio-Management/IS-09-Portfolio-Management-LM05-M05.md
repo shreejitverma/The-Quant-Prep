@@ -78,7 +78,7 @@ Okonkwo also notes that the family office's advisers are used to bank risk repor
    - C. Both statements.
 4. The response to the committee chair's request that Fontaine should give is closest to: (LOS: los-09-05-a)
    - A. USD 44.7 million; the mandate should be expected to underperform its benchmark by at least this amount in about one year in 20.
-   - B. USD 73.8 million; this is the maximum amount by which the mandate should be expected to underperform its benchmark in 19 years out of 20.
+   - B. USD 73.8 million; this is the maximum amount by which the mandate should be expected to underperform its benchmark over a year.
    - C. USD 73.8 million; the mandate should be expected to underperform its benchmark by at least this amount in about one year in 20.
 
 ## Answer key

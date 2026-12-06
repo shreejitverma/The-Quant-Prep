@@ -50,9 +50,11 @@ She also asks him to report the expected returns the model implies for two hypot
 
 At the committee meeting, Obi and Wierzbicki each comment on the model.
 
-Obi (14 March): "One drawback of the APT for us is that, like the CAPM, it requires investors to choose portfolios using only the means, variances, and correlations of returns. Its advantage is that it allows more than one factor."
+Obi (14 March): "One drawback of the APT for us is that, like the CAPM, it requires investors to choose portfolios using only the means, variances, and correlations of returns.
+Its advantage is that it allows more than one factor."
 
-Wierzbicki (14 March): "The APT does not need a risk-free asset. When none exists, the intercept of the pricing equation is the expected return on a well-diversified portfolio with zero sensitivity to every factor, and the model still rules out arbitrage among well-diversified portfolios."
+Wierzbicki (14 March): "The APT does not need a risk-free asset.
+When none exists, the intercept of the pricing equation is the expected return on a well-diversified portfolio with zero sensitivity to every factor, and the model still rules out arbitrage among well-diversified portfolios."
 
 A committee member asks whether the approved list should be trimmed if one of the portfolios turns out to be mispriced.
 Obi replies that the committee should first understand how the mispricing would be exploited and what would happen to prices as other investors traded on it.
