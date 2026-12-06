@@ -220,7 +220,7 @@ The transitions that bite in production:
   A cancel chained behind a replace in flight goes out naming the replace; the venue answers it against the replace if it accepted the replace, and against the older ClOrdID if it rejected it.
   So check each answer against the ClOrdID your own book last saw accepted, not against the request's outbound OrigClOrdID and not against "any id in this order's chain", and require a fill to name that ClOrdID too.
   Otherwise, after A is replaced by B, a 150=5 for a later replace that names A (or names nothing) commits new terms, and a fill naming the superseded A is booked.
-  The acknowledgement of a request also carries its own pending OrdStatus, as in the re-opening scenario below (C.1.c); the pre-request status tolerated on a fill that crossed your request is not tolerated on the ack of that request.
+  The acknowledgement of a request also carries its own pending OrdStatus, as in the re-opening scenario below (C.1.c), or Pending Cancel when your cancel is also in flight, since Pending Cancel outranks Pending New and Pending Replace; the pre-request status tolerated on a fill that crossed your request is not tolerated on the ack of that request.
 - **Unsolicited cancels and expiries.** IOC remainders, end of day, venue-side risk or cancel-on-disconnect produce 150=4 or 150=C with no request from you, on the order's current ClOrdID.
   The order ends even when your cancel or replace is in flight; that request becomes moot, and the venue's later reject for it is the too-late answer above.
   One that arrives before the New ack is also an implicit acknowledgement, like a fill before the ack below: the order was live at the venue, and the late ack, if it still comes, is counted and ignored.

@@ -33,7 +33,8 @@
 //     in OrigClOrdID the ClOrdID the venue last accepted for the order, which is not always the
 //     OrigClOrdID we sent: a cancel chained behind a replace in flight names that replace, and the
 //     venue answers it against the replace if it accepted it and against the older ClOrdID if it
-//     rejected it. A pending ack carries its own pending OrdStatus.
+//     rejected it. A pending ack carries its own pending OrdStatus, or Pending Cancel when our
+//     cancel is also in flight (Pending Cancel outranks Pending New and Pending Replace).
 //   * Late answers are counted and ignored: an ack overtaken by a fill or a venue end (an implicit
 //     ack), an ack or cancel reject for a request that became moot, a resent cancel reject for a
 //     request already rejected. A reject for a request the venue accepted, or for the order itself,
@@ -752,7 +753,8 @@ private:
             case Action::Confirm:
                 // Checked here because reconcile() below also admits the base status, for reports
                 // that crossed our request on the wire; a pending ack is not one of those.
-                if (er->ordStatus != pendingStatusOf(ev)) result = ApplyResult::Inconsistent;
+                if (er->ordStatus != pendingStatusOf(ev) && !(next.cancelPending() && er->ordStatus == OrdStatus::PendingCancel))
+                    result = ApplyResult::Inconsistent;
                 break;
             case Action::Ack:
                 req.state = RequestState::Accepted;
@@ -830,7 +832,7 @@ private:
     // While a cancel or replace is in flight the venue may report the pending status (it has seen
     // the request), Pending Replace (it has seen the replace but not a later cancel), or the base
     // status (the report crossed our request on the wire). Pending acks are held to their own
-    // status before this is reached (Action::Confirm).
+    // status, or Pending Cancel while a cancel is in flight, before this is reached (Action::Confirm).
     static ApplyResult reconcile(const Order& o, const ExecReport& er) {
         if (er.cumQty != o.cumQty || er.leavesQty != o.leavesQty) return ApplyResult::Inconsistent;
         if (!isTerminal(o.base) && o.cumQty + o.leavesQty != o.orderQty) return ApplyResult::Inconsistent;

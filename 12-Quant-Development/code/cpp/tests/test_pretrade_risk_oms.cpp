@@ -1451,24 +1451,25 @@ void test_pending_ack_must_carry_its_pending_status() {
     EXPECT(gw2.killed());
     EXPECT(gw2.onExecutionReport({"e2", "c", "x", ExecType::PendingCancel, OrdStatus::PendingCancel, 0, 0, 100, 0}) == ApplyResult::Applied);
 
-    // Pending Replace with the base status, and with Pending Cancel while our cancel is also in flight.
+    // Pending Replace with the base status is refused; with Pending Cancel while our cancel is also in
+    // flight it is accepted, since Pending Cancel outranks Pending Replace.
     RiskGateway gw3 = gateway();
     EXPECT(gw3.submit({"x", "ABC", Side::Buy, 100, 5'000}, 0) == RejectReason::None);
     ack(gw3, "x", "e1", 100);
     EXPECT(gw3.requestReplace("x", "r", 120, 5'000, 20 * kMs) == RejectReason::None);
     EXPECT(gw3.onExecutionReport({"e2", "r", "x", ExecType::PendingReplace, OrdStatus::New, 0, 0, 100, 0}) == ApplyResult::Inconsistent);
     EXPECT(gw3.requestCancel("x", "c") == RejectReason::None);
-    EXPECT(gw3.onExecutionReport({"e3", "r", "x", ExecType::PendingReplace, OrdStatus::PendingCancel, 0, 0, 100, 0}) == ApplyResult::Inconsistent);
-    EXPECT(gw3.onExecutionReport({"e4", "r", "x", ExecType::PendingReplace, OrdStatus::PendingReplace, 0, 0, 100, 0}) == ApplyResult::Applied);
+    EXPECT(gw3.onExecutionReport({"e3", "r", "x", ExecType::PendingReplace, OrdStatus::PendingCancel, 0, 0, 100, 0}) == ApplyResult::Applied);
+    EXPECT(gw3.order("x")->status == OrdStatus::PendingCancel && gw3.order("x")->replacePending());
 
-    // Pending New while our cancel is in flight: the order's status here is Pending Cancel, the ack's is not.
+    // Pending New while our cancel is in flight may carry either Pending New or the higher-precedence
+    // Pending Cancel; the base status is still refused.
     RiskGateway gw4 = gateway();
     EXPECT(gw4.submit({"x", "ABC", Side::Buy, 100, 5'000}, 0) == RejectReason::None);
     EXPECT(gw4.requestCancel("x", "c") == RejectReason::None);
-    EXPECT(gw4.onExecutionReport({"e1", "x", "", ExecType::PendingNew, OrdStatus::PendingCancel, 0, 0, 100, 0}) == ApplyResult::Inconsistent);
-    EXPECT(gw4.killed());
-    EXPECT(gw4.onExecutionReport({"e1", "x", "", ExecType::PendingNew, OrdStatus::PendingNew, 0, 0, 100, 0}) == ApplyResult::Applied);
-    EXPECT(gw4.order("x")->status == OrdStatus::PendingCancel);
+    EXPECT(gw4.onExecutionReport({"e1", "x", "", ExecType::PendingNew, OrdStatus::PendingCancel, 0, 0, 100, 0}) == ApplyResult::Applied);
+    EXPECT(gw4.onExecutionReport({"e2", "x", "", ExecType::PendingNew, OrdStatus::PendingNew, 0, 0, 100, 0}) == ApplyResult::Applied);
+    EXPECT(gw4.order("x")->status == OrdStatus::PendingCancel && !gw4.killed());
 }
 
 // Order A replaced by B. Each answer to a later request must name B, the ClOrdID the venue last

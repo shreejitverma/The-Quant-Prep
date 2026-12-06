@@ -235,7 +235,7 @@ Any claim of "67% winners" from such a strategy says nothing about skill; compar
 > [!question]- ml-label-triple-barrier-def | Define the triple-barrier label.
 > For an event at $t_0$: profit barrier $+k_{\text{pt}}\hat\sigma_{t_0}$, stop barrier $-k_{\text{sl}}\hat\sigma_{t_0}$, vertical barrier $t_0 + h$; the label is the sign of the first horizontal barrier touched, and on a vertical touch either the sign of the return or 0.
 > In the worked examples a horizontal touch on the final day takes priority over expiry.
-The touch time $t_1$ is stored for purging and weighting.
+> The touch time $t_1$ is stored for purging and weighting.
 
 > [!question]- ml-label-gamblers-ruin | A symmetric random walk starts at 0 with barriers at $+a$ and $-b$. Probability of hitting $+a$ first, and expected time?
 > $b/(a + b)$, and $ab$.

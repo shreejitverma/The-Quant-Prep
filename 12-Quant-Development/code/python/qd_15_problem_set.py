@@ -555,7 +555,14 @@ def independent_routes() -> None:
     # 2. Gap handling as sets of sequence numbers.
     received = [*range(1001, 1004), *range(1007, 1009), *range(1004, 1007), *range(1005, 1007)]
     assert sorted(set(received)) == list(range(1001, 1009)) and len(received) - len(set(received)) == 2
-    assert sorted(set(range(1004, 1007)) - set(range(1001, 1004))) == [1004, 1005, 1006]  # the request: 1004, count 3
+    seen = set(received[:5])  # packets 1 and 2
+    runs: list[tuple[int, int]] = []
+    for seq in sorted(set(range(min(seen), max(seen) + 1)) - seen):
+        if runs and sum(runs[-1]) == seq:
+            runs[-1] = (runs[-1][0], runs[-1][1] + 1)
+        else:
+            runs.append((seq, 1))
+    assert runs == gap_example().requests == [(1004, 3)]  # the request: 1004, count 3
     # 3. A/B double losses by simulating lines A and B independently over 200,000 days (no p^2 plugged in).
     gen = np.random.Generator(np.random.PCG64(15))
     days, n_pkts, p_line = 200_000, 20_000_000, 1e-5

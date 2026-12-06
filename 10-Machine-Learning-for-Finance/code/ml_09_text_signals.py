@@ -10,8 +10,9 @@ Backs 10-Machine-Learning-for-Finance/09-NLP-and-LLMs-for-Finance.md.
 4. Random high-dimensional embeddings are nearly orthogonal: sd of cosine about 1/sqrt(d).
 5. Exponentially decayed aggregation of news sentiment.
 6. Timestamp leakage: the same news signal backtested with date-level alignment (trades before the news) and with
-   publication-time alignment (trades after it). Only the alignment differs between the two runs; simulated IC and
-   Sharpe are compared with their closed forms.
+   publication-time alignment (trades after it). The two runs differ in return window and noise draw; a paired
+   control rescores the post-news drift with the announcement-day noise to show the gap is not a noise artefact.
+   Simulated IC and Sharpe are compared with their closed forms.
 
 Independent routes: tone, Jaccard and raw cosines as exact fractions from hand counts; tf-idf cosines against closed
 forms in a = ln 1.5 and b = ln 3; the random-embedding null against the exact density of the cosine of two isotropic

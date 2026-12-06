@@ -14,10 +14,11 @@ Sections (each prints its numbers and asserts them):
 Independent routes: the generators against their published references (PCG64 against a pure-Python
 PCG XSL RR 128/64 with O'Neill's multiplier, NumPy's published pcg64-testset-1/2 vectors, and 1,000
 words of NumPy's raw stream; std::mt19937's 10000th output against a pure-Python MT19937; SplitMix64
-against a vectorised NumPy implementation); Higham's summation bounds in exact rational arithmetic;
-the Black-Scholes value by quadrature; the normal tail probabilities by quadrature; the fuzz counts
-by an identity that classifies every input independently; the property-test and shrink counts by a
-hand trace; the replay counts by recounting with NumPy.
+against the reference implementation's published seed-0 words); Higham's summation bounds in exact
+rational arithmetic; the Black-Scholes value by quadrature; the normal tail probabilities by quadrature;
+the fuzz counts by an identity that classifies every input independently; the property-test and shrink
+counts by the closed-form failure rule (the buggy splitter fails exactly when max_child divides qty);
+the replay tie count by recounting with NumPy and the divergence index on a known extended output.
 
 Run: uv run --no-project --with numpy python 12-Quant-Development/code/python/qd_14_testing_numerical_code.py
 """
@@ -462,7 +463,7 @@ def split_property(fn, qty: int, max_child: int) -> bool:
     return sum(children) == qty and all(0 < c <= max_child for c in children)
 
 
-def shrink(fn, qty: int, max_child: int) -> tuple[int, int, int]:
+def shrink(fails, qty: int, max_child: int) -> tuple[int, int, int]:
     """Greedy shrinking: try smaller candidates, keep any that still fails, stop at a fixed point."""
     steps = 0
     improved = True
@@ -477,7 +478,7 @@ def shrink(fn, qty: int, max_child: int) -> tuple[int, int, int]:
             (qty - max_child, max_child),
         ]
         for q, m in candidates:
-            if q >= 1 and m >= 1 and (q, m) != (qty, max_child) and not split_property(fn, q, m):
+            if q >= 1 and m >= 1 and (q, m) != (qty, max_child) and fails(q, m):
                 qty, max_child = q, m
                 steps += 1
                 improved = True
@@ -497,7 +498,7 @@ def section_property() -> dict:
             first_fail = (qty, max_child)
             break
     assert first_fail is not None
-    q, m, steps = shrink(split_order_buggy, *first_fail)
+    q, m, steps = shrink(lambda q_, m_: not split_property(split_order_buggy, q_, m_), *first_fail)
     fixed_ok = all(split_property(split_order_fixed, rng.randint(1, 10_000), rng.randint(1, 1000)) for _ in range(2000))
     out = {"tried": tried, "first_fail": first_fail, "shrunk": (q, m), "steps": steps, "fixed_ok": fixed_ok}
     print("5. Property-based test of an order splitter (SplitMix64 seed 5)")
@@ -513,6 +514,7 @@ def section_property() -> dict:
     pairs = [(replay.randint(1, 10_000), replay.choice([100, 200, 500, 1000])) for _ in range(tried)]
     assert [q_ % m_ == 0 for q_, m_ in pairs] == [False] * (tried - 1) + [True] and pairs[-1] == first_fail
     assert all((q_ % m_ == 0) != split_property(split_order_buggy, q_, m_) for q_ in range(1, 60) for m_ in range(1, 20))
+    assert shrink(lambda q_, m_: q_ % m_ == 0, *first_fail) == (q, m, steps)
     assert fixed_ok
     return out
 
