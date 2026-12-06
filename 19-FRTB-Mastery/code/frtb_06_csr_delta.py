@@ -226,6 +226,7 @@ def ns_book() -> dict:
     medium = out["res"].scenario(Scenario.MEDIUM).get(NS, RiskMeasure.DELTA)
     ws = {(f.qualifier, f.label1, f.label2): f.weighted for f in medium.bucket("3").factors}
     out["ws_bank_a"] = (ws[("BANK-A", "5", "BOND")], ws[("BANK-A", "5", "CDS")])
+    assert close(out["ws_bank_a"][0], 0.05 * -40_000.0 / BP) and close(out["ws_bank_a"][1], 0.05 * 38_000.0 / BP)
     assert close(out["kb"][16], 0.12 * (5_000.0 + 3_000.0) / BP)  # MAR21.56: sum of absolute weighted sensitivities
     # Closed form for the cross-bucket step, written with the gamma matrix typed here.
     ref = oracle(NS, NS_BOOK, COVERED_AA)[Scenario.MEDIUM]

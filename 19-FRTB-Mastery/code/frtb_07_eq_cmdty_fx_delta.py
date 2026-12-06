@@ -190,6 +190,7 @@ def equity() -> dict:
     ws = {(f.qualifier, f.label2): f.weighted for f in medium.bucket("8").factors}
     out["ws8"] = ws
     w_spot, w_repo, w_bank = ws[("MEGATECH", "SPOT")], ws[("MEGATECH", "REPO")], ws[("BANKCO", "SPOT")]
+    assert close(w_spot, 0.50 * 20_000_000.0) and close(w_repo, 0.0050 * -10_000_000.0) and close(w_bank, 0.50 * -8_000_000.0)
     # Bucket 8 by hand: three factors with the MAR21.78 correlations written out.
     k8 = math.sqrt(
         w_spot**2 + w_repo**2 + w_bank**2 + 2 * 0.999 * w_spot * w_repo + 2 * 0.25 * w_spot * w_bank + 2 * 0.25 * 0.999 * w_repo * w_bank
@@ -253,6 +254,9 @@ def commodity() -> dict:
     assert close(out["kb"]["3"], w * math.sqrt(2.0 * (1.0 - 0.40)))
     # Footnote 21: Brent one-year Le Havre against WTI five-year Oklahoma.
     out["fn21"] = 0.95 * 0.99 * 0.999
+    fn21 = [((2, "BRENT", 1.0, "LE-HAVRE"), 1_000_000.0), ((2, "WTI", 5.0, "OKLAHOMA"), 1_000_000.0)]
+    got = check(CM, cm_sens(fn21), oracle(fn21, lambda f: TYPED_CM_RW[f[0]], cm_rho, typed_cm_gamma, None), USD)
+    assert close(got["scen"]["medium"], 0.35 * 1_000_000.0 * math.sqrt(2.0 * (1.0 + out["fn21"])))
     # A pure location spread: WTI Cushing against WTI Houston, same tenor.
     loc = [((2, "WTI", 1.0, "CUSHING"), 5_000_000.0), ((2, "WTI", 1.0, "HOUSTON"), -5_000_000.0)]
     got = check(CM, cm_sens(loc), oracle(loc, lambda f: TYPED_CM_RW[f[0]], cm_rho, typed_cm_gamma, None), USD)

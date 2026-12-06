@@ -63,7 +63,8 @@ No floor is allowed on credit spreads in delta (FAQ4 to MAR21.9).
 - With two ratings mapping to different weights the higher weight applies; with three or more, the higher of the two lowest (FAQ1 to MAR21.51, following CRE21.10 and CRE21.11).
   Unrated issuers may be mapped from internal ratings with supervisory approval, or take the non-rated weights.
 - Non-tranched GSE mortgage-backed securities such as Fannie Mae and Freddie Mac MBS go to bucket 2 at 1.0% (FAQ2 to MAR21.51).
-- An index goes to buckets 17 or 18 only under the index conditions of MAR21.31 to MAR21.33 (at least 20 constituents, no constituent above 25%, and so on); otherwise it is looked through, or assigned to a sector bucket if more than 75% of it maps there.
+- An index may be one risk factor only under the conditions of MAR21.31 (at least 20 constituents, no constituent above 25%, and so on); an index that fails them must be looked through (MAR21.34).
+  Without look-through it goes to a sector bucket, as a single name, if more than 75% of it by weight maps there, and only otherwise to an index bucket: 17 if at least 75% of it is investment grade and 18 if not (MAR21.33).
 
 ### Within-bucket correlation (MAR21.54 to MAR21.56)
 
@@ -297,7 +298,8 @@ The EBA's market risk benchmarking collects SbM sensitivities, including CSR, an
 
 > [!question]- frtb-csr-index-buckets | When can a credit index position use buckets 17 or 18?
 > Only if the index meets MAR21.31: listed and widely recognised, at least 20 constituents, none above 25%, the largest 10% below 60% of the index and total market capitalisation of at least USD 40 billion.
-> Otherwise the bank looks through, or assigns the whole index to one sector bucket if more than 75% of it maps there (MAR21.33).
+> An index that fails those conditions must be looked through (MAR21.34).
+> An index that meets them still goes to one sector bucket, as a single name, if more than 75% of it by weight maps there; only otherwise does it go to bucket 17 (at least 75% investment grade) or 18 (MAR21.33).
 > Index names correlate at 80% within the bucket and the two index buckets at 75%.
 
 > [!question]- frtb-csr-ctp | How does the CTP differ from non-securitisation CSR?
