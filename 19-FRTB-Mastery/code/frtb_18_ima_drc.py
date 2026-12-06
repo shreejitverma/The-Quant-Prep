@@ -193,9 +193,12 @@ def section_4_book() -> None:
     longs = [o for o in book if o.jtd > 0]
     shorts = [o for o in book if o.jtd < 0]
     gross_long, gross_short = sum(o.jtd for o in longs), -sum(o.jtd for o in shorts)
+    assert len(longs) + len(shorts) == 60
+    assert (f"{100 * min(RATING_PD.values()):.2f}", f"{100 * max(RATING_PD.values()):.0f}") == ("0.02", "15")
     print(
-        f"   {len(longs)} long names with JTD {gross_long:,.1f}; {len(shorts)} short "
-        f"names with JTD {gross_short:,.1f}; net {gross_long - gross_short:,.1f}"
+        f"   60 obligors, PDs from {100 * min(RATING_PD.values()):.2f}% to {100 * max(RATING_PD.values()):.0f}%; "
+        f"{len(longs)} long names with JTD {gross_long:,.1f}; {len(shorts)} short names with JTD {gross_short:,.1f}; "
+        f"net {gross_long - gross_short:,.1f}"
     )
     assert (len(longs), len(shorts)) == (45, 15)
     assert (f"{gross_long:,.1f}", f"{gross_short:,.1f}", f"{gross_long - gross_short:,.1f}") == ("975.8", "329.2", "646.5")
@@ -264,6 +267,9 @@ def section_4_book() -> None:
     assert directional_range > 3.0 and max(balanced_values) / min(balanced_values) < 1.4
     assert f"{directional_range:.1f}" == "3.9"
     assert [float(q[3]) for q in quoted] == sorted((float(q[3]) for q in quoted), reverse=True)  # the relative hedge benefit grows
+    benefits = [100 - int(q[3]) for q in quoted]
+    assert (benefits[0], benefits[-1]) == (20, 77)
+    print(f"   recognised hedge benefit grows with correlation from {benefits[0]}% to {benefits[-1]}%")
 
 
 # ---------------------------------------------------------------------------

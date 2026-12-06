@@ -71,7 +71,8 @@ A corporate bond trade can therefore support both the issuer's credit spread and
 
 A risk factor passes if either holds, assessed "on a quarterly basis".
 
-1. "At least 24 real price observations per year (measured over the period used to calibrate the current ES model, with no more than one real price observation per day to be included in this count)", and "over the previous 12 months there must be no 90-day period in which fewer than four real price observations are identified". This criterion "must be monitored on a monthly basis".
+1. "At least 24 real price observations per year (measured over the period used to calibrate the current ES model, with no more than one real price observation per day to be included in this count)", and "over the previous 12 months there must be no 90-day period in which fewer than four real price observations are identified".
+   This criterion "must be monitored on a monthly basis".
 2. "At least 100 real price observations over the previous 12 months", again one per day.
 
 Some arithmetic makes the criteria concrete.

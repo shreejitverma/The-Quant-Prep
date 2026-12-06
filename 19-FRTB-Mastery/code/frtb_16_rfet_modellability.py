@@ -193,6 +193,11 @@ def section_4_buckets() -> None:
     trades += [(day(40 + 60 * k), 25.0) for k in range(6)]  # six a year at the long end
     assert len(trades) == 132
 
+    shared = (4.6, 6.9, 5.0, 7.0)
+    shared_buckets = [rfet.regulatory_bucket("C", x) for x in shared]
+    assert shared_buckets == [3, 3, 3, 3] and all(3.5 <= x < 7.5 for x in shared)
+    print(f"   {len(trades)} trades; 4.6y and 6.9y share row C bucket {shared_buckets[0]} [3.5, 7.5) with 5y and 7y")
+
     regulatory = rfet.rfet_by_bucket("C", trades, ASSESS)
     assert regulatory == rfet.rfet_by_edges(rfet.RFET_BUCKET_EDGES["C"], trades, ASSESS)
     edges_c = rfet.RFET_BUCKET_EDGES["C"]
