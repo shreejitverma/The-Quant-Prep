@@ -139,17 +139,17 @@ Name correlations are 7.5% and 12.5% (MAR21.78) and $\gamma = 15\%$ (MAR21.80).
 3. The alternative specification clips each $S_b$ to $\pm K_b$ and recomputes: capital is 9,941,579.
 4. High scenario: the raw argument is $-15.00$, the clip applies again and capital is 10,492,011, which binds.
 5. Low scenario: the argument is $+7.00$, no clip, and capital is 2,645,751.
-6. The switching point: the medium argument is exactly zero at $n = 18$.
-   With 17 names a side capital is 1,303,840; with 19 it is 9,520,896.
+6. The switching point that matters is the binding one: the high argument $1.75n - 0.125n^2$ is exactly zero at $n = 14$ (the medium one, $1.8n - 0.1n^2$, only at $n = 18$).
+   With 14 names a side capital is 3,346,640 (low scenario, no clip); with 15 it is 8,199,284 (high scenario, clipped).
 
-Going from 17 to 19 names a side multiplies the requirement by 7.30.
+Going from 14 to 15 names a side multiplies the requirement by 2.45.
 The cause is that $\gamma$ between buckets 9 and 10 exceeds the name correlations inside them, so the across-bucket matrix is not consistent with the within-bucket ones; the clip is the rule's patch, and it is discontinuous.
 
 ### Example 3 (P12): standardised DRC with a maturity mismatch
 
 Long 10,000,000 face of a BBB senior bond of issuer A, marked 400,000 below par, maturity 5 years; bought 6,000,000 of CDS protection on A maturing in 6 months; bought 4,000,000 of one-year protection on issuer B, rated BB.
 
-1. Gross JTD (MAR22.11) with LGD 75%: long A is $0.75 \times 10{,}000{,}000 - 400{,}000 = 7{,}100{,}000$; short A is $-4{,}500{,}000$; short B is $-3{,}000{,}000$.
+1. Gross JTD (MAR22.11) with the senior LGD of 75% (MAR22.12): long A is $0.75 \times 10{,}000{,}000 - 400{,}000 = 7{,}100{,}000$; short A is $-4{,}500{,}000$; short B is $-3{,}000{,}000$.
 2. Maturity scaling (MAR22.15): the six-month hedge counts for half, $-2{,}250{,}000$.
 3. Net A: $7{,}100{,}000 - 2{,}250{,}000 = 4{,}850{,}000$ long; B stays 3,000,000 short, because netting is per obligor only.
 4. $HBR = 4{,}850{,}000 / 7{,}850{,}000 = 0.617834$.
@@ -238,12 +238,12 @@ An implementation that compares a floating-point $30 \times 0.004$ with $0.12$ c
 > [!question]- frtb-ps-csr-bond-cds | P5. In CSR bucket 4: bond CS01 +12,000 and CDS CS01 -10,000 on ACME, bond CS01 +6,000 on BOLT, all at 5y. What is capital, and what does ACME alone cost?
 > $2{,}133{,}008$, high scenario; ACME alone costs 634,980.
 > $WS = 3.6$m, $-3.0$m and $1.8$m at a 3% weight (MAR21.53); bond against CDS has $\rho = 99.9\%$ and different names 35% (MAR21.54).
-> ACME's net weighted sensitivity is 600,000, but the basis correlation gives 617,738 medium and 634,980 low: full netting understates by 5.8%.
+> ACME's net weighted sensitivity is 600,000, but the basis correlation gives 617,738 medium and 634,980 low, 5.8% more than full netting.
 
 > [!question]- frtb-ps-vega-rw | P6. What are the vega risk weights by risk class, and what is the capital of +400,000 of 1y vega against -300,000 of 3y vega on one large-cap name?
 > 100% everywhere except large-cap equity at 77.78%; the calendar spread costs 108,629.
 > $RW = \min(0.55\sqrt{LH/10}, 1)$ with horizons 60, 120, 20, 60, 120 and 40 days (MAR21.92).
-> Option-maturity correlation is $e^{-0.01 \times 2/1} = 0.980199$ (MAR21.93); capital is 94,473 medium, 77,782 high and 108,629 low ($\rho = 0.960397$).
+> Option-maturity correlation is $e^{-0.01 \times 2/1} = 0.980199$ (MAR21.93, applied to equity by MAR21.94 with a delta correlation of 1 for one name); capital is 94,473 medium, 77,782 high and 108,629 low ($\rho = 0.960397$).
 
 > [!question]- frtb-ps-curvature-signs | P7. One equity risk factor. What is curvature capital for (CVR+, CVR-) of (-40, -90), (120, 30), (-20, 50) and (-15, 70)?
 > $0$, $120$, $50$ and $70$.
@@ -259,13 +259,13 @@ An implementation that compares a floating-point $30 \times 0.004$ with $0.12$ c
 > [!question]- frtb-ps-non-psd | P9. Is the GIRR tenor correlation matrix of MAR21.46 a valid correlation matrix? What follows?
 > No: its smallest eigenvalue is $-0.165140$ as published and $-0.165025$ from the unrounded formula.
 > The 40% floor is not the cause: without it the smallest eigenvalue is still $-0.149534$.
-> So $K_b$ is not a norm: a ten-tenor book along the offending eigenvector, with 262,317,530 of gross weighted sensitivity, has $K_b = 0$ in the medium scenario after the floor at zero.
+> So $K_b$ is not a norm: a ten-tenor book whose weighted sensitivities are the unit eigenvector times 100,000,000, 262,317,530 of gross weighted sensitivity, has $K_b = 0$ in the medium scenario after the floor at zero.
 > Validators should test for it and risk managers should not rely on SbM alone for curve-shape limits.
 
 > [!question]- frtb-ps-sb-clip | P10. Long 20 names in equity bucket 9 and short 20 in bucket 10, every |WS| = 1,000,000. What is equity delta capital?
 > $10{,}492{,}011$, high scenario, through the alternative specification.
 > In units of $10^{12}$ the across-bucket argument is $-4.00$ medium and $-15.00$ high, so $S_b$ is clipped to $\pm K_b$ (MAR21.4(5)(b)): 9,941,579 medium; low has $+7.00$ and 2,645,751.
-> The medium argument is exactly zero at 18 names; 17 names a side cost 1,303,840 and 19 cost 9,520,896.
+> The binding switch is the high argument, exactly zero at 14 names: 14 names a side cost 3,346,640 (low binds) and 15 cost 8,199,284 (high, clipped), 2.45 times as much.
 
 > [!question]- frtb-ps-allocation | P11. Allocate the P2 requirement to the USD and EUR desks by Euler, standalone and incremental methods.
 > Euler: 2,397,248.71 and 1,076,611.97, summing to 3,473,860.68.
@@ -297,7 +297,7 @@ An implementation that compares a floating-point $30 \times 0.004$ with $0.12$ c
 > Back-to-back barrier and listed Asian: excluded (MAR23.7).
 > Listed weather future: exotic, and the listing exclusion does not apply to exotic underlyings, 200,000.
 > European swaption: no RRAO.
-> Hedging the variance swap with a 49m near-match raises the charge to 990,000.
+> Hedging the variance swap with a 49m near-match raises its charge from 500,000 to 990,000 and the total to 1,390,000, because only an exact back-to-back is excluded (MAR23.7 and its FAQ1).
 
 > [!question]- frtb-ps-ssa | P16. Simplified approach: one equity market long 10m and short 4m; FX long EUR 8m, short JPY 5m, gold 1m; one commodity long 6m, short 2m. What is capital?
 > $8{,}060{,}000$.
@@ -315,19 +315,19 @@ An implementation that compares a floating-point $30 \times 0.004$ with $0.12$ c
 > $14.9332 = \sqrt{223}$, and 40 days.
 > Each level is scaled by $\sqrt{(LH_j - LH_{j-1})/10}$: factors 1, 1, $\sqrt{2}$, $\sqrt{2}$, $\sqrt{6}$ (MAR33.4).
 > Scaling everything to 120 days would give 34.6410.
-> IR volatility is 60 days, but an instrument maturing sooner takes the next horizon above its maturity (MAR33.12 and its FAQ).
+> IR volatility is 60 days, but an instrument maturing sooner takes the next horizon above its maturity (MAR33.12 FAQ4).
 
-> [!question]- frtb-ps-stress-ratio | P19. ES_R,S = 30, ES_F,C = 12, ES_R,C = 10. What is the capital ES? Does a reduced set with six weekly ratios of 0.9 and six of 0.5 pass?
+> [!question]- frtb-ps-stress-ratio | P19. ES_R,S = 30, ES_F,C = 12, ES_R,C = 10. What is the capital ES? Does a reduced set pass whose weekly ES_R,C / ES_F,C was 9/10 in six of the last 12 weeks and 3/6 in the other six?
 > $36.00$, and no.
 > $30 \times \max(1, 12/10)$ (MAR33.6); with $ES_{R,C} = 13$ the ratio floors at 1 and the answer is 30.00.
-> The 75% test uses the average of the ratios, 0.7000; the ratio of the averages, 0.7500, would wrongly pass.
+> The 75% test uses the average of the weekly ratios, 0.7000 (MAR33.5(2)(b) and its FAQ3); the ratio of the averages, 72/96 = 0.7500, would wrongly pass.
 
 > [!question]- frtb-ps-imcc | P20. IMCC(C) = 36 and the five risk-class charges are 19.2, 15, 12, 8 and 5. What is IMCC?
 > $47.60$.
 > $0.5 \times 36 + 0.5 \times 59.20$ (MAR33.15), 1.3222 times the diversified figure.
 > The class charges use the same stress period as the portfolio and their own ratios, each floored at 1.
 
-> [!question]- frtb-ps-rfet | P21. Which pass the RFET: 24 observations 15 days apart; 30 observations with a 91-day hole; 100 on consecutive days then nothing; 99 on consecutive days; 25 observations on 23 days; 16 observations 22 days apart?
+> [!question]- frtb-ps-rfet | P21. In a 365-day window, which pass the RFET: 24 observations 15 days apart from day 7; 30 observations nine days apart around a 91-day hole; 100 on consecutive days then nothing; 99 on consecutive days; 25 observations on 23 days; 16 observations 22 days apart from day 17?
 > Pass, fail, pass, fail, fail, fail under Basel.
 > The 24 rule also needs four in every 90-day period (the first has a minimum of 6, the second 0); the 100 rule ignores gaps (MAR31.13).
 > Only one observation per day counts, so 25 prices on 23 days is 23.
@@ -337,11 +337,11 @@ An implementation that compares a floating-point $30 \times 0.004$ with $0.12$ c
 > $26.6556$; 5.6569 and 9.7980.
 > $5 + 13 + \sqrt{(0.6 \times 11)^2 + (1 - 0.36) \times 49} = 5 + 13 + 8.6556$ (MAR33.17); the three terms add linearly.
 > The simple sum is 35.0 and full zero correlation would give 15.5885.
-> The horizon is floored at 20 days (MAR33.16), so the scalings are $\sqrt{2}$ and $\sqrt{6}$ under square-root-of-time.
+> The horizon is floored at 20 days (MAR33.16(1)), so the scalings are $\sqrt{2}$ and $\sqrt{6}$ under square-root-of-time.
 
 > [!question]- frtb-ps-ima-drc | P23. For a large homogeneous pool with PD 1% and asset correlation 20%, what is the 99.9% default rate? What does the PD floor do to a 0.01% name? What is the DRC requirement after eleven weeks at 40 and a latest week at 52?
 > $14.5525\%$, which is 14.55 times the PD (loss rate 10.9144% at LGD 75%).
-> The 0.03% floor (MAR33.24) lifts the tail default rate from 0.4489% to 1.0966%, a factor of 2.44.
+> The 0.03% floor (MAR33.24(2)) lifts the tail default rate from 0.4489% to 1.0966%, a factor of 2.44.
 > The requirement is the greater of the latest measure and the 12-week average (MAR33.22): 52.00; with eleven weeks at 52 and a latest 40 it is 51.00.
 
 > [!question]- frtb-ps-default-corr | P24. Two obligors with PD 1% and asset correlation 20%. What are the joint default probability and the default correlation?
@@ -396,22 +396,22 @@ An implementation that compares a floating-point $30 \times 0.004$ with $0.12$ c
 
 > [!question]- frtb-ps-desk-states | P33. A green desk records, by quarter: PLA amber; green; red; amber; green with a failed backtest; green with a pass. Where is it capitalised after each quarter?
 > IMA amber, IMA green, SA, SA, SA, IMA green.
-> Amber keeps the desk in the model with a surcharge; red or a failed desk backtest sends it to the standardised approach (MAR32.19, MAR32.43).
-> Once out, an amber result does not readmit it: it needs PLA green and a passed 12-month backtest (MAR32.44).
+> Amber keeps the desk in the model with a surcharge (MAR32.44); red or a failed desk backtest sends it to the standardised approach (MAR32.19, MAR32.43).
+> Once out, an amber result does not readmit it: it needs PLA green and a passed 12-month backtest (MAR32.43(2)).
 
-> [!question]- frtb-ps-boundary | P34. A reclassification cuts capital from 12 to 9 and the positions run off 100, 60, 20, 0. What is the surcharge path under Basel, the UK and the US proposal? When is a credit IRT recognised?
-> Basel and US 2026: 3.0, 1.8, 0.6, 0.0; UK: 3.0, 3.0, 3.0, 0.0.
-> The surcharge is the capital reduction, floored at zero (RBC25.15); the UK rule holds it until maturity, the others let it fall with the position.
-> A credit IRT of 100 is recognised only if the external hedges match it exactly (60 + 40, RBC25.21); with 60 + 39 the banking book is unhedged and the external hedge is still in market risk.
+> [!question]- frtb-ps-boundary | P34. A reclassification cuts capital from 12 to 9 and the positions run off 100, 60, 20, 0. What is the surcharge path under Basel, the UK and the US proposal? Is a credit IRT of 100 recognised when the external hedges are 60 + 40, and when they are 60 + 39? What structural FX position immunises a 12.5% capital ratio against 800 of RWA in the foreign currency?
+> Basel with a proportional run-off agreed with the supervisor, and US 2026: 3.0, 1.8, 0.6, 0.0; UK: 3.0, 3.0, 3.0, 0.0.
+> The surcharge is the capital reduction, floored at zero, run off as the positions mature in a manner agreed with the supervisor (RBC25.15); the UK rule holds it until maturity, the US proposal lets it fall with the balance sheet value.
+> A credit IRT of 100 is recognised only if the external hedges match it exactly, which several hedges may do together (60 + 40, RBC25.21(3)); with 60 + 39 the banking book is unhedged, the external hedge stays in market risk and the IRT's trading book leg is excluded (RBC25.23).
 > A structural FX position of $12.5\% \times 800 = 100$ immunises a 12.5% ratio (MAR11.3).
 
 > [!question]- frtb-ps-eu-ssrm | P35. Under the EU stress scenario risk measure, what is the uncertainty compensation factor for 12, 200, 401 and 402 observations, and the fallback shock from a 30% risk weight at a 20-day horizon?
 > 1.2586, 1.0210, 1.000031 and 0.999969; 24.3952%.
 > The factor is $0.95 + 1/\sqrt{N - 1.5}$, so it is an uplift up to 401 observations and a small discount from 402.
 > The fallback is $RW \times 1.15 \times \sqrt{10/LH}$; from a similar factor with a 10% shock on 50 returns it is 12.3446%.
-> Basel prescribes none of this (MAR33.16), so an EU bank's SES is not comparable with a Basel-text one.
+> Basel prescribes none of this: its only fallback is the maximum possible loss (MAR33.16(3)), so an EU bank's SES is not comparable with a Basel-text one.
 
-> [!question]- frtb-ps-ba-cva | P36. Reduced BA-CVA: an IG financial with EAD 40m and maturity 5y, and an HY technology name with EAD 10m and 2y. What is CVA capital?
+> [!question]- frtb-ps-ba-cva | P36. Reduced BA-CVA for a bank without IMM approval: an IG financial with one netting set of EAD 40m and effective maturity 5y, and an HY technology name with one netting set of EAD 10m and 2y. What is CVA capital?
 > $4{,}255{,}585$.
 > $SCVA = RW/1.4 \times M \times EAD \times DF$ with $DF = (1 - e^{-0.05M})/(0.05M)$ and weights 5% and 5.5%: 6,319,978 and 747,706 (MAR50.15, MAR50.16).
 > $K_{reduced} = \sqrt{(0.5 \sum SCVA)^2 + 0.75 \sum SCVA^2} = 6{,}547{,}055$, times 0.65 (MAR50.14).

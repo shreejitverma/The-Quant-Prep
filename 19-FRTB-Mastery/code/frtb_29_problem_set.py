@@ -116,7 +116,7 @@ def equity_cvr(trade: str, bucket: int, name: str, up: float, down: float) -> Se
 # ---------------------------------------------------------------------------
 
 GIRR_RW = {2.0: 0.013, 5.0: 0.011, 10.0: 0.011}  # MAR21.42 Table 1
-USD_PV01 = {2.0: 50_000.0, 5.0: -30_000.0}  # hypothetical: receive 2y, pay 5y
+USD_PV01 = {2.0: 50_000.0, 5.0: -30_000.0}  # hypothetical: pay fixed 2y, receive fixed 5y (MAR21.19 sign: receiver is negative)
 EUR_PV01_10Y = 20_000.0
 
 
@@ -131,7 +131,7 @@ def girr_rho(t1: float, t2: float) -> float:
 
 
 def p01_girr_one_bucket() -> dict[Scenario, float]:
-    header(1, "GIRR delta, one currency, a 2y-5y steepener")
+    header(1, "GIRR delta, one currency, a 2y-5y flattener")
     book = [girr("RATES", f"USD-{t:g}Y", "USD", t, pv) for t, pv in USD_PV01.items()]
     ws = [girr_ws(t, pv) for t, pv in USD_PV01.items()]
     rho = girr_rho(2.0, 5.0)
@@ -234,7 +234,7 @@ def p05_csr_delta() -> None:
     check("ACME alone, medium scenario (rho 99.9%)", sbm_capital(book[:2], CONFIG).scenario(Scenario.MEDIUM).total, acme, fmt=",.0f")
     low_acme = kb_by_hand(ws[:2], lambda k, l: scen(0.999, Scenario.LOW))  # noqa: E741
     check("ACME alone, low scenario (rho 99.8%)", sbm_capital(book[:2], CONFIG).scenario(Scenario.LOW).total, low_acme, fmt=",.0f")
-    print(f"  full netting understates ACME's capital by {low_acme / abs(sum(ws[:2])) - 1.0:.1%}")
+    print(f"  the basis correlation charges {low_acme / abs(sum(ws[:2])) - 1.0:.1%} more than full netting")
 
 
 def p06_vega() -> None:
@@ -275,10 +275,10 @@ def curvature_side(cvr: list[float], rho: float) -> float:
 def p07_curvature_signs() -> None:
     header(7, "Curvature sign traps on one risk factor")
     cases = {
-        "long straddle (gain both ways)": (-40.0, -90.0),
-        "short straddle (loss both ways)": (120.0, 30.0),
-        "long call spread region (loss only down)": (-20.0, 50.0),
-        "short put (loss only down)": (-15.0, 70.0),
+        "long gamma (gain beyond delta both ways)": (-40.0, -90.0),
+        "short gamma (loss beyond delta both ways)": (120.0, 30.0),
+        "loss beyond delta on the down shock only": (-20.0, 50.0),
+        "loss beyond delta on the down shock only, smaller up gain": (-15.0, 70.0),
     }
     for name, (up, down) in cases.items():
         engine = sbm_capital([equity_cvr("T", 8, "XYZ", up, down)], CONFIG).capital
@@ -347,26 +347,49 @@ def p10_alternative_specification() -> None:
         assert measure is not None and measure.alternative_sb is alt
         check(f"{s.value}: raw argument {raw / 1e12:+.2f}e12, clip used {alt}; capital", measure.capital, value, fmt=",.0f")
     assert result.scenario(Scenario.MEDIUM).get(RiskClass.EQUITY, D).alternative_sb
-    # The jump at the switching point: in units of 1e12 the medium argument is 1.8 n - 0.1 n^2, exactly zero at n = 18.
+    assert result.binding is Scenario.HIGH
+
+    # The jump at the switching point. In units of 1e12 the raw argument for n names a side is
+    # 2n + n(n - 1)(rho_9 + rho_10) - 2 gamma n^2, in exact fractions per scenario:
+    # medium 1.8n - 0.1n^2 (zero at n = 18), high 1.75n - 0.125n^2 (zero at n = 14), low 1.85n - 0.075n^2.
+    exact_rho = {9: Fraction(3, 40), 10: Fraction(1, 8)}
+
+    def exact_scen(r: Fraction, s: Scenario) -> Fraction:
+        if s is Scenario.HIGH:
+            return min(Fraction(5, 4) * r, Fraction(1))
+        if s is Scenario.LOW:
+            return max(2 * r - 1, Fraction(3, 4) * r)
+        return r
+
+    def requirement_by_hand(m: int) -> tuple[float, Scenario]:
+        """The largest of the three scenarios (MAR21.6), the clip decided on the exact argument (MAR21.4(5)(b))."""
+        by_scenario = {}
+        for s in SCENARIOS:
+            r9, r10, g = exact_scen(exact_rho[9], s), exact_scen(exact_rho[10], s), exact_scen(Fraction(3, 20), s)
+            k2 = [m + m * (m - 1) * r9, m + m * (m - 1) * r10]
+            raw = k2[0] + k2[1] - 2 * g * m * m
+            if raw >= 0:
+                by_scenario[s] = 1e6 * math.sqrt(raw)
+            else:  # S_b clipped to +K_9 and -K_10
+                by_scenario[s] = 1e6 * math.sqrt(float(k2[0] + k2[1]) - 2.0 * float(g) * math.sqrt(float(k2[0] * k2[1])))
+        binding = max(by_scenario, key=by_scenario.get)
+        return by_scenario[binding], binding
+
     assert Fraction(18, 10) * 18 - Fraction(1, 10) * 18**2 == 0
+    assert Fraction(7, 4) * 14 - Fraction(1, 8) * 14**2 == 0
     by_size: dict[int, float] = {}
-    for m in (17, 19):
+    for m in (14, 15):
         small = [equity("EQD", f"EM{i}", 9, f"EM{i}", unit[9]) for i in range(m)] + [
             equity("EQD", f"AD{i}", 10, f"AD{i}", unit[10]) for i in range(m)
         ]
-        kb = [1e6 * math.sqrt(m + m * (m - 1) * rho[b]) for b in (9, 10)]
-        value, alt = across_by_hand(kb, [m * 1e6, -m * 1e6], lambda b, c: 0.15)
-        check(
-            f"medium capital with {m} names a side (clip {alt})",
-            sbm_capital(small, CONFIG).scenario(Scenario.MEDIUM).total,
-            value,
-            fmt=",.0f",
-        )
-        assert alt is (m == 19)
-        by_size[m] = value
-    jump = by_size[19] / by_size[17]
-    print(f"  capital with 19 names a side is {jump:.2f} times capital with 17")
-    assert jump > 7.0
+        engine = sbm_capital(small, CONFIG)
+        value, binding = requirement_by_hand(m)
+        assert engine.binding is binding
+        by_size[m] = check(f"capital with {m} names a side ({binding.value} scenario binds)", engine.capital, value, fmt=",.0f")
+    assert requirement_by_hand(14)[1] is Scenario.LOW and requirement_by_hand(15)[1] is Scenario.HIGH
+    jump = by_size[15] / by_size[14]
+    print(f"  capital with 15 names a side is {jump:.2f} times capital with 14")
+    assert abs(jump - 2.45) < 0.005
 
 
 def p11_allocation(book: list[Sensitivity], totals: dict[Scenario, float]) -> None:
@@ -494,6 +517,8 @@ def p15_rrao() -> None:
     check("RRAO total", result.capital, sum(by_hand.values()), fmt=",.0f")
     hedged = [rrao.RraoPosition("EXO", "VS-LONG", "EXOTIC", 50e6), rrao.RraoPosition("EXO", "VS-SHORT", "EXOTIC", 49e6)]
     check("variance swap hedged with a 49m near-match", rrao.rrao_capital(hedged).capital, 0.01 * (50e6 + 49e6), fmt=",.0f")
+    with_hedge = rrao.rrao_capital(positions + [rrao.RraoPosition("EXO", "VS-HEDGE", "EXOTIC", 49e6)]).capital
+    check("RRAO total with the near-match hedge (MAR23.7 FAQ1)", with_hedge, sum(by_hand.values()) + 0.01 * 49e6, fmt=",.0f")
 
 
 def p16_ssa() -> None:
@@ -630,7 +655,9 @@ def p21_rfet() -> None:
     assessment = date(2026, 12, 31)
     first = assessment - timedelta(days=364)
     every_15 = [first + timedelta(days=7 + 15 * i) for i in range(24)]
-    gap = [first + timedelta(days=i) for i in range(0, 135, 9)] + [first + timedelta(days=i) for i in range(225, 360, 9)]
+    gap = [first + timedelta(days=i) for i in range(0, 135, 9)] + [first + timedelta(days=i) for i in range(218, 353, 9)]
+    hole = (gap[15] - gap[14]).days - 1
+    assert hole == 91, hole  # days 127 to 217 carry no observation
     cluster_100 = [first + timedelta(days=i) for i in range(100)]
     cluster_99 = cluster_100[:99]
     duplicates = [first + timedelta(days=7 + 15 * i) for i in range(23)] + [first + timedelta(days=7)] * 2
@@ -862,7 +889,7 @@ def p29_modelled_capital(imcc_today: float, ses_today: float) -> None:
     assert spike.most_recent > spike.averaged
 
 
-def p30_aggregate() -> None:
+def p30_aggregate() -> float:
     header(30, "ACR_total, the amber surcharge and the add-back")
     sa_by_desk = {"RATES": 40.0, "FX": 30.0, "CREDIT": 30.0}
     zones = {"RATES": Zone.GREEN, "FX": Zone.GREEN, "CREDIT": Zone.AMBER}
@@ -882,19 +909,24 @@ def p30_aggregate() -> None:
     variant = cap.marginal_sa_aggregate(60.0, 105.0, 85.0)
     check("US 2026 proposal and PRA CP9/26 form: IMA_G,A + (SA_all - SA_G,A)", variant, 60.0 + 105.0 - 85.0, fmt=".4f")
     print(f"  Basel adds C_U = 25 instead: {60.0 + 25.0:.2f} before the surcharge, {60.0 + 25.0 - variant:.2f} more")
+    return base.acr_total
 
 
-def p31_output_floor() -> None:
+def p31_output_floor(acr: float) -> None:
     header(31, "The output floor with market risk inside it")
-    acr, sa_all = 88.75, 105.0
+    sa_all = 105.0
     other_nominated, other_standardised = 9_000.0, 13_500.0  # credit, CVA and operational RWA
-    nominated = other_nominated + 12.5 * acr
+    nominated = other_nominated + 12.5 * acr  # acr is the engine's P30 answer
     standardised = other_standardised + 12.5 * sa_all
     floored = cap.floored_rwa(nominated, standardised)
-    check("nominated RWA", nominated, float(Fraction(9_000) + Fraction(25, 2) * Fraction(355, 4)), fmt=",.3f")
-    check("72.5% of all-standardised RWA", 0.725 * standardised, float(Fraction(29, 40) * Fraction(148125, 10)), fmt=",.3f")
-    check("RWA after the floor", floored, max(nominated, 0.725 * standardised), fmt=",.3f")
-    print(f"  model saving before the floor {12.5 * (sa_all - acr):,.3f}; floor above nominated RWA by {floored - nominated:,.3f}")
+    # Independent route: exact fractions from the hand-computed P30 answer, 60 + 0.15 x 25 + 25 = 355/4.
+    hand_acr = Fraction(60) + Fraction(3, 20) * 25 + Fraction(25)
+    hand_floor = Fraction(29, 40) * (Fraction(13_500) + Fraction(25, 2) * 105)  # RBC20.4(2)
+    check("nominated RWA", nominated, float(Fraction(9_000) + Fraction(25, 2) * hand_acr), fmt=",.3f")
+    check("72.5% of all-standardised RWA", 0.725 * standardised, float(hand_floor), fmt=",.3f")
+    check("RWA after the floor", floored, float(max(Fraction(9_000) + Fraction(25, 2) * hand_acr, hand_floor)), fmt=",.3f")
+    check("model saving of market RWA before the floor", 12.5 * (sa_all - acr), float(Fraction(25, 2) * (105 - hand_acr)), fmt=",.3f")
+    check("floor above nominated RWA", floored - nominated, float(hand_floor - Fraction(9_000) - Fraction(25, 2) * hand_acr), fmt=",.3f")
     assert floored > nominated  # the floor binds, so the marginal value of the model is zero
     all_sa = cap.floored_rwa(other_nominated + 12.5 * sa_all, standardised)
     check("RWA if every desk moved to the standardised approach", all_sa, floored, fmt=",.3f")
@@ -1030,8 +1062,8 @@ def main() -> None:
     p27_backtesting()
     p28_kupiec()
     p29_modelled_capital(imcc_total, round(ses_total, 4))
-    p30_aggregate()
-    p31_output_floor()
+    acr_total = p30_aggregate()
+    p31_output_floor(acr_total)
     p32_desk_strategy()
     p33_desk_states()
     p34_boundary()
