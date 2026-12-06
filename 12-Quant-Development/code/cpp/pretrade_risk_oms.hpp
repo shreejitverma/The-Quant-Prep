@@ -294,7 +294,7 @@ enum class Ref : char {
     RequestMoot,
 };
 enum class Action : char {
-    Confirm,         // a pending ack: it carries its own pending OrdStatus; reconcile, change nothing
+    Confirm,         // a pending ack: its own pending OrdStatus (or Pending Cancel); reconcile only
     Ack,             // the new order is accepted
     RejectOrder,     // the venue refused the new order: it ends, requests in flight become moot
     Fill,            // book the fill; a fill before the ack is an implicit ack
@@ -693,7 +693,8 @@ private:
         return true;
     }
 
-    // OrdStatus (tag 39) a pending ack must carry: the pending state its ExecType announces.
+    // OrdStatus (tag 39) a pending ack must carry: the pending state its ExecType announces
+    // (Action::Confirm also admits Pending Cancel while our cancel is in flight).
     static OrdStatus pendingStatusOf(Event ev) {
         return ev == Event::PendingNewAck ? OrdStatus::PendingNew : ev == Event::PendingCancelAck ? OrdStatus::PendingCancel : OrdStatus::PendingReplace;
     }
