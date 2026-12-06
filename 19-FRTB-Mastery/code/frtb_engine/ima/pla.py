@@ -187,7 +187,15 @@ def ks_asymptotic_p_value(statistic: float, n: int = PLA_WINDOW, m: int = PLA_WI
 
 
 def pla_zone(spearman: float, ks: float) -> Zone:
-    """Green, amber or red from the two metrics (MAR32.42)."""
+    """Green, amber or red from the two metrics (MAR32.42).
+
+    Out-of-range or non-finite metrics raise: both strict inequalities are false for NaN, so a NaN
+    would otherwise fall through to amber.
+    """
+    if not (math.isfinite(spearman) and -1.0 <= spearman <= 1.0):
+        raise ValueError("the Spearman metric must be a finite number in [-1, 1]")
+    if not (math.isfinite(ks) and 0.0 <= ks <= 1.0):
+        raise ValueError("the KS metric must be a finite number in [0, 1]")
     if spearman > PLA_GREEN_MIN_SPEARMAN and ks < PLA_GREEN_MAX_KS:
         return Zone.GREEN
     if spearman < PLA_RED_SPEARMAN or ks > PLA_RED_KS:

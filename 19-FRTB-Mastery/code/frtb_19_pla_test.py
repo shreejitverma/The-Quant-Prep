@@ -241,10 +241,13 @@ def section_3_power() -> None:
     }
     print("   Pearson   pop. Spearman   green   amber   red    sd of sample Spearman")
     results = {}
+    pop_quoted = {0.95: "0.945", 0.90: "0.891", 0.85: "0.838", 0.8135: "0.800", 0.78: "0.765", 0.7167: "0.700", 0.65: "0.632"}
     for i, rho in enumerate(quoted):
         green, amber, red, mean_s, sd_s = zone_shares(rho, trials, 300 + i, use_engine=True)
         results[rho] = (green, amber, red, mean_s, sd_s)
         pop = pla.spearman_from_pearson(rho)
+        # Independent route for the population column: (6 / pi) asin(rho / 2) written out here.
+        assert close(pop, 6.0 / math.pi * math.asin(rho / 2.0), 1e-15) and f"{pop:.3f}" == pop_quoted[rho]
         print(f"   {rho:<8}  {pop:.3f}           {100 * green:5.1f}   {100 * amber:5.1f}   {100 * red:5.1f}   {sd_s:.4f}")
         # The sample Spearman is centred on the closed-form population value.
         assert abs(mean_s - pla.spearman_from_pearson(rho)) < 4 * sd_s / math.sqrt(trials) + 0.004

@@ -125,9 +125,9 @@ def section_2_calendars() -> None:
         "E": (99, 0, False, False),
         "F": (28, 5, True, False),
     }
-    burst_spacing = {(day(b) - day(a)).days for a, b in ((89, 181), (181, 273))}
+    burst_spacing = [(day(b) - day(a)).days for a, b in ((89, 181), (181, 273), (273, 364))]
     print(f"   D: {365 - 100} days of the year have no observation; F: bursts end {burst_spacing} days apart")
-    assert 365 - 100 == 265 and burst_spacing == {92}
+    assert 365 - 100 == 265 and burst_spacing == [92, 92, 91]
     gap_c = (day(232) - day(133)).days
     print(f"   C: the gap between consecutive observations is {gap_c} days, above the 87-day limit")
     assert gap_c == 99

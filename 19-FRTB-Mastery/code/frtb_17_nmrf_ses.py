@@ -109,7 +109,7 @@ def section_2_direct() -> None:
     print(f"   EU direct method: the same ES x UCF({250}) = {ucf:.4f} -> {eu_direct:,.1f} (+{100 * (ucf - 1):.2f}%)")
     assert (f"{ucf:.4f}", f"{eu_direct:,.1f}", f"{100 * (ucf - 1):.2f}") == ("1.0134", "3,635.5", "1.34")
 
-    # The fallback of MAR33.16(4): maximum possible loss.
+    # The fallback of MAR33.16(3): maximum possible loss.
     max_loss = nmrf.stress_scenario_capital(pnl, lh, max_possible_loss=25_000.0)
     print(
         f"   if no scenario is acceptable to the supervisor: maximum possible loss, here {max_loss:,.0f} ({max_loss / ses_basel:.1f} times)"
@@ -275,14 +275,18 @@ def section_4_aggregation() -> list[NmrfCharge]:
 
     # The third term for n equal factors.
     print("   n equal 'other' factors of size 1: aggregate as a share of the simple sum (zero-correlation share in brackets)")
-    quoted = []
+    quoted, quoted_zero = [], []
     for n in (1, 2, 5, 10, 50, 100, 1000):
         agg = nmrf.ses_aggregate_values([], [], [1.0] * n).other
         closed = math.sqrt(Fraction(9, 25) * n * n + Fraction(16, 25) * n)
         assert close(agg, closed, 1e-9)
+        zero = nmrf.ses_aggregate_values([1.0] * n, [], []).idiosyncratic_credit
+        assert close(zero, math.sqrt(n), 1e-12)  # the zero-correlation term against its closed form
         quoted.append(f"{100 * agg / n:.1f}")
-        print(f"   n = {n:>4}: {100 * agg / n:5.1f}%  ({100 / math.sqrt(n):5.1f}%)")
+        quoted_zero.append(f"{100 * zero / n:.1f}")
+        print(f"   n = {n:>4}: {100 * agg / n:5.1f}%  ({100 * zero / n:5.1f}%)")
     assert quoted == ["100.0", "82.5", "69.9", "65.1", "61.1", "60.5", "60.1"]
+    assert quoted_zero == ["100.0", "70.7", "44.7", "31.6", "14.1", "10.0", "3.2"]
     print(f"   limit: rho = {nmrf.SES_RHO}, an implied pairwise correlation of rho squared = {nmrf.SES_RHO**2:.2f}")
     pair = nmrf.ses_aggregate_values([], [], [10.0, 20.0]).other
     print(f"   two 'other' factors of 10 and 20: {pair:.1f} (simple sum 30, zero correlation {math.sqrt(500.0):.1f})")

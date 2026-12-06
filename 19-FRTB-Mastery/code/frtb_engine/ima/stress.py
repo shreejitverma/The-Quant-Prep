@@ -17,6 +17,7 @@ ES_R,C / ES_F,C over the preceding 12 weeks (MAR33.5(2) and MAR33.5 FAQ3), at th
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
@@ -49,7 +50,13 @@ class StressPeriod:
 
 
 def stress_scaling_ratio(es_full_current: float, es_reduced_current: float) -> float:
-    """max(1, ES_F,C / ES_R,C) (MAR33.6)."""
+    """max(1, ES_F,C / ES_R,C) (MAR33.6).
+
+    Non-finite inputs raise: max(1.0, nan) is 1.0 in Python, so a NaN ES would otherwise turn into a
+    ratio of exactly 1 and silently drop the omitted factors from capital.
+    """
+    if not (math.isfinite(es_full_current) and math.isfinite(es_reduced_current)):
+        raise ValueError("ES_F,C and ES_R,C must be finite")
     if es_reduced_current <= 0.0:
         raise ValueError("ES_R,C must be positive")
     if es_full_current < 0.0:
@@ -59,8 +66,8 @@ def stress_scaling_ratio(es_full_current: float, es_reduced_current: float) -> f
 
 def stress_calibrated_es(es_reduced_stressed: float, es_full_current: float, es_reduced_current: float) -> float:
     """ES = ES_R,S x max(1, ES_F,C / ES_R,C) (MAR33.6)."""
-    if es_reduced_stressed < 0.0:
-        raise ValueError("ES_R,S must be non-negative")
+    if not math.isfinite(es_reduced_stressed) or es_reduced_stressed < 0.0:
+        raise ValueError("ES_R,S must be finite and non-negative")
     return es_reduced_stressed * stress_scaling_ratio(es_full_current, es_reduced_current)
 
 
@@ -73,8 +80,10 @@ def reduced_set_coverage(es_reduced_current: Sequence[float], es_full_current: S
     """
     if len(es_reduced_current) != len(es_full_current) or len(es_full_current) == 0:
         raise ValueError("need matching non-empty series")
-    if any(f <= 0.0 for f in es_full_current):
-        raise ValueError("every ES_F,C must be positive")
+    if not all(math.isfinite(f) and f > 0.0 for f in es_full_current):
+        raise ValueError("every ES_F,C must be finite and positive")
+    if not all(math.isfinite(r) and r >= 0.0 for r in es_reduced_current):
+        raise ValueError("every ES_R,C must be finite and non-negative")
     ratios = [r / f for r, f in zip(es_reduced_current, es_full_current, strict=True)]
     return sum(ratios) / len(ratios)
 

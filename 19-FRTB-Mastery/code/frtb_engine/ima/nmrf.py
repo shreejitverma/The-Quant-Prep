@@ -81,13 +81,13 @@ def stress_scenario_capital(
     An NMRF usually has too few observations for this to be done on its own history, which is why
     real implementations shock a proxy, a fitted distribution or an extreme-move scenario instead.
 
-    `max_possible_loss` is the fallback of MAR33.16(4): when no scenario acceptable to the
+    `max_possible_loss` is the fallback of MAR33.16(3): when no scenario acceptable to the
     supervisor can be produced the bank must use the maximum possible loss, so pass it and it is
     returned as is.
     """
     if max_possible_loss is not None:
-        if max_possible_loss < 0.0:
-            raise ValueError("max_possible_loss must be non-negative")
+        if not math.isfinite(max_possible_loss) or max_possible_loss < 0.0:
+            raise ValueError("max_possible_loss must be finite and non-negative")
         return float(max_possible_loss)
     horizon = nmrf_liquidity_horizon(liquidity_horizon_days)
     es_10d = max(0.0, expected_shortfall(stress_pnl_10d, alpha))
@@ -110,8 +110,8 @@ def ses_aggregate_values(
     The third term lies between the zero-correlation sum (rho = 0) and the simple sum (rho = 1).
     """
     for values in (idiosyncratic_credit, idiosyncratic_equity, other):
-        if any(v < 0.0 for v in values):
-            raise ValueError("stress scenario capital requirements must be non-negative")
+        if not all(math.isfinite(v) and v >= 0.0 for v in values):
+            raise ValueError("stress scenario capital requirements must be finite and non-negative")
     if not 0.0 <= rho <= 1.0:
         raise ValueError("rho must be in [0, 1]")
     term_i = math.sqrt(sum(v * v for v in idiosyncratic_credit))

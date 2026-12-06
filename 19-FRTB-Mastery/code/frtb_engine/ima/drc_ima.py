@@ -175,8 +175,8 @@ def drc_capital_requirement(weekly_measures: Sequence[float]) -> float:
     """
     if len(weekly_measures) == 0:
         raise ValueError("need at least one weekly DRC measure")
-    if any(x < 0.0 for x in weekly_measures):
-        raise ValueError("DRC measures must be non-negative")
+    if not all(math.isfinite(x) and x >= 0.0 for x in weekly_measures):
+        raise ValueError("DRC measures must be finite and non-negative")
     recent = list(weekly_measures)[-DRC_AVERAGE_WEEKS:]
     return max(float(weekly_measures[-1]), sum(recent) / len(recent))
 
@@ -281,8 +281,8 @@ def calibrate_factor_loadings(
 
     This is the usual way to obtain the loadings of MAR33.20 FAQ3 from listed equity prices or
     credit spreads (MAR33.20(2)): pass returns measured over the horizon the correlations must
-    reflect (one year, MAR33.27(4)) from a window of at least 10 years that includes a stress
-    period (MAR33.20(2), MAR33.27(5)).
+    reflect (one year, MAR33.27(3)) from a window of at least 10 years that includes a stress
+    period (MAR33.20(2), MAR33.27(4)).
     With c_R and c_I the obligor's correlations with the factors and r the factor correlation, the
     normal equations give b_R = (c_R - r c_I) / (1 - r^2) and b_I = (c_I - r c_R) / (1 - r^2).
     `Obligor` assumes independent factors, so orthogonalise the factor series first (for example

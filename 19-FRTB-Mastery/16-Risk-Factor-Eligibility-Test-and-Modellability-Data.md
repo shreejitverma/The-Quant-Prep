@@ -138,14 +138,15 @@ Where a risk factor is "a point on a curve or a surface (and other higher dimens
 | C | Credit spread and equity maturities; expiry of implied volatilities | 5 | 0, 1.5, 3.5, 7.5, 15 |
 | D | Strike dimension as option delta | 5 | 0, 0.05, 0.3, 0.7, 0.95 |
 
-Buckets are closed on the left and the last is open-ended.
+Buckets are closed on the left; the last bucket of rows A to C is open-ended, while row D ends below a delta of 1.00 (the EU text closes it at $\delta \le 1$).
 Implied volatilities other than swaptions use rows C and D, so a volatility surface has $5 \times 5 = 25$ buckets.
 Swaption volatilities use rows B, C and D, so a cube has $6 \times 5 \times 5 = 150$.
 Keeping every bucket modellable needs at least $24 \times 25 = 600$ and $24 \times 150 = 3{,}600$ bucket-observation-days a year.
 
 Two rules make the regulatory buckets generous.
 MAR31.17: "Banks may count all real price observations allocated to a bucket to assess whether it passes the RFET for any risk factors that belong to the bucket", so a 4.6-year and a 6.9-year trade both support the 5-year and the 7-year points in row C.
-MAR31.18: observations of maturing instruments normally stay in the bucket they were first allocated to, and may be moved once to the adjacent shorter bucket when the bank no longer models the longer one; either way "a real price observation may only be counted in a single maturity bucket".
+MAR31.18: observations of maturing instruments normally stay in the bucket they were first allocated to, and may be moved to the adjacent shorter bucket when the bank no longer models the longer one; either way "a real price observation may only be counted in a single maturity bucket".
+The further limit that a price may be reallocated only once is EU text (Delegated Regulation 2022/2060, Article 5(5)(c)), not Basel.
 
 Footnote 5 states the trade-off that drives the choice: "The use of more granular buckets may facilitate a trading desk's success in meeting the requirements of the PLA test, but additional granularity may challenge a bank's ability to source a sufficient number of real observed prices per bucket to satisfy the RFET."
 Because the own buckets must be the RTPL risk factors, the bank cannot use fine factors for PLA and coarse buckets for RFET at once.
@@ -244,7 +245,7 @@ All six are assessed on 30 September 2026 over the preceding 365 days.
 B fails by one observation.
 C has more observations than A but a 99-day gap, above the 87-day limit.
 D and E differ by one day: the 100 rule is a cliff, and D passes with nothing for 265 days.
-F shows that the 90-day condition is satisfied by bursts roughly a quarter apart; the bursts here are 92 days apart, and each 90-day period still catches at least five observations.
+F shows that the 90-day condition is satisfied by bursts roughly a quarter apart; the bursts here end 92, 92 and 91 days apart, and each 90-day period still catches at least five observations.
 
 ### Example 2: which records count
 
