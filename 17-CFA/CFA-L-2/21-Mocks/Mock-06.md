@@ -697,6 +697,7 @@ The 30-day historical volatility of Calloway returns is 27%.
 Aldgate's policy requires any large short option position to be made gamma neutral and then delta neutral before the close.
 The head trader, Dana Rusk, proposes to neutralize gamma by trading the 86 calls and then to neutralize the remaining delta by trading Calloway shares.
 She rejects using the 80 calls because the exchange has imposed a position limit on that series.
+For hedge sizing, use the displayed Greeks and ignore whole-contract constraints.
 
 Before the hedges are placed, Mensah wants to understand the exposure of the unhedged short put position to factors other than the share price.
 The client has told the desk that it expects implied volatility on the 76 puts to rise by 2.5 volatility points over the next three calendar days, ahead of a regulatory decision on Calloway's lead drug.
@@ -704,7 +705,7 @@ Mensah asks for an estimate of the change in value of the unhedged position if t
 
 On 21 March, Rusk and a junior trader, Theo Lang, discuss the implied volatilities in Exhibit 1.
 
-Rusk: "Quoting both options in volatility terms removes the effect of their different strikes, and the higher implied volatility on the 76 puts tells us the market is paying more for downside protection than a constant-volatility model would justify."
+Rusk: "Quoting both options in volatility terms puts them on a common basis despite their different strikes, and the higher implied volatility on the 76 puts tells us the market is paying more for downside protection than a constant-volatility model would justify."
 
 Lang: "The 76 put costs 3.22 and the 86 call only 2.63, so the premiums alone prove that the put has the higher implied volatility."
 
@@ -1438,6 +1439,7 @@ Brandt must report the net settlement at the first reset to the endowment's cust
 
 Two months after the first reset, which is five months after initiation, the Calder 500 trades at 5,195.00.
 Three quarterly settlements remain, in 30, 120, and 210 days.
+Assume no index dividends are payable during the remaining life of the swap.
 
 Exhibit 3: MRR spot rates five months after initiation
 

@@ -16,7 +16,8 @@ tags: [cfa/l2, cfa/itemset, cfa/derivatives]
 # Harborview Securities: Risk Review of a Short Call Book
 
 > [!info] Timer
-> 18 minutes for 6 questions. Record confidence 1-5 before opening the answer key.
+> 18 minutes for 6 questions.
+> Record confidence 1-5 before opening the answer key.
 
 ## Vignette
 
@@ -73,19 +74,19 @@ The desk's own volatility forecast for Corvex over the next three months is 28%,
    - A. buy 26,508 shares.
    - B. buy 40,000 shares.
    - C. sell 26,508 shares.
-3. Under Proposal 2, to make the position delta neutral the desk should: (LOS: los-07-02-l)
+3. Under Proposal 2, ignoring whole-contract constraints, to make the position delta neutral the desk should: (LOS: los-07-02-l)
    - A. buy puts on 78,589 shares.
    - B. sell puts on 8,941 shares.
    - C. sell puts on 78,589 shares.
-4. Using delta and gamma, the estimated Corvex call price if the shares open at 56.00 is closest to: (LOS: los-07-02-k)
+4. Using the model value, delta, and gamma, the estimated Corvex call price if the shares open at 56.00 is closest to: (LOS: los-07-02-k)
    - A. 7.17.
    - B. 7.55.
    - C. 7.92.
-5. Regarding Osei's statements about the hedged book in Proposal 1, Raman should most likely conclude that the book will: (LOS: los-07-02-m)
+5. Holding time and other pricing inputs fixed, Raman should most likely conclude that the hedged book in Proposal 1 will: (LOS: los-07-02-m)
    - A. gain if the shares jump up and lose if they jump down, so the earnings exposure is balanced.
    - B. lose if the shares jump in either direction, and this exposure can be reduced only by buying options.
    - C. lose if the shares jump in either direction, and this exposure can be removed by buying additional shares.
-6. Based on Exhibit 1 and the desk's forecast, the implied volatility of the call and the appropriate action are best described as: (LOS: los-07-02-n)
+6. Based on Exhibit 1 and the desk's forecast, the implied volatility of the call and the direction of a delta-hedged volatility trade are best described as: (LOS: los-07-02-n)
    - A. below 30%, and the desk should buy calls back.
    - B. above 30%, and the desk should buy calls back.
    - C. above 30%, and the desk should add to its short call position.
@@ -126,5 +127,5 @@ The desk's own volatility forecast for Corvex over the next three months is 28%,
 2. B: hedge sized on contracts times 100 instead of delta (wrong formula variant); C: short-position sign not flipped (sign).
 3. A: sign of $N_H$ ignored (sign); B: multiplied by the hedge instrument's delta instead of dividing (wrong formula variant).
 4. A: delta-only estimate for a large move (missing second-order term); C: gamma term without the one-half (wrong formula variant).
-5. A: delta-neutral book treated as immune to jumps (gamma ignored); C: stock treated as a source of gamma (instrument property misread).
+5. A: direction-dependent gains and losses assumed for a delta-neutral book (gamma ignored); C: stock treated as a source of gamma (instrument property misread).
 6. A: implied volatility direction reversed (price-volatility mapping); B: direction correct but trade fights the desk's forecast (decision error).

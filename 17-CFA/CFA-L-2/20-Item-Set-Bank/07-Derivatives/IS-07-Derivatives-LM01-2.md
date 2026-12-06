@@ -16,7 +16,8 @@ tags: [cfa/l2, cfa/itemset, cfa/derivatives]
 # Corvale Industrial: Quarter-End Rate Hedge Reporting
 
 > [!info] Timer
-> 18 minutes for 6 questions. Record confidence 1-5 before opening the answer key.
+> 18 minutes for 6 questions.
+> Record confidence 1-5 before opening the answer key.
 
 ## Vignette
 
@@ -33,8 +34,8 @@ Exhibit 1: MRR term structure today
 |---|---|---|---|---|---|---|---|---|
 | MRR | 3.85% | 3.92% | 4.00% | 4.06% | 4.18% | 4.29% | 4.34% | 4.46% |
 
-The quarter ends 30 days after the FRA is initiated.
-On that date Brooks observes the following rates.
+The reporting date falls 30 days after the FRA is initiated.
+On that date Brooks observes the following rates and uses them for both projection and discounting.
 
 Exhibit 2: MRR term structure 30 days later (quarter-end)
 
@@ -104,7 +105,7 @@ Oliveira asks Brooks to confirm her numbers and her memo before the audit commit
 > Corvale pays fixed (long), so $V_g = 40{,}000{,}000 \times (0.04657321 - 0.04465347)(180/360)/[1 + 0.0457(240/360)] = 38{,}394.92/1.030467 = 37{,}259.74$.
 > Rates rose, so the long FRA has a positive value; the discount runs over the 240 days to the end of the underlying period.
 > B is wrong because it discounts over only the 180-day underlying at the 180-day rate, $38{,}394.92/[1 + 0.0446(0.5)] = 37{,}557.39$.
-> C is wrong because it rebuilds $FRA_g$ from the original 90-day and 270-day tenors on the new curve (4.7245%), giving 50,288.26.
+> C is wrong because it rebuilds $FRA_g$ from the original 90-day and 270-day tenors on the new curve (4.7245%), giving 50,288.26 when the erroneous rate difference is discounted to today using the actual 240 days remaining.
 > 3. **B.** The FRA is advanced set and advanced settled, so the rate difference on the 180-day underlying is discounted back from day 270 to day 90.
 > Long settlement $= 40{,}000{,}000 \times (0.0462 - 0.04465347)(180/360)/[1 + 0.0462(180/360)] = 30{,}930.69/1.023100 = 30{,}232.33$, received by Corvale because MRR rose above the fixed rate.
 > A is wrong because it uses the 90-day MRR tenor for $t_m$ and the discount, $40{,}000{,}000 \times (0.0462 - 0.044653)(0.25)/1.01155 = 15{,}288.76$; the underlying is a 180-day rate.

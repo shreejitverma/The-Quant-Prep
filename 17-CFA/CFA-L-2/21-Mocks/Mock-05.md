@@ -170,6 +170,7 @@ All interest rates in Exhibit 1 are annualized and continuously compounded.
 | $N(d_2)$ at 9.0% volatility | 0.4311 |
 
 Kovac values the options with the Black-Scholes-Merton (BSM) model adjusted for the carry benefit of the underlying currency.
+Use the displayed normal probabilities for calculations.
 Delaney asks him to express the option position as an equivalent combination of euro holdings and AUD money-market borrowing or lending, because Tasman's board approves only hedges it can describe in cash terms.
 She adds that any euros in such a portfolio would be held on deposit at the EUR risk-free rate until the invoice date.
 
@@ -1641,7 +1642,7 @@ For each, the committee wants to know which Standard, if any, is engaged, and wh
 > 2. **A.** A BSM call is a leveraged position in the underlying: hold $e^{-r^f T}N(d_1)$ units of the foreign currency per option, financed by borrowing $e^{-rT}XN(d_2)$ in domestic currency.
 > Euros: $0.988566 \times 0.4562 \times 3{,}000{,}000 = $ EUR 1,352,951, which grow on deposit at the EUR rate, just as dividend-paying shares require fewer shares in the replication.
 > Borrowing: $0.709552 \times 3{,}000{,}000 = $ AUD 2,128,656.
-> Net cost: $1{,}352{,}951 \times 1.65 - 2{,}128{,}656 = 2{,}232{,}370 - 2{,}128{,}656 = $ AUD 103,713, the call value from Question 1.
+> Net cost: $2{,}232{,}369.57 - 2{,}128{,}656.19 = $ AUD 103,713.38, the call value from Question 1.
 > B is wrong because it discounts the strike at the EUR rate rather than the AUD rate, $1.68 \times 0.988566 \times 0.4311 \times 3{,}000{,}000 = $ AUD 2,147,901.
 > C is wrong because it holds $N(d_1) \times 3{,}000{,}000 = $ EUR 1,368,600, ignoring that the euro deposit earns the foreign rate.
 > 3. **C.** BSM assumes the volatility of the underlying's return is known and constant over the option's life; using implied volatility is a practical input choice, not a feature of the model.
