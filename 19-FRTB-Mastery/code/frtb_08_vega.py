@@ -26,7 +26,7 @@ from frtb_engine.sa import params as P  # noqa: E402
 from frtb_engine.sa.sbm import SbmConfig, correlation_matrix, sbm_capital  # noqa: E402
 
 V = RiskMeasure.VEGA
-GRID = (0.5, 1.0, 3.0, 5.0, 10.0)  # MAR21.8(2): option maturity and residual underlying maturity vertices
+GRID = (0.5, 1.0, 3.0, 5.0, 10.0)  # MAR21.8(4): option maturity and residual underlying maturity vertices
 CONFIG = SbmConfig(reporting_currency="USD")
 SCENARIOS = (Scenario.MEDIUM, Scenario.HIGH, Scenario.LOW)
 
@@ -59,6 +59,48 @@ def adjust(rho: float, scenario: Scenario) -> float:
 def rho_maturity(a: float, b: float) -> float:
     """MAR21.93: exp(-1% x |Ta - Tb| / min(Ta, Tb)), written as exp(-1% x (max/min - 1))."""
     return math.exp(-0.01 * (max(a, b) / min(a, b) - 1.0))
+
+
+def jacobi_min_eigenvalue(matrix: list[list[float]]) -> float:
+    """Smallest eigenvalue of a symmetric matrix by cyclic Jacobi rotations in plain Python (no LAPACK)."""
+    a = [list(map(float, row)) for row in matrix]
+    n = len(a)
+    for _ in range(100):
+        if sum(a[i][j] ** 2 for i in range(n) for j in range(n) if i != j) < 1e-26:
+            break
+        for p in range(n - 1):
+            for q in range(p + 1, n):
+                if a[p][q] == 0.0:
+                    continue
+                theta = (a[q][q] - a[p][p]) / (2.0 * a[p][q])
+                t = math.copysign(1.0, theta) / (abs(theta) + math.sqrt(theta * theta + 1.0))
+                c = 1.0 / math.sqrt(t * t + 1.0)
+                s = t * c
+                for k in range(n):
+                    a[k][p], a[k][q] = c * a[k][p] - s * a[k][q], s * a[k][p] + c * a[k][q]
+                for k in range(n):
+                    a[p][k], a[q][k] = c * a[p][k] - s * a[q][k], s * a[p][k] + c * a[q][k]
+    return min(a[i][i] for i in range(n))
+
+
+def bs_by_integration(spot: float, strike: float, t: float, vol: float, r: float, q: float, call: bool = True) -> float:
+    """Black-Scholes price as the discounted expected payoff under the log-normal density.
+
+    Simpson's rule (20000 panels) over the exercise region only, where the integrand is smooth, so the price is
+    accurate to about 1e-12 relative instead of the O(h^2) error of integrating across the payoff kink.
+    """
+    n = 20_000
+    drift, sd = (r - q - 0.5 * vol * vol) * t, vol * math.sqrt(t)
+    kink = (math.log(strike / spot) - drift) / sd  # standard normal value at which the option is at the money at expiry
+    lo, hi = (kink, max(kink, sd) + 12.0) if call else (min(kink, 0.0) - 12.0, kink)
+    h = (hi - lo) / n
+    total = 0.0
+    for i in range(n + 1):
+        z = lo + i * h
+        terminal = spot * math.exp(drift + sd * z)
+        payoff = terminal - strike if call else strike - terminal
+        total += (1 if i in (0, n) else 4 if i % 2 else 2) * payoff * norm_pdf(z)
+    return math.exp(-r * t) * total * h / 3.0
 
 
 # ---------------------------------------------------------------------------
@@ -98,12 +140,14 @@ def definition() -> dict[str, float]:
     simpson = sum(w * n * bs_vega(spot, strike, t, vol + 0.01 * i / m, r, q) for i, w in enumerate(weights)) / (3 * m)
     assert close(bump, simpson, rel=1e-9)
     ws = P.vega_risk_weight(RiskClass.EQUITY, "8") * s_analytic
+    assert close(ws, 0.55 * math.sqrt(20.0 / 10.0) * s_analytic, rel=1e-12)  # footnote 24 to MAR21.92 typed here
     print(f"   vega per 1.00 of volatility  {money(vega)}  ({money(vega / 100.0)} per volatility point)")
     print(f"   s_k = vega x sigma           {money(s_analytic)}   (analytic)")
     print(f"   s_k from a 1 point bump      {money(s_bump)}   ({gap * 100:+.4f}% against analytic)")
     print(f"   weighted at 77.78% (bucket 8) {money(ws)}")
     # A 1 volatility point move is worth vega x 0.01; the risk weight is a 77.78% relative move, 19.4 points here.
     print(f"   implied shock in volatility points {P.vega_risk_weight(RiskClass.EQUITY, '8') * vol * 100:.2f}")
+    assert close(P.vega_risk_weight(RiskClass.EQUITY, "8") * vol * 100, 55.0 * math.sqrt(2.0) * vol, rel=1e-12)
     return {
         "vega": vega,
         "vega_per_pt": vega / 100.0,
@@ -158,6 +202,12 @@ def normal_vs_lognormal() -> dict[str, float]:
         s_n = (bachelier_fwd(f, k, t, vol_n + hn) - bachelier_fwd(f, k, t, vol_n - hn)) / (2 * hn) * vol_n
         out[f"{label}_vol_n_bp"] = vol_n * 1e4
         out[f"{label}_ratio"] = s_ln / s_n
+        # Second route: the ratio is the elasticity of the implied normal volatility to the log-normal one, taken by
+        # re-solving the normal volatility after bumping the log-normal volatility (no Bachelier vega involved).
+        hv = 1e-5
+        up_n = implied_normal(black_fwd(f, k, t, vol + hv), f, k, t)
+        down_n = implied_normal(black_fwd(f, k, t, vol - hv), f, k, t)
+        assert close(s_ln / s_n, (up_n - down_n) / (2.0 * hv) * vol / vol_n, rel=1e-7)
         print(f"   strike {k:.2%}: normal vol {vol_n * 1e4:7.2f} bp, s(log-normal) / s(normal) = {s_ln / s_n:.5f}")
     # Closed form at the money: the Bachelier price is linear in the normal volatility, so s(normal) is the price,
     # and s(log-normal) = F phi(d) sigma sqrt(T) with d = sigma sqrt(T) / 2. The ratio is 2 d phi(d) / (2 Phi(d) - 1).
@@ -244,6 +294,17 @@ def correlations() -> dict[str, float]:
                 out[f"m_{a:g}_{b:g}"] = float(m[i, j])
     print(f"   lowest entry {lowest * 100:.2f}% (0.5y against 10y); lowest GIRR product {lowest * lowest * 100:.2f}%")
     print(f"   smallest eigenvalue: 5 x 5 {eig_5:.6f}, GIRR 25 x 25 {eig_25:.6f}: neither matrix is positive semidefinite")
+    # Independent route for the eigenvalues: plain-Python Jacobi on matrices typed from rho_maturity and adjust(),
+    # against numpy (LAPACK) on the engine's matrices.
+    for scenario in SCENARIOS:
+        typed = [
+            [1.0 if (o1, u1) == (o2, u2) else adjust(rho_maturity(o1, o2) * rho_maturity(u1, u2), scenario) for o2 in GRID for u2 in GRID]
+            for o1 in GRID
+            for u1 in GRID
+        ]
+        lapack = float(np.linalg.eigvalsh(correlation_matrix(RiskClass.GIRR, V, "USD", keys, scenario))[0])
+        assert close(jacobi_min_eigenvalue(typed), lapack, rel=1e-9, abs_tol=1e-12)
+    assert close(jacobi_min_eigenvalue([[rho_maturity(a, b) for b in GRID] for a in GRID]), eig_5, rel=1e-9, abs_tol=1e-12)
     # A witness in small integers: short the 0.5y and 10y wings, long the middle of one name's vega term structure.
     witness = (-2.0, 1.0, 2.0, 1.0, -2.0)
     form = sum(witness[i] * witness[k] * (1.0 if i == k else rho_maturity(GRID[i], GRID[k])) for i in range(5) for k in range(5))
@@ -255,6 +316,8 @@ def correlations() -> dict[str, float]:
     ]
     result = sbm_capital(book, CONFIG)
     assert result.scenario(Scenario.MEDIUM).total == 0.0  # K_b^2 is negative and floored at zero (MAR21.4(4))
+    fx_keys = [("EURUSD", f"{g:g}", "") for g in GRID]
+    w_vec = np.array(witness)
     out["witness_form"] = form
     out["witness_gross"] = sum(abs(w) for w in witness) * unit
     for scenario in SCENARIOS:
@@ -265,6 +328,8 @@ def correlations() -> dict[str, float]:
         )
         hand = unit * math.sqrt(max(f_s, 0.0))
         assert close(result.scenario(scenario).total, hand, rel=1e-9)
+        # The quadratic form itself, which the engine floors away, through the engine's correlation matrix.
+        assert close(f_s, float(w_vec @ correlation_matrix(RiskClass.FX, V, "EURUSD", fx_keys, scenario) @ w_vec), rel=1e-12, abs_tol=1e-12)
         out[f"witness_{scenario.value}"] = hand
         out[f"witness_form_{scenario.value}"] = f_s
     print(
@@ -289,6 +354,7 @@ def correlations() -> dict[str, float]:
     assert lowest > 0.80 and out["high_single_min"] == 1.0
     assert close(out["high_girr_min"], 1.25 * lowest * lowest, rel=1e-12)
     assert close(out["low_single_min"], 2.0 * lowest - 1.0, rel=1e-12)
+    assert close(out["low_girr_min"], 0.75 * lowest * lowest, rel=1e-12)  # 68.39% is below 80%, so the 0.75 branch applies
     return out
 
 
@@ -370,6 +436,24 @@ def smile() -> dict[str, float]:
     twist_estimate = -0.02 * s_call / vol_call + 0.02 * s_put / vol_put
     assert abs(parallel) < 0.02 * abs(steepen) + 0.02 * gross
     assert close(steepen, twist_estimate, rel=2e-2)
+    # Exact second route for the two P&L numbers: every price by numerical integration of the payoff.
+
+    def value_int(dv_call: float, dv_put: float) -> float:
+        return n_call * bs_by_integration(spot, 110.0, t, vol_call + dv_call, r, q) - n_put * bs_by_integration(
+            spot, 90.0, t, vol_put + dv_put, r, q, call=False
+        )
+
+    base_int = value_int(0.0, 0.0)
+    assert close(parallel, value_int(0.25 * vol_call, 0.25 * vol_put) - base_int, rel=0.0, abs_tol=1e-3)
+    assert close(steepen, value_int(-0.02, 0.02) - base_int, rel=0.0, abs_tol=1e-3)
+    # s(call) and s(put) by central differences of the price instead of the analytic vega; s(put) fixes n_put and gross.
+    hv = 1e-5
+    fd_vega = (bs_price(spot, 110.0, t, vol_call + hv, r, q) - bs_price(spot, 110.0, t, vol_call - hv, r, q)) / (2.0 * hv)
+    assert close(s_call, n_call * fd_vega * vol_call, rel=1e-8)
+    fd_vega_put = (bs_price(spot, 90.0, t, vol_put + hv, r, q, call=False) - bs_price(spot, 90.0, t, vol_put - hv, r, q, call=False)) / (
+        2.0 * hv
+    )
+    assert close(n_put, s_call / (fd_vega_put * vol_put), rel=1e-8)
     print(f"   puts sold per 100,000 calls bought  {money(n_put)}")
     print(f"   s(call) {money(s_call)}, s(put) {money(s_put)}, net 0 -> vega capital {capital:,.0f}")
     print(f"   weighted gross vega if the two strikes did not net  {money(gross)}")
@@ -437,6 +521,10 @@ def swaption_cube() -> dict[str, object]:
             assert close(m.bucket(ccy).sb, per_bucket[ccy][1], rel=1e-10)
         out[scenario.value] = hand
         out[f"{scenario.value}_kb_usd"] = per_bucket["USD"][0]
+        # The engine nets the eleven mapped records itself (MAR21.4(2)); its net vertices must equal the hand netting.
+        engine_net = {(float(f.label1), float(f.label2)): f.sensitivity for f in m.bucket("USD").factors}
+        assert engine_net.keys() == net["USD"].keys()
+        assert all(close(engine_net[k], v, rel=1e-12) for k, v in net["USD"].items())
         print(
             f"   {scenario.value:6s}: K(USD) {money(per_bucket['USD'][0]):>11s}  K(EUR) {money(per_bucket['EUR'][0]):>11s}"
             f"  GIRR vega {money(hand):>11s}"
@@ -529,6 +617,7 @@ def forward_start() -> dict[str, float]:
         return notional * math.exp(-q * t1) * unit
 
     vf = forward_vol(vol1, vol2)
+    assert close(vf * vf, 0.0726, rel=1e-12)  # forward variance (0.0676 x 3 - 0.0576 x 1) / 2, done by hand
     h = 1e-6
     d1 = (value(vol1 + h, vol2) - value(vol1 - h, vol2)) / (2 * h)
     d2 = (value(vol1, vol2 + h) - value(vol1, vol2 - h)) / (2 * h)

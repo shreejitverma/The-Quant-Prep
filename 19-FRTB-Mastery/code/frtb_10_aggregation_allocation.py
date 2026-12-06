@@ -293,6 +293,39 @@ def matrices() -> dict[str, float]:
     assert form_girr / sum(x * x for x in v_girr) >= out["GIRR delta rho, 10 tenors|medium"] - 1e-12
     assert form_vega / sum(x * x for x in v_vega) >= out["vega option-maturity rho, 5 vertices|medium"] - 1e-12
     assert out["commodity gamma, 11 buckets|high"] > 0.0 and out["CSR non-sec gamma, 18 buckets|low"] > 0.0
+    # Every matrix again from formulas and tables typed in this file (MAR21.46 footnote 13, MAR21.93, MAR21.57 Table 5,
+    # MAR21.80, MAR21.85, squared for curvature by MAR21.101), and each smallest eigenvalue taken from the typed matrix.
+
+    def eq_gamma(b: int, c: int) -> float:
+        if 11 in (b, c):
+            return 0.0
+        if {b, c} == {12, 13}:
+            return 0.75
+        return 0.15 if b <= 10 and c <= 10 else 0.45
+
+    def typed(n: int, corr, scenario: Scenario) -> np.ndarray:
+        return np.array([[1.0 if i == j else ADJUST[scenario](corr(i, j)) for j in range(n)] for i in range(n)])
+
+    def vega_rho(i: int, j: int) -> float:
+        return math.exp(-0.01 * abs(grid[i] - grid[j]) / min(grid[i], grid[j]))
+
+    typed_rows = {
+        "GIRR delta rho, 10 tenors": (10, lambda i, j: girr_rho(tenors[i], tenors[j])),
+        "vega option-maturity rho, 5 vertices": (5, vega_rho),
+        "GIRR vega rho, 25 vertices": (25, lambda i, j: vega_rho(i // 5, j // 5) * vega_rho(i % 5, j % 5)),
+        "CSR non-sec gamma, 18 buckets": (18, lambda i, j: csr_gamma(i + 1, j + 1)),
+        "CSR non-sec curvature gamma": (18, lambda i, j: csr_gamma(i + 1, j + 1) ** 2),
+        "equity gamma, 13 buckets": (13, lambda i, j: eq_gamma(i + 1, j + 1)),
+        "equity curvature gamma": (13, lambda i, j: eq_gamma(i + 1, j + 1) ** 2),
+        "commodity gamma, 11 buckets": (11, lambda i, j: 0.0 if 10 in (i, j) else 0.20),
+    }
+    for name, (n, corr) in typed_rows.items():
+        for s in SCENARIOS:
+            assert close(min_eig(typed(n, corr, s)), out[f"{name}|{s.value}"], rel=1e-10, abs_tol=1e-12), (name, s)
+    for s in SCENARIOS:  # commodity: one block of ten equal correlations, smallest eigenvalue 1 - gamma
+        assert close(out[f"commodity gamma, 11 buckets|{s.value}"], 1.0 - ADJUST[s](0.20), rel=1e-12)
+    # The engine's copy of the published Table 2 is the footnote 13 formula rounded to 0.1%.
+    assert all(P.GIRR_TABLE2_PUBLISHED[i][j] == round(100.0 * girr_rho(tenors[i], tenors[j]), 1) for i in range(10) for j in range(10))
     print(f"   witnesses: GIRR tenor form {form_girr:.4f}, vega maturity form {form_vega:.4f}")
     return out
 
@@ -430,12 +463,138 @@ def portfolio() -> list[Sensitivity]:
     return b
 
 
+# ---------------------------------------------------------------------------
+# An independent SbM for the four-desk book: parameters typed from the bis.org text, explicit loops
+# ---------------------------------------------------------------------------
+
+R2 = math.sqrt(2.0)
+T_GIRR_RW = {2.0: 0.013, 5.0: 0.011, 10.0: 0.011, 30.0: 0.011}  # MAR21.42 Table 1, divided by sqrt 2 for USD and EUR (MAR21.44)
+T_EQ_RW = {"6": 0.35, "8": 0.50, "12": 0.15}  # MAR21.77 Table 10
+T_EQ_RHO = {"6": 0.25, "8": 0.25, "12": 0.80}  # MAR21.78(2): buckets 5 to 8 25%, indices 80%
+T_FX_RW = 0.15 / R2  # MAR21.87, MAR21.88: USD/EUR, USD/JPY and USD/BRL are specified pairs
+
+
+def t_maturity(a: float, b: float) -> float:
+    return math.exp(-0.01 * abs(a - b) / min(a, b))  # MAR21.93, alpha = 1%
+
+
+def t_rho(rc: RiskClass, m: RiskMeasure, bucket: str, k: tuple, l: tuple) -> float:  # noqa: E741
+    """Medium within-bucket correlation for the risk factors this book uses, typed from MAR21.45, .46, .78, .83, .93, .94."""
+    if rc is RiskClass.GIRR and m is D:
+        tenor = max(math.exp(-0.03 * abs(k[0] - l[0]) / min(k[0], l[0])), 0.40) if k[0] != l[0] else 1.0
+        return tenor * (1.0 if k[1] == l[1] else 0.999)
+    if rc is RiskClass.GIRR and m is V:
+        return min(t_maturity(k[0], l[0]) * t_maturity(k[1], l[1]), 1.0)
+    if rc is RiskClass.EQUITY and m is D:
+        return T_EQ_RHO[bucket]
+    if rc is RiskClass.EQUITY and m is V:
+        return min((1.0 if k[0] == l[0] else T_EQ_RHO[bucket]) * t_maturity(k[1], l[1]), 1.0)
+    if rc is RiskClass.EQUITY and m is C:
+        return T_EQ_RHO[bucket] ** 2  # MAR21.100
+    if rc is RiskClass.COMMODITY and m is D:
+        assert bucket == "2" and k[1] == l[1]  # WTI and Brent, same tenor, different delivery locations
+        return 0.95 * (1.0 if k[2] == l[2] else 0.999)  # MAR21.83 Table 12 bucket 2
+    raise KeyError((rc, m, bucket))
+
+
+def t_gamma(rc: RiskClass, m: RiskMeasure, b: str, c: str) -> float:
+    """Medium across-bucket gamma, typed from MAR21.50, MAR21.80 and MAR21.89, squared for curvature (MAR21.101)."""
+    g = {RiskClass.GIRR: 0.50, RiskClass.FX: 0.60}.get(rc)
+    if rc is RiskClass.EQUITY:
+        g = 0.45 if "12" in (b, c) else 0.15
+    if g is None:
+        raise KeyError((rc, m, b, c))
+    return g * g if m is C else g
+
+
+def t_weight(s: Sensitivity) -> tuple[str, tuple, float]:
+    """(bucket, risk factor, weighted sensitivity) of one record; curvature records return the record itself."""
+    rc, m = s.risk_class, s.measure
+    if rc is RiskClass.GIRR and m is D:
+        return s.bucket, (float(s.label1), s.label2), T_GIRR_RW[float(s.label1)] / R2 * s.amount
+    if rc is RiskClass.GIRR and m is V:
+        return s.bucket, (float(s.label1), float(s.label2)), 1.0 * s.amount  # MAR21.92: GIRR 100%
+    if rc is RiskClass.EQUITY and m is D:
+        return s.bucket, (s.qualifier,), T_EQ_RW[s.bucket] * s.amount
+    if rc is RiskClass.EQUITY and m is V:
+        return s.bucket, (s.qualifier, float(s.label1)), 0.55 * R2 * s.amount  # MAR21.92: 20-day horizon
+    if rc is RiskClass.FX and m is D:
+        return s.bucket, (s.qualifier,), T_FX_RW * s.amount
+    if rc is RiskClass.FX and m is V:
+        return s.bucket, (float(s.label1),), 1.0 * s.amount
+    if rc is RiskClass.COMMODITY and m is D:
+        return s.bucket, (s.qualifier, float(s.label1), s.label2), 0.35 * s.amount  # MAR21.82 Table 11 bucket 2
+    raise KeyError((rc, m))
+
+
+def typed_totals(book: list[Sensitivity]) -> dict[Scenario, float]:
+    """Scenario totals of MAR21.4 to MAR21.7 with explicit loops; shares no code with the engine."""
+    groups: dict[tuple, dict[str, dict[tuple, list[float]]]] = {}
+    for s in book:
+        if s.measure is C:
+            cell = groups.setdefault((s.risk_class, C), {}).setdefault(s.bucket, {}).setdefault((s.qualifier,), [0.0, 0.0])
+            cell[0] += s.cvr_up
+            cell[1] += s.cvr_down
+            continue
+        bucket, key, ws = t_weight(s)
+        cell = groups.setdefault((s.risk_class, s.measure), {}).setdefault(bucket, {}).setdefault(key, [0.0])
+        cell[0] += ws
+    out = {}
+    for scenario in SCENARIOS:
+        adj, total = ADJUST[scenario], 0.0
+        for (rc, m), buckets in groups.items():
+            kb, sb = {}, {}
+            for b, factors in buckets.items():
+                keys = list(factors)
+                if m is C:
+                    sides = []
+                    for side in (0, 1):
+                        x = [factors[k][side] for k in keys]
+                        q = sum(max(v, 0.0) ** 2 for v in x)
+                        q += sum(
+                            adj(t_rho(rc, m, b, keys[i], keys[j])) * x[i] * x[j] * (0.0 if x[i] < 0.0 and x[j] < 0.0 else 1.0)
+                            for i in range(len(x))
+                            for j in range(len(x))
+                            if i != j
+                        )
+                        sides.append((math.sqrt(max(q, 0.0)), sum(x)))
+                    (k_up, s_up), (k_down, s_down) = sides
+                    pick_up = k_up > k_down or (k_up == k_down and s_up > s_down)  # MAR21.5(3)(a)
+                    kb[b], sb[b] = max(k_up, k_down), s_up if pick_up else s_down
+                else:
+                    w = [factors[k][0] for k in keys]
+                    q = sum(
+                        w[i] * w[j] * (1.0 if i == j else adj(t_rho(rc, m, b, keys[i], keys[j])))
+                        for i in range(len(w))
+                        for j in range(len(w))
+                    )
+                    kb[b], sb[b] = math.sqrt(max(q, 0.0)), sum(w)
+            names = list(buckets)
+            arg = sum(kb[b] ** 2 for b in names)
+            for b in names:
+                for c in names:
+                    if b != c:
+                        psi_bc = 0.0 if m is C and sb[b] < 0.0 and sb[c] < 0.0 else 1.0
+                        arg += adj(t_gamma(rc, m, b, c)) * sb[b] * sb[c] * psi_bc
+            assert arg >= 0.0  # no alternative specification is needed in this book
+            total += math.sqrt(arg)
+        out[scenario] = total
+    return out
+
+
+def typed_capital(book: list[Sensitivity]) -> tuple[float, Scenario]:
+    totals = typed_totals(book)
+    best = max(SCENARIOS, key=lambda s: totals[s])
+    return totals[best], best
+
+
 def scale(s: Sensitivity, t: float) -> Sensitivity:
     return replace(s, amount=s.amount * t, cvr_up=s.cvr_up * t, cvr_down=s.cvr_down * t)
 
 
 def scenario_total(book: list[Sensitivity], scenario: Scenario) -> float:
-    return sbm_capital(book, CONFIG).scenario(scenario).total
+    """The independent typed total, so finite differences of it check the engine's gradients and capital together."""
+    return typed_totals(book)[scenario]
 
 
 def finite_difference(book: list[Sensitivity], pick, scenario: Scenario, h: float = 1e-6) -> float:
@@ -450,13 +609,16 @@ def allocation() -> dict[str, float]:
     result = sbm_capital(book, CONFIG)
     desks = sbm_capital_by_desk(book, CONFIG)
     out: dict[str, float] = {"total": result.capital}
+    typed = typed_totals(book)
     for s in SCENARIOS:
         out[f"total_{s.value}"] = result.scenario(s).total
+        assert close(result.scenario(s).total, typed[s], rel=1e-12)
     print(
         "   scenario totals: "
         + ", ".join(f"{s.value} {money(out[f'total_{s.value}'])}" for s in SCENARIOS)
         + f" -> binding {result.binding.value}"
     )
+    assert RWA_MULTIPLIER == 12.5  # MAR20.1
     alone, pro = standalone_allocation(book, config=CONFIG), pro_rata_allocation(book, config=CONFIG)
     inc, euler = incremental_allocation(book, config=CONFIG), euler_allocation(book, config=CONFIG)
     assert euler.scenario is result.binding
@@ -464,9 +626,13 @@ def allocation() -> dict[str, float]:
     for desk in ("RATES", "EQD", "MACRO", "HEDGE"):
         members = [s for s in book if s.desk == desk]
         rest = [s for s in book if s.desk != desk]
-        # Independent routes: recomputation for standalone and incremental, a finite difference for Euler.
-        assert close(alone[desk], sbm_capital(members, CONFIG).capital, rel=1e-12)
-        assert close(inc[desk], result.capital - sbm_capital(rest, CONFIG).capital, rel=1e-12)
+        # Independent routes: the typed calculation for standalone (with the desk's own binding scenario), pro rata
+        # and incremental, and a finite difference of the typed scenario total for Euler.
+        alone_typed, desk_binding = typed_capital(members)
+        assert close(alone[desk], alone_typed, rel=1e-12) and desks[desk].binding is desk_binding
+        assert close(inc[desk], typed_capital(book)[0] - typed_capital(rest)[0], rel=1e-10, abs_tol=1e-6)
+        typed_sum = sum(typed_capital([s for s in book if s.desk == d])[0] for d in ("RATES", "EQD", "MACRO", "HEDGE"))
+        assert close(pro[desk], typed_capital(book)[0] * alone_typed / typed_sum, rel=1e-12)
         fd = finite_difference(book, lambda s, desk=desk: s.desk == desk, result.binding)
         assert close(euler[desk], fd, rel=1e-6, abs_tol=1.0)
         out[f"alone_{desk}"], out[f"pro_{desk}"], out[f"inc_{desk}"], out[f"euler_{desk}"] = alone[desk], pro[desk], inc[desk], euler[desk]
@@ -480,6 +646,9 @@ def allocation() -> dict[str, float]:
     assert close(euler.allocated, result.capital, rel=1e-10) and close(pro.allocated, result.capital, rel=1e-10)
     assert alone.allocated > result.capital > inc.allocated
     assert euler["HEDGE"] < 0.0 < alone["HEDGE"] and inc["HEDGE"] < 0.0
+    assert (
+        close(alone["MACRO"], inc["MACRO"], rel=1e-9) and close(alone["MACRO"], euler["MACRO"], rel=1e-9) and pro["MACRO"] < alone["MACRO"]
+    )
     print(
         f"   {'sum':6s} {money(alone.allocated):>12s} {'':>8s} {money(pro.allocated):>12s} {money(inc.allocated):>12s}"
         f" {money(euler.allocated):>12s} {money(RWA_MULTIPLIER * euler.allocated):>14s}"
@@ -492,6 +661,7 @@ def allocation() -> dict[str, float]:
         e = euler_allocation(book, scenario=s, config=CONFIG)
         assert close(e.allocated, result.scenario(s).total, rel=1e-10)
         for desk, value in e.contributions:
+            assert close(value, finite_difference(book, lambda x, desk=desk: x.desk == desk, s), rel=1e-6, abs_tol=1.0)
             out[f"euler_{s.value}_{desk}"] = value
         print(f"   {s.value:6s}: " + ", ".join(f"{d} {money(v)}" for d, v in e.contributions))
 
@@ -567,6 +737,7 @@ def pre_trade() -> dict[str, float]:
     for name, trade in candidates.items():
         impact = trade_impact(book, trade, CONFIG)
         assert close(impact.incremental, sbm_capital(book + trade, CONFIG).capital - base, rel=1e-12)
+        assert close(impact.incremental, typed_capital(book + trade)[0] - typed_capital(book)[0], rel=1e-9, abs_tol=1e-6)
         fd = (
             scenario_total(book + [scale(s, 1e-6) for s in trade], impact.scenario_before)
             - scenario_total(book + [scale(s, -1e-6) for s in trade], impact.scenario_before)

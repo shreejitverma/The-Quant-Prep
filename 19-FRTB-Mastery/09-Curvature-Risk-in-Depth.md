@@ -70,7 +70,7 @@ $$
 | Commodity | One per commodity: the whole constructed curve | Relative shift of every tenor price by the bucket's delta risk weight |
 | FX | Each currency against the reporting currency | Relative shift equal to the delta risk weight |
 
-- There is no curvature requirement for inflation, cross-currency basis or equity repo rates (MAR21.8(3)(b), MAR21.12(3)).
+- There is no curvature requirement for inflation, cross-currency basis or equity repo rates (MAR21.8(5)(b), MAR21.12(3)(b)).
 - The delta buckets are reused (MAR21.97).
 - For commodities the shock is relative although MAR21.99 calls it a parallel shift: gold at 20% is repriced at 1.2 and 0.8 times each tenor price (FAQ1 to MAR21.99).
 - A downward credit spread shock may be floored at a zero spread, with the risk weight in $CVR^-$ capped at the spread level and no cap in $CVR^+$ (FAQ2 to MAR21.99); no floor is allowed for interest rates (FAQ7 to MAR21.8).

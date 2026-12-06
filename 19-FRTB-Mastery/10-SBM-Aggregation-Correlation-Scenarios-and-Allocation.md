@@ -84,7 +84,7 @@ Where the maximum is taken matters:
 4. For a desk treated as a standalone portfolio the three sums are computed and compared at that desk (MAR21.7(2)(b)).
 
 The maximum is not taken per risk class.
-A question to the EBA asked exactly that of the EU and UK text, Article 325h(3) and (4): with a total of 150 in the high scenario and an FX charge of 30 under low against 20 under high, is the answer 150 or 160?
+A question to the EBA asked exactly that of CRR Article 325h(3) and (4), which the PRA's ASA Part repeats under the same number: with a total of 150 in the high scenario and an FX charge of 30 under low against 20 under high, is the answer 150 or 160?
 The EBA rejected the question in the category of those where the existing framework is sufficiently clear or further harmonisation is not needed (Q&A 2021_6272).
 The Basel wording, "sum up ... for all risk classes to determine the overall capital requirement for that scenario", gives 150.
 
@@ -145,7 +145,7 @@ Consequences, each demonstrated in the worked examples:
 | Simple sums across risk classes and measures | Exactly additive within a scenario |
 
 The last row has a practical corollary.
-A desk whose risk classes no other desk touches contributes the same amount by every method, provided it binds in the bank's scenario.
+A desk whose risk classes no other desk touches contributes the same amount by standalone, incremental and Euler measures, provided it binds in the bank's scenario; pro rata still scales it down.
 
 ### Elections that change the aggregation
 
