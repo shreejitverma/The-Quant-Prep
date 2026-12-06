@@ -216,11 +216,17 @@ The transitions that bite in production:
   Its OrigClOrdID is the last ClOrdID the venue has not rejected, which is the replace's own ClOrdID while that replace is in flight: Appendix D chains a second request this way "on an optimistic basis" (D.2.a), and a venue may instead refuse the second request because the order is pending replace (D.2.d).
   With no request in flight that is simply the last accepted ClOrdID.
   Refusing that cancel would leave the order live under the kill switch until the replace resolves.
+- **Lineage of an answer.** The venue's answer to a cancel or replace (150=6, 150=E, 150=5, or the 150=4 that confirms your cancel) carries in OrigClOrdID the ClOrdID the venue last accepted for the order, and that is not always the OrigClOrdID you sent.
+  A cancel chained behind a replace in flight goes out naming the replace; the venue answers it against the replace if it accepted the replace, and against the older ClOrdID if it rejected it.
+  So check each answer against the ClOrdID your own book last saw accepted, not against the request's outbound OrigClOrdID and not against "any id in this order's chain", and require a fill to name that ClOrdID too.
+  Otherwise, after A is replaced by B, a 150=5 for a later replace that names A (or names nothing) commits new terms, and a fill naming the superseded A is booked.
+  The acknowledgement of a request also carries its own pending OrdStatus, as in the re-opening scenario below (C.1.c); the pre-request status tolerated on a fill that crossed your request is not tolerated on the ack of that request.
 - **Unsolicited cancels and expiries.** IOC remainders, end of day, venue-side risk or cancel-on-disconnect produce 150=4 or 150=C with no request from you, on the order's current ClOrdID.
   The order ends even when your cancel or replace is in flight; that request becomes moot, and the venue's later reject for it is the too-late answer above.
   One that arrives before the New ack is also an implicit acknowledgement, like a fill before the ack below: the order was live at the venue, and the late ack, if it still comes, is counted and ignored.
 - **Fill before acknowledgement.** Some flows deliver a fill before the New ack; treat it as an implicit acknowledgement.
-  The late ack still shows the pre-fill quantities (CumQty 0, LeavesQty the order quantity), so check that it adds up to the order, then count it and ignore it rather than treat it as an illegal transition.
+  The late ack still shows the pre-fill quantities (CumQty 0, LeavesQty the order quantity), so check each field against the order as first entered (CumQty between 0 and the original quantity and no more than your own CumQty, LeavesQty the rest of the original quantity), then count it and ignore it rather than treat it as an illegal transition.
+  Checking only that the two add up is not enough: after a 100-share order is re-opened and reaches CumQty 120, an "ack" with CumQty 110 and LeavesQty -10 still adds up to 100.
   Likewise a cancel sent before the ack can be followed by the ack itself (150=0, OrdStatus 0) and only then by the cancel (B.1.d, B.1.e).
 - **Re-opening a filled order.** FIX 4.4 lets a replace that raises OrderQty above CumQty re-open a Filled order: the venue answers Pending Replace (150=E) with LeavesQty 0, then 150=5 with OrdStatus Partially filled and the new LeavesQty, or rejects with 35=9 and OrdStatus Filled (C.1.c).
   The same thing happens by accident when a replace that raises the quantity crosses the fill that completes the order.
@@ -322,6 +328,7 @@ Re-arming is a separate, deliberate human action.
 - Floating-point prices in limit checks: in IEEE double, $100.0 \times (1 + 0.15)$ evaluates to 114.99999999999999, so a 15% collar wrongly rejects a buy at exactly 115.00, while the integer-cent comparison accepts it.
   Use integer ticks or cents.
 - Unchecked integer overflow in qty $\times$ price for absurd inputs: validate ranges first, and saturate aggregates such as gross exposure, which can pass int64 even when every input is in range, so an unrepresentable total fails the check closed instead of wrapping negative.
+  Reject on the saturated value itself, before doing arithmetic with it: a replace's worst case pairs the larger quantity with the larger price, and subtracting the order's present notional from a saturated product can leave exactly the credit that remains, which passes.
 - A kill switch that only stops the strategy but leaves resting orders live, or that unlatches automatically.
 - Post-trade monitoring that depends on a human watching a screen; the control has to stop order entry automatically.
 
@@ -398,7 +405,7 @@ Re-arming is a separate, deliberate human action.
 
 ## In this repo and The-Distinguished-Engineer
 
-- Code: [pretrade_risk_oms.hpp](code/cpp/pretrade_risk_oms.hpp) (gateway, checks, state machine, idempotent reports, kill switch), [pretrade_risk_oms.cpp](code/cpp/pretrade_risk_oms.cpp) (every number above, printed and asserted), [tests/test_pretrade_risk_oms.cpp](code/cpp/tests/test_pretrade_risk_oms.cpp) (each check at its boundary, illegal transitions, duplicates, overfills, fill and cancel races, late acks, responses matched to the request ledger, contradictory answers, replace exposure, the re-opening of a filled order, refused reports leaving the book unchanged, bad references, exposure overflow, kill switch, and a seeded model check that drives the gateway against an independently written venue with crossing messages, two-phase requests, re-opened orders, replays and eight kinds of injected fault, each of which must trip the kill switch without changing the book).
+- Code: [pretrade_risk_oms.hpp](code/cpp/pretrade_risk_oms.hpp) (gateway, checks, state machine, idempotent reports, kill switch), [pretrade_risk_oms.cpp](code/cpp/pretrade_risk_oms.cpp) (every number above, printed and asserted), [tests/test_pretrade_risk_oms.cpp](code/cpp/tests/test_pretrade_risk_oms.cpp) (each check at its boundary, illegal transitions, duplicates, overfills, fill and cancel races, late acks and their field bounds, responses matched to the request ledger, the ClOrdID and OrigClOrdID lineage and pending OrdStatus of each answer, contradictory answers, replace exposure, the re-opening of a filled order, refused reports leaving the book unchanged, bad references, exposure overflow, kill switch, and a seeded model check that drives the gateway against an independently written venue with crossing messages, two-phase requests, re-opened orders, replays and eight kinds of injected fault, each of which must trip the kill switch without changing the book).
 - Intraday risk and pre-trade limits: [Intraday Risk and Pre-Trade Limits](../18-Pricing-and-Risk-Systems/08-Intraday-Risk-and-Pre-Trade-Limits.md).
 - Enterprise risk engine architecture: [Risk Engine Architecture](../18-Pricing-and-Risk-Systems/07-Risk-Engine.md).
 - Order types and venue mechanics: [Limit Order Books and Order Types](../07-Market-Microstructure/01-Limit-Order-Books-and-Order-Types.md).

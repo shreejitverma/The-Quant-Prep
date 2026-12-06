@@ -466,14 +466,20 @@ private:
 
 // Bumps the quote, reprices (the instrument is invalidated by notification), restores the quote.
 // Mutating shared market data is why bump-and-reprice must not run concurrently on one graph.
+// A bump too small for the quote's magnitude rounds away (100 + 1e-15 == 100 in a double): both
+// prices would then be the same and the difference a silent zero, so it is refused before pricing.
 inline double bumpGreek(const EuropeanOption& option, SimpleQuote& quote, double h, Difference scheme) {
     if (!std::isfinite(h) || h == 0.0) throw std::invalid_argument("bump size must be finite and non-zero");
     const QuoteRestorer restore(quote);
+    const double bumpedUp = restore.original() + h;
+    const double bumpedDown = restore.original() - h;
+    if (bumpedUp == restore.original() || (scheme == Difference::Central && bumpedDown == restore.original()))
+        throw std::invalid_argument("bump size is too small to move the quote");
     const double base = option.NPV();
-    quote.setValue(restore.original() + h);
+    quote.setValue(bumpedUp);
     const double up = option.NPV();
     if (scheme == Difference::Forward) return (up - base) / h;
-    quote.setValue(restore.original() - h);
+    quote.setValue(bumpedDown);
     const double down = option.NPV();
     return (up - down) / (2.0 * h);
 }

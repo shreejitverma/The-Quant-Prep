@@ -24,6 +24,8 @@
 //    against a literal.
 // Build: clang++ -std=c++20 -O2 -pthread multithreaded_monte_carlo.cpp
 
+#include "pricing_library.hpp"
+
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -48,9 +50,10 @@ constexpr std::uint64_t splitmix64_at(std::uint64_t seed, std::uint64_t k) {
 static_assert(splitmix64_at(0, 0) == 0xe220a8397b1dcdafULL && splitmix64_at(0, 1) == 0x6e789e6aa1b965f4ULL);
 static_assert(splitmix64_at(1234567, 0) == 6457827717110365317ULL && splitmix64_at(1234567, 2) == 9817491932198370423ULL);
 
-// Uniform strictly inside (0, 1): the top 52 bits k give (k + 0.5) / 2^52, which is exact in a double.
-constexpr double uniform_open01(std::uint64_t bits) { return (static_cast<double>(bits >> 12) + 0.5) * 0x1.0p-52; }
-static_assert(uniform_open01(0) > 0.0 && uniform_open01(~std::uint64_t{0}) < 1.0);
+// The uniforms strictly inside (0, 1) come from the pricing library's mapping of 64 raw bits, the
+// one its own Monte Carlo engine uses on std::mt19937_64 output; here it is fed SplitMix64 words.
+using pricing::uniformFromBits;
+static_assert(uniformFromBits(0) > 0.0 && uniformFromBits(~std::uint64_t{0}) < 1.0);
 
 struct Params {
     double S, K, r, v, T;
@@ -72,8 +75,8 @@ Partial simulate_chunk(std::uint64_t chunk, std::uint64_t seed, const Params& m)
     Partial p;
     const std::uint64_t first = chunk * kPathsPerChunk;
     for (std::uint64_t i = first; i < first + kPathsPerChunk; ++i) {
-        const double u1 = uniform_open01(splitmix64_at(seed, 2 * i));
-        const double u2 = uniform_open01(splitmix64_at(seed, 2 * i + 1));
+        const double u1 = uniformFromBits(splitmix64_at(seed, 2 * i));
+        const double u2 = uniformFromBits(splitmix64_at(seed, 2 * i + 1));
         const double z = std::sqrt(-2.0 * std::log(u1)) * std::cos(2.0 * std::numbers::pi * u2);
         const double payoff = std::max(m.S * std::exp(drift + vol_sqrt_t * z) - m.K, 0.0);
         p.sum += payoff;

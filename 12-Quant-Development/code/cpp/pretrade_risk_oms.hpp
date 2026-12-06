@@ -28,6 +28,12 @@
 //     of the request it names, and one transition table (kTransitions) decides what it does;
 //     anything the table does not list is a reconciliation failure. OrdStatus is derived from the
 //     phase and the ledger.
+//   * A report must also carry the lineage of its event. A fill names the order's current
+//     ClOrdID. An answer to our cancel or replace (150=6, 150=E, 150=5, a solicited 150=4) carries
+//     in OrigClOrdID the ClOrdID the venue last accepted for the order, which is not always the
+//     OrigClOrdID we sent: a cancel chained behind a replace in flight names that replace, and the
+//     venue answers it against the replace if it accepted it and against the older ClOrdID if it
+//     rejected it. A pending ack carries its own pending OrdStatus.
 //   * Late answers are counted and ignored: an ack overtaken by a fill or a venue end (an implicit
 //     ack), an ack or cancel reject for a request that became moot, a resent cancel reject for a
 //     request already rejected. A reject for a request the venue accepted, or for the order itself,
@@ -41,7 +47,8 @@
 //     cancels from is the last consistent one. Its ExecID is not recorded either, so a resend of
 //     it is refused again rather than passed over as a duplicate.
 //   * Exposure arithmetic saturates instead of overflowing, so an exposure too large to represent
-//     fails the credit check closed.
+//     fails the credit check closed. A replace whose worst-case notional cannot be represented is
+//     refused outright, before the order's present notional is netted off it.
 //
 // Prices are integer cents and quantities integer shares, so every check is exact.
 // Single-threaded by design: a real gateway pins this to one core and feeds it from a queue.
@@ -286,7 +293,7 @@ enum class Ref : char {
     RequestMoot,
 };
 enum class Action : char {
-    Confirm,         // a pending ack: reconcile, change nothing
+    Confirm,         // a pending ack: it carries its own pending OrdStatus; reconcile, change nothing
     Ack,             // the new order is accepted
     RejectOrder,     // the venue refused the new order: it ends, requests in flight become moot
     Fill,            // book the fill; a fill before the ack is an implicit ack
@@ -294,7 +301,7 @@ enum class Action : char {
     EndUnsolicited,  // the venue ended the order itself (IOC remainder, expiry, venue cancel); before the ack it is an implicit ack
     ApplyReplace,    // the replace is accepted: new terms, new current ClOrdID; on a Filled order it re-opens it
     RejectRequest,   // the venue refused the cancel or replace: the order is as if it was never sent
-    LateAck,         // an ack overtaken by fills: it must describe the order before them
+    LateAck,         // an ack overtaken by fills: it must describe the order as first entered
     Ignore,          // a late or repeated answer to a request that is already moot or rejected
 };
 struct Transition {
@@ -313,8 +320,8 @@ inline constexpr Transition kTransitions[] = {
     {Event::NewAck, Phase::Any, Ref::NewImplied, false, Action::LateAck},
     {Event::NewAck, Phase::Any, Ref::NewMoot, false, Action::Ignore},
     {Event::OrderRejected, Phase::Unacked, Ref::NewInFlight, false, Action::RejectOrder},
-    {Event::Fill, Phase::Unacked, Ref::Any, false, Action::Fill},
-    {Event::Fill, Phase::Live, Ref::Any, false, Action::Fill},
+    {Event::Fill, Phase::Unacked, Ref::Any, true, Action::Fill},
+    {Event::Fill, Phase::Live, Ref::Any, true, Action::Fill},
     {Event::PendingCancelAck, Phase::Any, Ref::CancelInFlight, false, Action::Confirm},
     {Event::PendingReplaceAck, Phase::Any, Ref::ReplaceInFlight, false, Action::Confirm},
     {Event::Ended, Phase::Unacked, Ref::CancelInFlight, false, Action::EndSolicited},
@@ -459,16 +466,22 @@ public:
         if (newQty <= o->cumQty) return RejectReason::InvalidOrder;  // cannot replace to or below what already filled
         const NewOrder probe{newClOrdId, o->symbol, o->side, newQty, newPriceCents};
         RejectReason r = staticChecks(probe);
+        if (r == RejectReason::None && !throttleAllows(nowNs)) r = RejectReason::Throttle;
         if (r == RejectReason::None) {
             // While the replace is in flight either the old or the new terms can execute, so the
             // order's exposure becomes max(old leaves, new leaves) at max(old price, new price).
             const std::int64_t newLeaves = newQty - o->cumQty;
             const std::int64_t extraQty = std::max<std::int64_t>(0, newLeaves - o->leavesQty);
-            const std::int64_t worstNotional = satMul(std::max(o->leavesQty, newLeaves), std::max(o->priceCents, newPriceCents));
-            r = exposureChecks(o->symbol, o->side, extraQty, worstNotional - o->leavesQty * o->priceCents);
+            // That product can pass int64 although each order's own notional fits. It is refused
+            // here: netting the present notional off a saturated value would make the increase
+            // look exactly as large as the credit that is left.
+            std::int64_t worstNotional = 0;
+            if (__builtin_mul_overflow(std::max(o->leavesQty, newLeaves), std::max(o->priceCents, newPriceCents), &worstNotional)) {
+                r = RejectReason::CreditLimit;
+            } else {
+                r = exposureChecks(o->symbol, o->side, extraQty, worstNotional - o->leavesQty * o->priceCents);
+            }
         }
-        // Throttle last, as for new orders: only a replace that would otherwise go out is counted.
-        if (r == RejectReason::None && !throttleAllows(nowNs)) r = RejectReason::Throttle;
         seenClOrdIds_.insert(newClOrdId);
         if (r != RejectReason::None) return r;
         alias_[newClOrdId] = o->key;
@@ -679,6 +692,23 @@ private:
         return true;
     }
 
+    // OrdStatus (tag 39) a pending ack must carry: the pending state its ExecType announces.
+    static OrdStatus pendingStatusOf(Event ev) {
+        return ev == Event::PendingNewAck ? OrdStatus::PendingNew : ev == Event::PendingCancelAck ? OrdStatus::PendingCancel : OrdStatus::PendingReplace;
+    }
+
+    // An answer to our cancel or replace names in OrigClOrdID (tag 41) the ClOrdID the venue last
+    // accepted for the order, which is our currentClOrdId: reports arrive in order, so we have
+    // applied every replace the venue accepted before it sent this one. That is deliberately not
+    // the request's own outbound OrigClOrdID. A cancel chained behind a replace in flight is sent
+    // naming that replace (optimistically); the venue answers it against the replace if it
+    // accepted it, and against the older ClOrdID if it rejected it.
+    static bool lineageOk(const Order& o, Event ev, Action action, const ExecReport& er) {
+        const bool answersRequest = action == Action::EndSolicited || action == Action::ApplyReplace ||
+                                    (action == Action::Confirm && ev != Event::PendingNewAck);
+        return !answersRequest || er.origClOrdId == o.currentClOrdId;
+    }
+
     static void mootInFlight(Order& o) {
         for (auto& [id, r] : o.ledger)
             if (r.state == RequestState::InFlight) r.state = RequestState::Moot;
@@ -694,6 +724,7 @@ private:
         if (row == kTransitionCount) return ApplyResult::IllegalTransition;
         const Action action = kTransitions[row].action;
         if (er == nullptr && action != Action::RejectRequest && action != Action::Ignore) return ApplyResult::IllegalTransition;
+        if (er != nullptr && !lineageOk(o, ev, action, *er)) return ApplyResult::IllegalTransition;
 
         Order next = o;
         Request& req = next.ledger.at(named);
@@ -706,11 +737,12 @@ private:
                 result = ApplyResult::Ignored;
                 break;
             case Action::LateAck:
-                // It describes the order as first entered, before the fills that overtook it: no more
-                // than our CumQty, and CumQty plus LeavesQty equal to the original order quantity
-                // (req is the new-order request; a replace may have changed the order since).
+                // It describes the order as first entered, before the fills that overtook it: CumQty
+                // no more than ours and no more than the original order quantity, and LeavesQty the
+                // rest of that quantity, so neither field can be negative or pass the order (req is
+                // the new-order request; a replace may have raised the order and our CumQty since).
                 result = er->ordStatus == (ev == Event::NewAck ? OrdStatus::New : OrdStatus::PendingNew) && er->lastQty == 0 && er->cumQty >= 0 &&
-                                 er->cumQty <= o.cumQty && satAdd(er->cumQty, er->leavesQty) == req.qty
+                                 er->cumQty <= std::min(o.cumQty, req.qty) && er->leavesQty == req.qty - er->cumQty
                              ? ApplyResult::Ignored
                              : ApplyResult::Inconsistent;
                 break;
@@ -718,6 +750,9 @@ private:
                 req.state = RequestState::Rejected;
                 break;
             case Action::Confirm:
+                // Checked here because reconcile() below also admits the base status, for reports
+                // that crossed our request on the wire; a pending ack is not one of those.
+                if (er->ordStatus != pendingStatusOf(ev)) result = ApplyResult::Inconsistent;
                 break;
             case Action::Ack:
                 req.state = RequestState::Accepted;
@@ -794,7 +829,8 @@ private:
     // Our book must agree with the venue's CumQty, LeavesQty and OrdStatus on every report.
     // While a cancel or replace is in flight the venue may report the pending status (it has seen
     // the request), Pending Replace (it has seen the replace but not a later cancel), or the base
-    // status (the report crossed our request on the wire).
+    // status (the report crossed our request on the wire). Pending acks are held to their own
+    // status before this is reached (Action::Confirm).
     static ApplyResult reconcile(const Order& o, const ExecReport& er) {
         if (er.cumQty != o.cumQty || er.leavesQty != o.leavesQty) return ApplyResult::Inconsistent;
         if (!isTerminal(o.base) && o.cumQty + o.leavesQty != o.orderQty) return ApplyResult::Inconsistent;
