@@ -51,6 +51,8 @@ Exhibit 1: Harrowgate selected data (CAD thousands, except per share)
 
 Raman's colleague, Martin Dube, reviews her approach and makes three statements.
 
+Comparable sales indicate that Harrowgate's older warehouses have appreciated since acquisition.
+
 Statement 1: "Because Harrowgate uses the cost model, its book value per share most likely understates the value of warehouses it has owned for many years."
 
 Statement 2: "An advantage of NAVPS is that it captures the value Harrowgate's management adds through its development pipeline and capital allocation."

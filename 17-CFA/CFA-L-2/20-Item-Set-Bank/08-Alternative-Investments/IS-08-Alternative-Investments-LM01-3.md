@@ -25,7 +25,7 @@ Its main inputs are wheat, sugar, natural gas for its ovens, and aluminum for it
 Hannah Voss, CFA, is Aurelia's treasurer, and Leo Brandt is the internal auditor responsible for reviewing compliance with the board's hedging policy.
 
 The hedging policy states that derivatives may be used only to reduce the price risk of inputs that Aurelia purchases in the ordinary course of business.
-It prohibits positions whose profit depends on a view on price volatility, or on the price of a commodity that Aurelia does not purchase.
+It prohibits positions initiated to speculate on volatility or to gain exposure to commodities Aurelia does not purchase.
 
 Brandt begins by asking which inputs are most exposed to weather.
 Voss explains that a severe drought across major growing regions is the scenario the board worries about most.
@@ -61,6 +61,7 @@ Voss also sits on the investment committee of Aurelia's pension plan, which is c
 Index R weights commodities by production and liquidity, with sector caps and commodity floors, and holds natural gas at 8.5%.
 Index S weights commodities by world production value and holds natural gas at 2.5%.
 Both rebalance annually, and each index rolls monthly into the nearby contract.
+For the roll attribution, the committee uses the stated natural gas weights for the full year.
 The committee's consultant estimates natural gas's annualized roll return at -17.0% and its correlation with other commodities at 0.35.
 
 ## Questions

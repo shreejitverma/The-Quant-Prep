@@ -67,10 +67,10 @@ Exhibit 3: WTI variance swap summary
 Variance points are calculated from annualized volatilities expressed in percent, so a volatility of 20% corresponds to 400 variance points.
 
 Finally, the committee must adopt a benchmark for the sleeve.
-Verhoeven wants a benchmark that will not add to the family's concentration in energy, even if energy prices rise sharply relative to other commodities.
+Verhoeven wants a benchmark whose weighting rules constrain energy exposure, particularly if energy prices rise sharply relative to other commodities.
 Bellandi shortlists two broad indexes.
 Index K holds 24 commodities weighted by the value of world production, rolls monthly into the nearby contract, and rebalances annually.
-Index L holds 23 commodities weighted by a combination of production and futures market liquidity, with a 33% cap on any sector and a 2% floor on any commodity, rolls into the front-month contract, and rebalances annually.
+Index L holds 23 commodities weighted by a combination of production and futures market liquidity, with a 33% cap on any sector at rebalancing and a 2% floor on any commodity, rolls into the front-month contract, and rebalances annually.
 
 Verhoeven comments: "I have read that the major commodity indexes are more than 70% correlated with one another, so I doubt the choice between them matters for our energy concentration."
 
@@ -91,7 +91,7 @@ Verhoeven comments: "I have read that the major commodity indexes are more than 
 4. The most appropriate response to Verhoeven's comment is that: (LOS: los-08-01-j)
    - A. Index K is the better benchmark, because weighting by the value of world production gives the largest weights to the commodities with the deepest markets and therefore the best diversification.
    - B. the choice does not matter, because the high correlation among major indexes means that their construction has little effect on energy exposure.
-   - C. Index L is the better benchmark, because its sector cap limits the energy weight, whereas production-value weights allow energy to dominate and to grow as energy prices rise.
+   - C. Index L is the better benchmark, because its sector cap limits the energy weight at rebalancing, whereas production-value weights allow energy to dominate and to grow as energy prices rise.
 
 ## Answer key
 
@@ -115,7 +115,7 @@ Verhoeven comments: "I have read that the major commodity indexes are more than 
 > B is wrong because it reverses the payment direction: a positive realized-minus-fixed difference pays the buyer, not the seller.
 > C is wrong because it ignores the cap and settles on the full 720 points: $5{,}000 \times 720 = \text{USD }3{,}600{,}000$.
 > 4. **C.** Production-value weighting gives energy a dominant weight (historically up to 80% in the S&P GSCI), and because the weights drift with prices, a sharp relative rise in energy prices raises energy's weight further.
-> A 33% sector cap, as in the BCOM-style construction of Index L, limits energy's weight regardless of its production value, which meets Verhoeven's objective.
+> Index L limits energy's weight to 33% at each rebalance regardless of its production value, though the weight can drift between rebalances.
 > A is wrong because production-value weighting concentrates, rather than diversifies, the index in energy, which would add to the family's existing energy concentration.
 > B is wrong because the high correlation among major indexes does not make construction irrelevant: weighting methodology determines sector exposure, and it is one of the main construction choices that drives index returns.
 

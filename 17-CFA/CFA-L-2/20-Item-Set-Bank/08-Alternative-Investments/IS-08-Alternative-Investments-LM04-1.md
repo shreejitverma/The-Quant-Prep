@@ -16,7 +16,7 @@ tags: [cfa/l2, cfa/itemset, cfa/alternative-investments]
 # Calder Rail Pension Plan Manager Review
 
 > [!info] Timer
-> 18 minutes for 6 questions (or 12 for 4). Record confidence 1-5 before opening the answer key.
+> 18 minutes for 6 questions. Record confidence 1-5 before opening the answer key.
 
 ## Vignette
 
@@ -47,12 +47,13 @@ Exhibit 2 shows the share prices.
 | Lumen Inc (target) | 40.00 | 42.50 |
 
 Immediately after the announcement, Brisk bought 80,000 Lumen shares and shorted 60,000 Tavira shares at the post-announcement prices.
+For the payoff scenarios, assume both share prices return to their pre-announcement levels if the deal fails, and ignore dividends, borrow costs, and transaction costs on the merger trade.
 Brisk's founder tells Venkataraman that about 80% of the deals the firm has traded have closed.
 
 Manager 3, Corvane Relative Value, runs two books.
 In its convertible book, Corvane holds Meridel Group convertible bonds with a par value of USD 1,000, a price of 108% of par, a 4% annual coupon, a remaining term of five years, and a conversion ratio of 40 shares per bond.
 Meridel shares trade at USD 31.50, and Meridel's price-to-earnings ratio is 45% above its industry average.
-Corvane has bought the convertibles and shorted Meridel shares against them.
+Corvane has bought the convertibles and shorted 40 Meridel shares per bond.
 Over the next year, Corvane expects to pay a stock borrow cost of USD 0.90 per share and to owe the lender a dividend of USD 0.60 per share.
 In its government book, Corvane buys off-the-run 10-year government bonds and shorts duration-matched on-the-run 10-year bonds of the same sovereign, financing the long position through repo.
 
@@ -83,7 +84,7 @@ Oduya asks her to confirm the payoffs of the Brisk and Corvane positions before 
    - A. USD 200,000 if it closes; negative USD 440,000 if it fails
    - B. USD 640,000 if it closes; negative USD 440,000 if it fails
    - C. USD 200,000 if it closes; negative USD 200,000 if it fails
-4. Assuming the convertible trades near its conversion value, Corvane's expected profit per Meridel share over the next year, after carry, is closest to: (LOS: los-08-04-d)
+4. Assuming Corvane holds the hedge for one year, collects one coupon, then converts each bond to cover the short without further cost, Corvane's expected profit per Meridel share over the next year, after carry, is closest to: (LOS: los-08-04-d)
    - A. USD 2.00
    - B. USD 4.00
    - C. USD 6.00
@@ -116,7 +117,7 @@ Oduya asks her to confirm the payoffs of the Brisk and Corvane positions before 
 > Total failure payoff $= -440{,}000$.
 > B is wrong because its success payoff uses pre-announcement prices, $60{,}000 \times 64.00 - 80{,}000 \times 40.00 = 640{,}000$, which are not the prices at which Brisk set up the position.
 > C is wrong because its failure payoff counts only the loss on the target and ignores the loss on the short Tavira shares as Tavira rebounds to 64.00.
-> 4. **B.** Conversion price $= \dfrac{1{,}000 \times 1.08}{40} = \dfrac{1{,}080}{40} = 27.00$, so the gross locked-in profit is $31.50 - 27.00 = 4.50$ per share, whether the share price later rises or falls (at 27.00 or 36.00 the two legs still sum to 4.50).
+> 4. **B.** Conversion price $= \dfrac{1{,}000 \times 1.08}{40} = \dfrac{1{,}080}{40} = 27.00$, so the gross locked-in profit is $31.50 - 27.00 = 4.50$ per share, because the shares received on conversion close the short without a market purchase.
 > The coupon per share is $\dfrac{0.04 \times 1{,}000}{40} = 1.00$.
 > Net profit $= 4.50 - 0.90 - 0.60 + 1.00 = 4.00$ per share.
 > A is wrong because it subtracts the coupon instead of adding it: $4.50 - 0.90 - 0.60 - 1.00 = 2.00$; Corvane owns the bond and receives the coupon.

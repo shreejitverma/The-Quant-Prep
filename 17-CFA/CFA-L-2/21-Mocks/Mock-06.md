@@ -471,7 +471,7 @@ Exhibit 2: Quillhaven balance sheet and market data (USD thousands, except where
 | Deferred tax liability | 22,000 | |
 | Share price | USD 52.60 | |
 | Sector P/FFO | | 14.9x |
-| Sector P/AFFO | | 17.4x |
+| Sector trailing P/AFFO | | 17.4x |
 | Net debt to EBITDA | 4.9x | 6.6x |
 | Expected AFFO growth, next 3 years | 2.5% per year | 3.8% per year |
 
@@ -1843,7 +1843,7 @@ The jump in $R^2$ from 0.0341 to 0.5124 is in-sample fit, so the out-of-sample r
 > AFFO $= 249{,}800 - 14{,}700 - 31{,}900 = 203{,}200$: subtract non-cash straight-line rent and recurring capital expenditures, tenant improvements, and leasing commissions.
 > AFFO per share $= 203{,}200 / 72{,}500 = 2.8028$, or USD 2.80.
 > A is wrong because it subtracts the loss on sale instead of adding it back, treating it like a gain ($118{,}600 + 121{,}400 - 9{,}800 - 14{,}700 - 31{,}900 = 183{,}600$; $183{,}600 / 72{,}500 = 2.5324$).
-> C is wrong because it adds the non-cash rent instead of subtracting it ($249{,}800 + 14{,}700 - 31{,}900 = 232{,}600$; $232{,}600 / 72{,}500 = 3.2083$), keeping straight-line revenue that was never collected in cash.
+> C is wrong because it adds the non-cash rent instead of subtracting it ($249{,}800 + 14{,}700 - 31{,}900 = 232{,}600$; $232{,}600 / 72{,}500 = 3.2083$), double counting straight-line revenue that was never collected in cash.
 > 2. **C.** P/AFFO $= 52.60 / 2.8028 = 18.7672$, and $18.7672 / 17.4 - 1 = 0.0786$, a 7.9% premium to the sector.
 > FFO and AFFO are levered income, so lower leverage lowers the required return and supports a higher multiple; Quillhaven's net debt to EBITDA of 4.9x against 6.6x for peers supports the premium.
 > A is wrong because it divides price by FFO per share ($52.60 / 3.4455 = 15.2662$) and compares that with the sector P/AFFO ($15.2662 / 17.4 - 1 = -12.26\%$), mixing two different measures.

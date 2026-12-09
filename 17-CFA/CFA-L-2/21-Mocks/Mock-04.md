@@ -1362,6 +1362,7 @@ The balance of the price will be funded with fund equity.
 Before the investment committee meeting, Wierzbicki cross-checks the price with the sales comparison approach.
 He collects the recent transactions and one current listing in Exhibit 2, together with the percentage adjustments his firm's appraiser recommends to bring each comparable into line with Corvanne.
 A positive adjustment means the comparable is inferior to Corvanne on that attribute.
+Wierzbicki sums each comparable's adjustments before applying them to its price and gives equal weight to completed sales.
 
 Exhibit 2: Columbus-area self-storage comparables (prices in USD per rentable square foot)
 
@@ -2208,8 +2209,8 @@ Her draft offers three candidate reasons, and Thibodeau asks her to keep only th
 > 3. **B.** Net adjustments: A $+7\% + 3\% + 2\% = +12\%$; B $+2\% - 4\% + 3\% + 2\% = +3\%$; C $+4\% + 1\% - 3\% = +2\%$.
 > Adjusted prices: $138 \times 1.12 = 154.56$; $166 \times 1.03 = 170.98$; $151 \times 1.02 = 154.02$.
 > Average: $(154.56 + 170.98 + 154.02) / 3 = 159.8533$ per square foot.
-> Value: $159.8533 \times 190{,}000 = 30{,}372{,}133$, which is above the USD29,000,000 price.
-> A is wrong because it averages the unadjusted sale prices, $(138 + 166 + 151) / 3 = 151.6667$, and $151.6667 \times 190{,}000 = 28{,}816{,}667$.
+> Value: $(479.56/3) \times 190{,}000 \approx 30{,}372{,}133$, which is above the USD29,000,000 price.
+> A is wrong because it averages the unadjusted sale prices, $(138 + 166 + 151) / 3 = 151.6667$, and $(455/3) \times 190{,}000 \approx 28{,}816{,}667$.
 > C is wrong because it adds the Hilliard listing as a fourth comparable, $(154.56 + 170.98 + 154.02 + 184) / 4 = 165.89$, and $165.89 \times 190{,}000 = 31{,}519{,}100$; an asking price on an unsold property is not a transaction price and does not belong in the sales comparison approach.
 > 4. **B.** Self-storage tenants rent month to month, so rents reprice quickly, and Corvanne resets street rates weekly.
 > That pricing flexibility lets income rise quickly when local demand strengthens, but it also exposes the owner to fast declines when demand falls, because tenants can leave on 30 days' notice and new tenants arrive only at the lower street rates.

@@ -81,7 +81,7 @@ Whitlow says his main worry over a ten-year hold is a sustained, unexpected rise
    - A. CAD2,274,519.
    - B. CAD3,032,692.
    - C. CAD3,112,500.
-4. Using the budgeted NOI and the planned CAD3,000,000 loan, Aldergrove's first-year after-tax cash flow is closest to: (LOS: los-08-02-a)
+4. Assuming Aldergrove pays the asking price, and using the budgeted NOI and the planned CAD3,000,000 loan, Aldergrove's first-year after-tax cash flow is closest to: (LOS: los-08-02-a)
    - A. CAD88,494.
    - B. CAD109,164.
    - C. CAD115,988.
@@ -127,7 +127,7 @@ Whitlow says his main worry over a ten-year hold is a sustained, unexpected rise
 > 5. **C.** Cap rate: $0.095 - 0.020 = 0.075$.
 > Value: $315{,}400 / 0.075 = 4{,}205{,}333$.
 > A is wrong because it divides by the required return alone, $315{,}400 / 0.095 = 3{,}320{,}000$, ignoring growth.
-> B is wrong because it treats the budgeted NOI as trailing and deflates it by one year of growth, $315{,}400 / 1.02 / 0.075 = 4{,}122{,}876$; the vignette states the budget is the expected NOI for the coming year, which is the correct numerator.
+> B is wrong because it backs out a prior-year NOI from the first-year budget and capitalizes that lower amount, $315{,}400 / 1.02 / 0.075 = 4{,}122{,}876$; the vignette states the budget is the expected NOI for the coming year, which is the correct numerator.
 > The 7.1% comparable cap rate and the replacement cost estimate are not needed for this calculation.
 > 6. **A.** An indexed clause ties rent to an observed variable, here CPI, so rent rises automatically with realized inflation, including inflation nobody expected at signing.
 > B is wrong because a step-up clause pre-specifies increases (2.5% a year) that do not respond if inflation turns out higher than expected.
@@ -139,5 +139,5 @@ Whitlow says his main worry over a ten-year hold is a sustained, unexpected rise
 2. A: fully passed-through tax charged to the owner (pass-through vs absorbed); C: servicing overrun assumed recovered although the cap already binds (misread lease term).
 3. A: constraints multiplied together instead of taking the smaller loan (wrong formula variant); C: LTV-only loan that breaches the DSC floor (one constraint only).
 4. A: tax rate applied to pre-tax cash flow (before-tax vs after-tax base); C: land included in the depreciable base (wrong depreciable base).
-5. A: NOI divided by r instead of r minus g (wrong formula variant); B: expected NOI treated as trailing and deflated (period error).
+5. A: NOI divided by r instead of r minus g (wrong formula variant); B: prior-year NOI backed out from the first-year forecast and capitalized (period error).
 6. B: fixed step-up confused with inflation protection (clause misread); C: sales-contingent overage confused with an inflation link (clause misread).
