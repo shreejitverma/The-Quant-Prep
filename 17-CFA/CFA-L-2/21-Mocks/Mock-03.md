@@ -1319,7 +1319,8 @@ Varga's supervisor, Declan Moreau, the endowment's deputy chief investment offic
 
 Statement 1: "The put is only worth something if rates rise, and the tree shows rates rising in the upper nodes, so the value of the put is simply the amount by which the note's value exceeds par."
 
-Statement 2: "The risk committee plans to raise our volatility assumption from 14% to 20%. That will reduce the note's value, because wider rate dispersion pushes the upper-node discount rates higher."
+Statement 2: "The risk committee plans to raise our volatility assumption from 14% to 20%.
+That will reduce the note's value, because wider rate dispersion pushes the upper-node discount rates higher."
 
 Varga replies that she will report the note's value, the value of the embedded put, and the note's effective convexity, and that she will address the volatility question separately.
 She adds that the dealer's offer price is not an input to the tree valuation, although she will compare it with her model value before recommending a purchase.

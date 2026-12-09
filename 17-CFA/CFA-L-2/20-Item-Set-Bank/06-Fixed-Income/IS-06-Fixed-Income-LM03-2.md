@@ -57,10 +57,12 @@ To judge relative value, Okonkwo compiles option-adjusted spreads for comparable
 Okonkwo notes that Trevian's own five-year callable bonds trade at an OAS of 175 bps, but they are not part of the comparable set.
 He takes the average OAS of the two A-rated comparables, 150 bps, as the spread that Trevian's three-year bond should carry.
 
-Marsh sends Okonkwo the following instruction on 8 September: "Build the tree from the government curve and our volatility assumption, add the comparable spread, apply Trevian's call rule at every node, and work backward to today. Do not shortcut it by discounting the cash flows at spot rates."
+Marsh sends Okonkwo the following instruction on 8 September: "Build the tree from the government curve and our volatility assumption, add the comparable spread, apply Trevian's call rule at every node, and work backward to today.
+Do not shortcut it by discounting the cash flows at spot rates."
 
 Okonkwo reports back on 9 September.
-He writes: "At an OAS of 150 bps the model value of the Trevian bond is above its 99.40 market price, so the bond looks expensive against its A-rated peers. It also looks expensive against Corvid, which pays 265 bps."
+He writes: "At an OAS of 150 bps the model value of the Trevian bond is above its 99.40 market price, so the bond looks expensive against its A-rated peers.
+It also looks expensive against Corvid, which pays 265 bps."
 
 Marsh replies that she wants the relative value conclusion restated correctly before the purchase committee meets.
 She adds that the bank's model risk team has proposed raising the desk's volatility assumption from 15% to 20% for all callable bonds, and she asks Okonkwo what that would do to the OAS he reports for Trevian at its current market price.
