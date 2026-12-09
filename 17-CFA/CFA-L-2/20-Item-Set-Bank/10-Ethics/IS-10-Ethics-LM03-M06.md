@@ -67,7 +67,7 @@ In a note to the founders, Asante writes: "Luma's offering document limits inves
    - C. A 30-day minimum review period, with no change to how listing decisions are made
 3. With respect to his holdings in the two scooter makers, Asante most likely: (LOS: los-10-03-a)
    - A. does not violate the Code and Standards, because the companies are private and their shares cannot trade on any market.
-   - B. violates Standard VI(A) Avoid or Disclose Conflicts, and should divest the holdings or disclose them to Solstice and, if the companies list on the platform, to platform investors.
+   - B. violates Standard VI(A) Avoid or Disclose Conflicts, and should divest the holdings or disclose them to Solstice and, if Luma or other competing applicants list on the platform, to platform investors.
    - C. violates Standard II(A) Material Nonpublic Information, because he may learn Luma's confidential plans during due diligence.
 4. Asante's statement in his note to the founders is most likely: (LOS: los-10-03-b)
    - A. correct, because Luma's offering document restricts investment to adults.
@@ -90,7 +90,7 @@ In a note to the founders, Asante writes: "Luma's offering document limits inves
 > The rate they ask for would mean listing about $0.12 \times 420 = 50.4$, or 50, companies a year, against 25 last year.
 > B is wrong because a target rate builds the pressure into policy; disclosing it does not restore objectivity.
 > C is wrong because a longer review period alone does not stop listing decisions from being bent toward the target.
-> 3. **B.** Owning competitors of companies he evaluates for listing could reasonably be expected to impair Asante's objectivity, so Standard VI(A) requires him to avoid the conflict by divesting or to disclose it to his employer and, if the companies list, to platform investors (V10 p.272).
+> 3. **B.** Owning competitors of companies he evaluates for listing could reasonably be expected to impair Asante's objectivity, so Standard VI(A) requires him to avoid the conflict by divesting or to disclose it to his employer and, if Luma or other competing applicants list on the platform, to platform investors (V10 p.272).
 > A is wrong because the conflict comes from his economic interest in Luma's competitors, not from whether their shares trade.
 > C is wrong because it names a standard that applies only if he acts on material nonpublic information; the issue raised by the holdings themselves is the undisclosed conflict.
 > 4. **C.** Luma plans to market its round through messages to app users who are mainly 13 to 17 and to collect their data, which several of its countries prohibit without parental consent, so the strategy may be illegal (V10 p.270, p.271).
