@@ -994,9 +994,13 @@ Draft sentence: "The machinery tax credit will shift Varnholm's production funct
 Lindqvist is also asked to comment on an economic history appendix that Mensah wrote to give readers long-run context.
 The appendix describes Varnholm before industrialization.
 
-Appendix excerpt: "In the eighteenth century, each improvement in farming techniques raised output per worker for a generation. Higher incomes led families to have more children, and as the population grew on a fixed supply of farmland, each additional worker added less output than the last. Within a few decades, income per person had returned to roughly the level needed for survival, and the gains from better techniques showed up only as a larger population."
+Appendix excerpt: "In the eighteenth century, each improvement in farming techniques raised output per worker for a generation.
+Higher incomes led families to have more children, and as the population grew on a fixed supply of farmland, each additional worker added less output than the last.
+Within a few decades, income per person had returned to roughly the level needed for survival, and the gains from better techniques showed up only as a larger population."
 
-In a review note dated 18 March 2026, Lindqvist writes to Mensah: "Your real growth input must be a sustainable rate. Last year's growth reflects a cyclical rebound, and a temporary tax credit cannot justify a permanent adjustment unless it changes the economy's technology. Please also reconcile your 9.0% appreciation forecast with the decomposition and state what it implies for the market multiple."
+In a review note dated 18 March 2026, Lindqvist writes to Mensah: "Your real growth input must be a sustainable rate.
+Last year's growth reflects a cyclical rebound, and a temporary tax credit cannot justify a permanent adjustment unless it changes the economy's technology.
+Please also reconcile your 9.0% appreciation forecast with the decomposition and state what it implies for the market multiple."
 
 Mensah replies on 20 March 2026 that he will rerun the numbers and add a paragraph identifying the growth theory his appendix illustrates.
 He also asks whether net buybacks should be added to or subtracted from the change in shares outstanding.

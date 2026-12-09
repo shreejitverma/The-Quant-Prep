@@ -53,7 +53,9 @@ For the 20-year horizon, Natarajan sets expected repricing to zero and uses stea
 
 Tessaly's parliament is debating a pension reform that would raise the gross national saving rate permanently from 22% to 27%.
 Natarajan's colleague Martin Osei believes the neoclassical model understates the payoff.
-On 14 April 2026, Osei tells the investment committee: "Tessaly's growth is driven by knowledge capital, not machines. I model the economy with an endogenous growth production function in which the marginal product of broadly defined capital is constant at 0.44, with the same depreciation and labor force growth as in Exhibit 1. On that basis, the reform lifts growth for good."
+On 14 April 2026, Osei tells the investment committee: "Tessaly's growth is driven by knowledge capital, not machines.
+I model the economy with an endogenous growth production function in which the marginal product of broadly defined capital is constant at 0.44, with the same depreciation and labor force growth as in Exhibit 1.
+On that basis, the reform lifts growth for good."
 
 The reform bill also contains two further measures.
 First, it adds public investment equal to 1.5% of GDP a year, split equally between a national fiber-optic and data-center network and a program of new government office buildings and parking structures.
@@ -102,12 +104,12 @@ Natarajan promises a written answer and a revised return estimate by the end of 
 > B is wrong because it ignores relative dynamism and subtracts only net issuance: $2.1\% + 2.3\% + 2.1742\% - 0.6\% = 5.9742\%$.
 > C is wrong because it adds the dilution term instead of subtracting it: $2.1\% + 2.3\% + 2.1742\% + 1.5\% = 8.0742\%$.
 > The vendor's 9.5% implies permanent P/E expansion or a rising profit share of GDP, neither of which can persist over long horizons.
-> 3. **B.** Required investment rate $= \theta/(1-\alpha) + \delta + n = 0.017742 + 0.08 + 0.004 = 0.1017$.
-> $\Psi_{old} = 0.1017/0.22 = 0.4625$ and $\Psi_{new} = 0.1017/0.27 = 0.3768$.
-> Because Tessaly starts in steady state, the current output-to-capital ratio equals $\Psi_{old} = 0.4625$, so the gap is $0.4625 - 0.3768 = 0.0856$.
-> $\Delta y/y = \theta/(1-\alpha) + \alpha s(y/k - \Psi) = 1.7742\% + (0.38)(0.27)(0.0856) = 1.7742\% + 0.8787\% = 2.6529\%$.
-> A is wrong because it uses the old saving rate in the adjustment term: $1.7742\% + (0.38)(0.22)(0.0856) = 2.4902\%$.
-> C is wrong because it omits $\alpha$ from the adjustment term: $1.7742\% + (0.27)(0.0856) = 4.0865\%$, which is the growth rate of capital per worker, not of output per worker.
+> 3. **B.** Required investment rate $= \theta/(1-\alpha) + \delta + n = 0.0177419 + 0.08 + 0.004 = 0.1017419$.
+> $\Psi_{old} = 0.1017419/0.22 = 0.462463$ and $\Psi_{new} = 0.1017419/0.27 = 0.376822$.
+> Because Tessaly starts in steady state, the current output-to-capital ratio equals $\Psi_{old} = 0.462463$, so the gap is $0.462463 - 0.376822 = 0.085641$.
+> $\Delta y/y = \theta/(1-\alpha) + \alpha s(y/k - \Psi) = 1.7742\% + (0.38)(0.27)(0.085641) = 1.7742\% + 0.8787\% = 2.6529\%$.
+> A is wrong because it uses the old saving rate in the adjustment term: $1.7742\% + (0.38)(0.22)(0.085641) = 2.4902\%$.
+> C is wrong because it omits $\alpha$ from the adjustment term: $1.7742\% + (0.27)(0.085641) = 4.0865\%$, which is the growth rate of capital per worker, not of output per worker.
 > Growth then decays back to 1.7742% as the output-to-capital ratio falls toward $\Psi_{new}$.
 > 4. **B.** $\Delta y_e/y_e = sc - \delta - n = (0.27)(0.44) - 0.08 - 0.004 = 0.1188 - 0.084 = 3.4800\%$, and this rate is permanent because the marginal product of broad capital never diminishes.
 > A is wrong because it reports the increase in growth rather than the new rate: before the reform $(0.22)(0.44) - 0.084 = 1.2800\%$, so the change is $3.4800\% - 1.2800\% = 2.2000\%$.
