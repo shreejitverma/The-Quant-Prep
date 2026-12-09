@@ -39,7 +39,7 @@ Arrangement 1, a receivables trust.
 On 31 December 2026 Kestrel sold its 300 of trade receivables to Harrow Receivables Trust for 310 in cash.
 The trust was created for this purpose only.
 An unrelated investor contributed 30 for all of the trust's voting equity, and the trust borrowed 280 from banks.
-Kestrel holds no equity in the trust, services the receivables, and has guaranteed the trust's bank debt, so it absorbs any credit losses on the receivables.
+Kestrel holds no equity in the trust, has sole authority over collection and workout decisions for the receivables, and has guaranteed the trust's bank debt, exposing it to potentially significant credit losses.
 The treasurer's certificate shows the receivables removed, the cash received, and a gain of 10 on the sale.
 The certificate states that the transaction improves Kestrel's covenant headroom.
 
@@ -90,7 +90,7 @@ She believes the treatment of the trust and of the Wren warrants may differ betw
 ## Answer key
 
 > [!success]- Answers and reasoning
-> 1. **C.** Under IFRS 10, control means power over the entity plus exposure or rights to variable returns; Kestrel services the receivables and absorbs their credit losses through its guarantee, so it controls the trust despite holding no votes.
+> 1. **C.** Under IFRS 10, control means power over the entity plus exposure or rights to variable returns; Kestrel directs collections and workouts and is exposed to potentially significant losses through its guarantee, so it controls the trust despite holding no votes.
 > Under US GAAP the trust's equity at risk (30 against 310 of assets) is insufficient and its equity holder does not absorb losses, so it is a variable interest entity, and Kestrel, which absorbs the majority of expected losses, is the primary beneficiary and consolidates.
 > A is wrong because consolidation follows economic control and exposure to losses, not voting interest.
 > B is wrong because the qualifying special purpose entity exemption has been eliminated under US GAAP and never existed under IFRS.

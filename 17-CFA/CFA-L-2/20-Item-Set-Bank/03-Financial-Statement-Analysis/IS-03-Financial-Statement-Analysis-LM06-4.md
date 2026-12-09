@@ -86,7 +86,7 @@ Statement 2: "Adding the charges back helps us see the trend in underlying margi
    - A. Statement 1 only.
    - B. Statement 2 only.
    - C. Both statements.
-5. Brightwater's implied P/E excluding TixNova is closest to: (LOS: los-03-06-a)
+5. Brightwater's implied P/E excluding TixNova, with the impairment and restructuring charges retained in earnings, is closest to: (LOS: los-03-06-a)
    - A. 11.2.
    - B. 12.3.
    - C. 13.5.
@@ -107,7 +107,7 @@ Statement 2: "Adding the charges back helps us see the trend in underlying margi
 > Capex shares: Parks $420 / 1{,}100 = 38.18\%$, Cruises $55.45\%$, Hotels $6.36\%$.
 > Growth allocation ratios: Cruises $55.45 / 32.43 = 1.71$, Parks $1.01$, Hotels $0.21$.
 > Cash returns on average assets: Cruises $18.8\%$, Parks $(704 + 260) / 5{,}400 = 17.9\%$, Hotels $(437 + 90) / 4{,}450 = 11.8\%$.
-> The ranking is identical, so on the cash basis management says it uses, the allocation is rational; Cruises has the lowest EBIT margin, $336 / 2{,}400 = 14.0\%$, because of heavy depreciation, and Hotels the highest, $23.0\%$, on an asset base inflated by acquisition goodwill.
+> The ranking is identical, so on the cash basis management says it uses, the allocation is rational; Cruises has the lowest EBIT margin, $336 / 2{,}400 = 14.0\%$, because of heavy depreciation, and Hotels the highest, $23.0\%$, on an asset base that includes acquisition goodwill.
 > B is wrong because it judges allocation on EBIT margin, which the curriculum rejects when management decides on a cash basis.
 > C is wrong because EBIT plus D&A over average segment assets is the accepted proxy when segment cash flow statements are not disclosed.
 > 3. **C.** Profit excluding the associate $= 840 - 140 = 700$.
@@ -116,7 +116,7 @@ Statement 2: "Adding the charges back helps us see the trend in underlying margi
 > A is wrong because it is the unadjusted margin excluding the associate, $700 / 7{,}500 = 0.0933$, and makes no normalization adjustment; the two charges consumed $3.27$ percentage points of margin.
 > B is wrong because it also tax-effects the non-deductible impairment: $(700 + 150 + 45) / 7{,}500 = 0.1193$.
 > 4. **B.** Statement 2 is correct: normalization is for insight into the trend, but the charges have recurred for three and four years, reflect management decisions and reduce shareholder returns, so they stay in the base case.
-> Statement 1 is incorrect: a non-cash impairment is evidence that past acquisitions were overpaid, and the cash was spent when the acquisition was made.
+> Statement 1 is incorrect: a non-cash impairment indicates that the carrying value was not recoverable; the acquisition cash outlay occurred in an earlier period.
 > A is wrong because it excludes a recurring charge on the grounds that it is non-cash.
 > C is wrong because the two statements reach opposite conclusions about the base case.
 > 5. **C.** Market capitalisation $= 850 \times 14.20 = 12{,}070$.

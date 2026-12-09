@@ -84,7 +84,7 @@ Ventimiglia notes that CAMELS ratings run from 1 to 5 for each component and for
    - C. rising premium rates, as a shortage of underwriting capacity develops.
 3. Based on Exhibit 3, Corrib's trading revenue per unit of risk in 2025 most likely indicates: (LOS: los-03-04-d)
    - A. a ratio of 83.6 times, a slight deterioration from 2024.
-   - B. a ratio of 97.5 times, weaker risk-adjusted trading performance than the peer bank.
+   - B. a ratio of 97.5 times, which establishes that Corrib’s risk-adjusted trading performance is weaker than the peer bank’s.
    - C. a ratio of 97.5 times, an improvement from 79.2 times in 2024.
 4. Which of Pryce's statements about the CAMELS approach is correct? (LOS: los-03-04-c)
    - A. Statement 1.
@@ -110,7 +110,7 @@ Ventimiglia notes that CAMELS ratings run from 1 to 5 for each component and for
 > A is wrong because it uses year-end VaR instead of average daily VaR: $468 / 5.6 = 83.57$ times against $412 / 4.9 = 84.08$ times.
 > B is wrong because VaR is useful for tracking one bank's trend but not for comparing banks, whose VaR assumptions differ, so the peer's 110 times does not show that Corrib's performance is weaker.
 > 4. **C.** Statement 2 is correct: the composite rating is not a simple average; each examiner weights the components by judgment, so identical component ratings can produce different composites unless all six ratings are the same.
-> A is wrong because the order of the CAMELS letters does not rank importance; under Basel III, capital and liquidity carry equal weight.
+> A is wrong because the order of the CAMELS letters does not rank importance.
 > B is wrong because ratings run from 1 (best) to 5 (worst), so a 5 is the weakest liquidity position.
 
 ## Distractor design

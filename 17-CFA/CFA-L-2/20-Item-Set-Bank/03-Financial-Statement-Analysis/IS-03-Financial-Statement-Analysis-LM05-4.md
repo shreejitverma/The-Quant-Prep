@@ -69,11 +69,11 @@ Statement 2: "Two auditor changes in three years are in themselves a warning sig
 
 ## Questions
 
-1. The value that the market implicitly assigns to all of Nordvik's assets other than goodwill at 31 December 2025 is closest to: (LOS: los-03-05-k)
+1. Under Lindahl’s screening assumption that goodwill and liabilities are valued at their carrying amounts, the implied value of Nordvik’s other assets net of liabilities at 31 December 2025 is closest to: (LOS: los-03-05-k)
    - A. $-1{,}323.6$ million.
    - B. $-413.6$ million.
    - C. $+330.0$ million.
-2. Nordvik's 2025 return on sales, adjusted to be comparable with its peers, is closest to: (LOS: los-03-05-k)
+2. Nordvik's 2025 return on sales after grossing up revenue by its share of Fjordline's sales is closest to: (LOS: los-03-05-k)
    - A. 5.67%.
    - B. 6.29%.
    - C. 7.00%.
@@ -97,10 +97,10 @@ Statement 2: "Two auditor changes in three years are in themselves a warning sig
 ## Answer key
 
 > [!success]- Answers and reasoning
-> 1. **B.** Market capitalization $= 84.5 \times 31.20 = 2{,}636.4$ million; implied value of all non-goodwill assets $= 2{,}636.4 - 3{,}050.0 = -413.6$ million.
+> 1. **B.** Market capitalization $= 84.5 \times 31.20 = 2{,}636.4$ million; implied value of non-goodwill assets net of liabilities $= 2{,}636.4 - 3{,}050.0 = -413.6$ million.
 > A negative value means the market assigns less than nothing to every other asset, so goodwill appears overvalued and an impairment is likely; goodwill plus other intangibles is also $(3{,}050.0 + 910.0)/7{,}400.0 = 53.5\%$ of total assets.
 > A is wrong because it deducts other intangible assets as well ($2{,}636.4 - 3{,}050.0 - 910.0 = -1{,}323.6$); intangibles are among the non-goodwill assets whose implied value is being measured.
-> C is wrong because it uses book value of equity instead of market capitalization ($3{,}380.0 - 3{,}050.0 = 330.0$), which cannot reveal what the market thinks goodwill is worth.
+> C is wrong because it uses book value of equity instead of market capitalization ($3{,}380.0 - 3{,}050.0 = 330.0$), which omits the market valuation.
 > 2. **B.** Nordvik's net income includes 48% of Fjordline's profit but its sales exclude any of Fjordline's sales, so the reported margin is overstated.
 > Share of investee sales $= 0.48 \times 1{,}450.0 = 696.0$; adjusted return on sales $= 434.0/(6{,}200.0 + 696.0) = 434.0/6{,}896.0 = 6.29\%$.
 > A is wrong because it adds 100% of Fjordline's sales ($434.0/7{,}650.0 = 5.67\%$) while income includes only 48% of Fjordline's profit.

@@ -24,7 +24,7 @@ Hannah Okafor, CFA, is a credit and equity analyst at Brightwater Advisors.
 She is reviewing Orrin Photonics Inc., a US maker of laser components that reports under US GAAP and pays no dividends.
 Orrin relies heavily on equity awards to retain its engineers, and Okafor wants to reconcile the FY2025 share-based compensation note to the income statement, the tax line, and the share count.
 
-All Orrin RSUs are equity-settled and vest one third on 31 December of each of the three years after the grant, with shares delivered on the vesting date.
+All Orrin RSUs are equity-settled and vest one third on 31 December in the grant year and in each of the following two years, with shares delivered on the vesting date.
 Orrin recognises the grant-date fair value of each grant straight-line over three years and has experienced no forfeitures.
 The option grant is also equity-settled and cliff-vests on 31 December 2026.
 
@@ -46,6 +46,10 @@ The option grant is also equity-settled and cliff-vests on 31 December 2026.
 | Unrecognised option expense (USD millions) | 43.0 | 21.5 |
 | Share price at year end (USD) | 70.00 | 91.00 |
 
+For its dilution estimate, Okafor approximates the average unvested RSU count and average unrecognised compensation using the two year-end observations, including in the downside scenario.
+Each vested RSU generates a tax deduction equal to the share price at settlement.
+Orrin tracks equity award reserves separately from the paid-in capital credited on share issuance.
+
 Additional FY2025 information: weighted average basic shares outstanding 148,000,000; net income positive; average share price USD 84.00; statutory income tax rate 21%.
 Orrin's market capitalisation at 31 December 2025 was about USD 13.5 billion.
 
@@ -64,11 +68,11 @@ Marsh also notes that a peer of Orrin reporting under IFRS showed an effective t
    - A. USD 134.6 million.
    - B. USD 156.1 million.
    - C. USD 212.6 million.
-2. The effect of the RSUs that vested in FY2025 on Orrin's FY2025 income tax expense is closest to: (LOS: los-03-02-b)
+2. The excess tax benefit from the RSUs that vested in FY2025, as reflected in Orrin's FY2025 income tax expense is closest to: (LOS: los-03-02-b)
    - A. a reduction of USD 11.9 million.
    - B. a reduction of USD 40.1 million.
    - C. no effect, with USD 11.9 million recognised directly in equity.
-3. Using the treasury stock method, Orrin's FY2025 diluted weighted average shares outstanding are closest to: (LOS: los-03-02-b)
+3. Using Okafor's averaging convention and the treasury stock method, Orrin's FY2025 diluted weighted average shares are closest to: (LOS: los-03-02-b)
    - A. 148.75 million.
    - B. 150.71 million.
    - C. 153.00 million.
@@ -76,7 +80,7 @@ Marsh also notes that a peer of Orrin reporting under IFRS showed an effective t
    - A. Expense unchanged; diluted shares 145.06 million.
    - B. Expense lower; diluted shares 148.00 million.
    - C. Expense unchanged; diluted shares 148.00 million.
-5. Under Marsh's second scenario, the 2027 exercise increases Orrin's cash flow from financing activities and its paid-in capital, respectively, by closest to: (LOS: los-03-02-b)
+5. Under Marsh's second scenario, the 2027 exercise increases Orrin's cash flow from financing activities and the share issuance account, including the transfer from the award reserve, respectively, by closest to: (LOS: los-03-02-b)
    - A. USD 132.0 million and USD 157.8 million.
    - B. USD 76.8 million and USD 76.8 million.
    - C. USD 76.8 million and USD 102.6 million.
@@ -96,7 +100,7 @@ Marsh also notes that a peer of Orrin reporting under IFRS showed an effective t
 > 2. **A.** RSUs vesting on 31 December 2025: 800,000 (2023 grant), 600,000 (2024 grant), and 700,000 (2025 grant), a total of 2.1 million.
 > Tax deduction at settlement $= 2.1 \times 91.00 = 191.1$; cumulative book expense at grant-date values $= 0.8 \times 52.00 + 0.6 \times 64.00 + 0.7 \times 78.00 = 41.6 + 38.4 + 54.6 = 134.6$.
 > Windfall $= 21\% \times (191.1 - 134.6) = 21\% \times 56.5 = 11.8650$, which reduces income tax expense under US GAAP.
-> B is wrong because it applies the tax rate to the whole deduction ($21\% \times 191.1 = 40.1310$) without subtracting the expense already deducted for book purposes.
+> B is wrong because it applies the tax rate to the whole deduction ($21\% \times 191.1 = 40.1310$) without subtracting the cumulative compensation expense recognised for book purposes.
 > C is wrong because it is the IFRS treatment, which books the windfall in equity; Orrin reports under US GAAP.
 > 3. **A.** RSUs: average unrecognised expense $= (118.4 + 147.6)/2 = 133.0$; assumed repurchases $= 133.0 / 84.00 = 1.583333$ million; dilutive shares $= 2.0 - 1.583333 = 0.416667$ million.
 > Options: average unrecognised expense $= (43.0 + 21.5)/2 = 32.25$; assumed proceeds $= 3.0 \times 64.00 + 32.25 = 224.25$; repurchases $= 224.25 / 84.00 = 2.669643$ million; dilutive shares $= 3.0 - 2.669643 = 0.330357$ million.

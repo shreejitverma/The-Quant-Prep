@@ -35,7 +35,8 @@ Arvenia's cumulative inflation over 2023 to 2025 exceeded 100%, and Northmark's 
 
 At a Birchfield research meeting on 16 February 2026, Okonjo's colleague Ingrid Solheim comments on the two units.
 
-Solheim: "Nordic is a Swedish company that keeps its books in kronor, so it must be translated with the current rate method. Arvenia is autonomous, so its local currency is its functional currency, but because it is hyperinflationary Northmark first restates its statements for inflation and then translates them at the current rate."
+Solheim: "Nordic is a Swedish company that keeps its books in kronor, so it must be translated with the current rate method.
+Arvenia is autonomous, so its local currency is its functional currency, but because it is hyperinflationary Northmark first restates its statements for inflation and then translates them at the current rate."
 
 **Exhibit 1: Northmark Nordic sales and exchange rates**
 

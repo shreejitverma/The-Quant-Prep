@@ -66,6 +66,7 @@ Meridian's reported net interest margin for 2024 was 2.61%.
 
 Okafor's manager, Wei Tan, asks her to comment on an item in the notes.
 Meridian's notional amount of freestanding credit derivatives, which do not qualify for hedge accounting, rose from $12.4 billion at the end of 2023 to $96.0 billion at the end of 2025.
+The new positions increased its net credit spread exposure.
 Tan also notes that Meridian's board approved a new equity-based compensation plan for its markets division that pays above the peer average.
 
 Before closing her model, Okafor drafts an introduction for clients who are new to bank shares.
@@ -79,7 +80,7 @@ Sentence C: "Because Meridian's deposits are government-insured, it faces no ris
 
 ## Questions
 
-1. Based on Exhibit 1, the number of days that Meridian could withstand stress-level net cash outflows is closest to: (LOS: los-03-04-d)
+1. Based on Exhibit 1, the number of days Meridian’s liquid assets would cover if stress-level net outflows occurred at a constant daily rate is closest to: (LOS: los-03-04-d)
    - A. 9.0 days.
    - B. 23.1 days.
    - C. 39.0 days.
