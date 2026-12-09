@@ -50,6 +50,7 @@ Carvalho makes three ESG adjustments to the 2027 forecast:
 - Litigation provisions and restructuring charges add non-operating expenses equal to 5.0% of adjusted operating income.
 
 She holds selling, general and administrative expense, interest expense, and the tax rate at their Exhibit 1 values.
+Her forecast treats the litigation and restructuring charges as deductible at the stated tax rate in 2027.
 
 Carvalho values Marrowby's equity by applying a forward price-to-earnings multiple to her ESG-adjusted 2027 earnings per share.
 Listed toy manufacturers trade at an average forward P/E of 18.0x, and Marrowby's shares currently trade at GBP 24.10, or 14.5x trailing earnings.
@@ -1656,16 +1657,16 @@ The jump in $R^2$ from 0.0341 to 0.5124 is in-sample fit, so the out-of-sample r
 > Adjusted COGS ratio $= 46.0\% + 1.5\% = 47.5\%$, so COGS $= 2{,}328.00 \times 0.475 = 1{,}105.80$.
 > Adjusted operating income $= 2{,}328.00 - 1{,}105.80 - 820 = 402.20$.
 > Non-operating expenses $= 0.05 \times 402.20 = 20.11$.
-> Pretax income $= 402.20 - 20.11 - 40 = 342.09$, net income $= 342.09 \times (1 - 0.25) = 256.5675$, and EPS $= 256.5675 / 150 = 1.7104$.
+> Pretax income $= 402.20 - 20.11 - 40 = 342.09$, net income $= 342.09 \times (1 - 0.25) = 256.5675$, and EPS $= 256.5675 / 150 = 1.7105$.
 > A is wrong because it applies the adjusted 47.5% COGS ratio to unadjusted revenue while still using adjusted revenue in the operating income line, giving COGS of $2{,}400 \times 0.475 = 1{,}140.00$, operating income of $2{,}328.00 - 1{,}140.00 - 820 = 368.00$, non-operating expenses of 18.40, pretax income of 309.60, and EPS of $309.60 \times 0.75 / 150 = 1.5480$.
 > C is wrong because it omits the non-operating expense adjustment ($(402.20 - 40) \times 0.75 / 150 = 1.8110$).
-> 3. **B.** Value $= 1.7104 \times 16.0 = 27.37$.
+> 3. **B.** Value $= (256.5675/150) \times 16.0 = 27.3672$, or GBP 27.37.
 > In equity analysis, ESG integration can adjust forecast financials and a price multiple together, and here both adjustments reduce value.
-> A is wrong because it applies the 14.5x trailing multiple at which Marrowby's shares currently trade instead of the forward multiple Carvalho selected ($1.7104 \times 14.5 = 24.80$).
-> C is wrong because it applies the peer multiple without the brand-risk adjustment ($1.7104 \times 18.0 = 30.79$).
-> 4. **C.** Probability-weighted value $= 0.75 \times 27.37 + 0.25 \times 19.50 = 20.5275 + 4.8750 = 25.40$.
+> A is wrong because it applies the 14.5x trailing multiple at which Marrowby's shares currently trade instead of the forward multiple Carvalho selected ($(256.5675/150) \times 14.5 = 24.8015$).
+> C is wrong because it applies the peer multiple without the brand-risk adjustment ($(256.5675/150) \times 18.0 = 30.7881$).
+> 4. **C.** Probability-weighted value $= 0.75 \times 27.3672 + 0.25 \times 19.50 = 20.5254 + 4.8750 = 25.4004$.
 > Scenario analysis is one of the ways ESG integration enters an equity valuation, alongside adjustments to forecasts, discount rates, and multiples.
-> A is wrong because it swaps the probabilities ($0.25 \times 27.37 + 0.75 \times 19.50 = 21.47$).
+> A is wrong because it swaps the probabilities ($0.25 \times 27.3672 + 0.75 \times 19.50 = 21.4668$).
 > B is wrong because it takes a simple average of the two scenario values ($(27.3672 + 19.50) / 2 = 23.4336$, using the unrounded multiple-based value $1.71045 \times 16.0 = 27.3672$), ignoring the stated probabilities.
 > The current share price of GBP 24.10 plays no role in the scenario calculation.
 >
@@ -2158,9 +2159,10 @@ The jump in $R^2$ from 0.0341 to 0.5124 is in-sample fit, so the out-of-sample r
 > 4. **C.** Weights at the new structure: $w_d = 1{,}800/4{,}600 = 0.3913$ and $w_e = 2{,}800/4{,}600 = 0.6087$.
 > $\text{WACC} = 0.3913(4.35) + 0.6087(9.3451) = 1.7022 + 5.6883 = 7.3905\%$, or about 7.39%.
 > Before the recapitalization, $\text{WACC} = 0.1304(3.60) + 0.8696(8.0120) = 0.4696 + 6.9670 = 7.4366\%$, so the WACC falls by only about 0.05 percentage points.
-> Brandvold's argument fails because both the cost of equity and the cost of debt rise with leverage, offsetting almost all of the shift toward cheaper debt; the remaining small decline reflects the added interest tax shield.
+> Both component costs rise, offsetting almost all of the effect of the higher debt weight.
+> The new D/E of 0.6429 is about 0.09 from the peer median of 0.55, compared with a gap of 0.40 before the recapitalization.
 > A (6.13%) is wrong because it uses the D/E ratio as the debt weight: $0.6429(4.35) + 0.3571(9.3451) = 2.7964 + 3.3375 = 6.1340\%$.
-> B (6.58%) is wrong because it applies the new weights but keeps the pre-recapitalization cost of equity, which is Brandvold's error: $0.3913(4.35) + 0.6087(8.0120) = 1.7022 + 4.8769 = 6.5791\%$.
+> B (6.58%) is wrong because it applies the new weights but keeps the pre-recapitalization cost of equity: $0.3913(4.35) + 0.6087(8.0120) = 1.7022 + 4.8769 = 6.5791\%$.
 >
 > **Distractor design**
 >

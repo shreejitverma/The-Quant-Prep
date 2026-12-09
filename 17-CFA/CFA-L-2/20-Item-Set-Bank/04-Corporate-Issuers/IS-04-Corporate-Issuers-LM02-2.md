@@ -88,7 +88,7 @@ Brandt also asks what other adjustments are consistent with Raman's integration 
    - A. USD 41.60.
    - B. USD 43.64.
    - C. USD 45.60.
-6. Which additional adjustment is most consistent with Raman's ESG integration for Kestrel's equity? (LOS: los-04-02-d)
+6. If Raman used a terminal-value multiple in a separate valuation instead of the single-stage model, which adjustment would be most consistent with her ESG assessment? (LOS: los-04-02-d)
    - A. Raising the terminal-value multiple relative to a peer without a comparable water advantage.
    - B. Writing down Kestrel's fabrication plants as stranded assets.
    - C. Limiting the analysis to downside risk, because the recycling program's benefits are capped.

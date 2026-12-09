@@ -40,7 +40,7 @@ The government yield curve is currently inverted.
 | Current 12-month CPI inflation | 3.80% |
 | Index forward dividend yield | 2.10% |
 | Index trailing dividend yield | 2.00% |
-| Consensus nominal earnings growth of index companies | 6.00% per year |
+| Consensus nominal per-share earnings growth of index companies, including the effect of net repurchases | 6.00% per year |
 | Forecast real GDP growth | 2.30% per year |
 | Expected change in the market P/E | -0.40% per year |
 | Expected net share repurchases, % of shares outstanding | 1.20% per year |
@@ -74,7 +74,7 @@ It then adds a country risk premium equal to the sovereign yield spread scaled b
 | Kovar beta against a global all-country index | 0.35 |
 | Share of Kovar revenue from Country Z | 70% |
 
-On 9 October, Adeyemi emails Voss: "If we switched Kovar to a single-factor global CAPM, its beta of only 0.35 would give a much lower required return, and that would correctly reflect the diversification benefit Kovar offers a world investor."
+On 9 October, Adeyemi emails Voss: "If we switched Kovar to a single-factor global CAPM, its beta of only 0.35 would give a much lower required return, and that beta alone is enough to conclude that a world investor requires no compensation for currency risk."
 
 ## Questions
 
@@ -99,8 +99,8 @@ On 9 October, Adeyemi emails Voss: "If we switched Kovar to a single-factor glob
    - B. 13.22%
    - C. 15.14%
 6. Adeyemi's 9 October statement is best described as: (LOS: los-04-03-d)
-   - A. correct, because a global beta captures the risk a world-diversified investor actually bears.
-   - B. incorrect, because the low correlation of Country Z returns with world markets depresses the global beta and understates Kovar's risk, which motivates a two-factor international CAPM with a currency factor.
+   - A. correct, because a low global equity beta establishes low exposure to currency risk.
+   - B. incorrect, because a low global equity beta does not establish low currency exposure, which can be modeled separately in the international CAPM.
    - C. incorrect, because the global CAPM overstates required returns for emerging market stocks by double counting currency risk.
 
 ## Answer key
@@ -123,7 +123,7 @@ On 9 October, Adeyemi emails Voss: "If we switched Kovar to a single-factor glob
 > 4. **C.** Compliant estimate: $4.35 + 3.9 = 8.25\%$.
 > Pike's estimate: $5.10 + (9.4 - 3.8) = 5.10 + 5.6 = 10.70\%$.
 > Difference $= 10.70 - 8.25 = 2.45$ percentage points.
-> Both of Pike's choices push the estimate up: the bill-based premium is larger because the curve was normally upward sloping over the sample, and today's bill yield exceeds the 10-year yield because the curve is inverted.
+> Both of Pike's choices push the estimate up: the bill-based premium is larger because the geometric mean return on bills was lower than that on long bonds, and today's bill yield exceeds the 10-year yield because the curve is inverted.
 > A (0.75) is wrong because it captures only the risk-free switch: $5.10 - 4.35 = 0.75$.
 > B (1.70) is wrong because it captures only the premium switch: $5.6 - 3.9 = 1.70$.
 > 5. **B.** Sovereign yield spread $= 7.90 - 4.35 = 3.55\%$.
@@ -132,9 +132,9 @@ On 9 October, Adeyemi emails Voss: "If we switched Kovar to a single-factor glob
 > $r_e = 4.35 + 1.10(4.00) + 4.473 = 4.35 + 4.40 + 4.473 = 13.223\%$, or about 13.22%.
 > A (11.24%) is wrong because it uses the raw spread without the volatility scaling: $8.75 + 0.70 \times 3.55 = 11.235\%$.
 > C (15.14%) is wrong because it omits the 70% exposure weight: $8.75 + 6.39 = 15.14\%$.
-> 6. **B.** Emerging market stocks often have low correlations with a world index, so the single-factor global CAPM produces low or even negative betas that understate their risk.
+> 6. **B.** Low correlation with the world equity index can depress an emerging-market stock’s global beta without revealing how sensitive the stock is to currency movements.
 > The international CAPM adds a wealth-weighted currency factor to the global market factor to address this weakness.
-> A is wrong because the low beta reflects low correlation, not an absence of risk, and it ignores currency and country risks that a world investor still bears.
+> A is wrong because the global equity beta measures exposure to equity market returns and does not estimate a separate currency exposure.
 > C is wrong because the global CAPM tends to understate, not overstate, emerging market required returns, and the single-factor version has no currency term at all.
 
 ## Distractor design

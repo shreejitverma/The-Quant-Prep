@@ -72,7 +72,7 @@ She asks Quintero to determine whether the transaction lowers Tessaro's cost of 
    - B. a cost restructuring, because substituting lower-cost debt for equity reduces the company's cost structure.
    - C. a divestment, because the repurchase reduces the size of Tessaro's equity base.
 2. Tessaro's pro forma EPS for the forecast year is closest to: (LOS: los-04-04-d)
-   - A. USD3.87.
+   - A. USD3.93.
    - B. USD4.09.
    - C. USD4.15.
 3. After the transaction, Tessaro's total debt to EBITDA, EBIT interest coverage, and rating on Linden Row's grid are closest to: (LOS: los-04-04-g)
@@ -1619,7 +1619,7 @@ Her draft offers three candidate reasons, and Thibodeau asks her to keep only th
 > Interest expense $= 100 + 0.07 \times 2{,}400 = 268$; interest income $= 0.03 \times (500 - 400) = 3$.
 > EBT $= 1{,}050 - 268 + 3 = 785$; tax $= 0.25 \times 785 = 196.25$; net income $= 588.75$.
 > Pro forma EPS $= 588.75/144 = 4.0885$, accretive by about USD0.47 because the after-tax cost of the new debt, $7.0\% \times 0.75 = 5.25\%$, is below Tessaro's earnings yield of $3.6188/50.00 = 7.24\%$.
-> A is wrong because it retires only the shares funded by the notes ($2{,}400/50.00 = 48$ million, leaving 152 million): $588.75/152 = 3.8734$.
+> A is wrong because it models a repurchase funded only by the notes ($2{,}400/50.00 = 48$ million, leaving 152 million) and retains all cash interest income: $(1{,}050 - 268 + 15) \times 0.75/152 = 3.9326$.
 > C is wrong because it omits the interest income forgone on the USD400 million of cash used: $(1{,}050 - 268 + 15) \times 0.75 = 597.75$, and $597.75/144 = 4.1510$.
 > 3. **A.** Before the transaction, total debt to EBITDA $= 2{,}000/1{,}400 = 1.4286$x and coverage $= 1{,}050/100 = 10.5000$x, both in the A row.
 > After the transaction, total debt $= 2{,}000 + 2{,}400 = 4{,}400$, so total debt to EBITDA $= 4{,}400/1{,}400 = 3.1429$x.
@@ -1637,7 +1637,7 @@ Her draft offers three candidate reasons, and Thibodeau asks her to keep only th
 > **Distractor design**
 >
 > 1. B calls a capital structure change a cost restructuring; C calls a share repurchase a divestment although size and scope are unchanged.
-> 2. A retires only the shares funded by the notes and forgets the cash-funded portion; C omits the forgone interest income on the cash used.
+> 2. A models only the debt-funded repurchase; C omits the forgone interest income on the cash used.
 > 3. B treats the whole repurchase as debt financed, ignoring the cash used; C divides debt by EBIT instead of EBITDA.
 > 4. A keeps the pre-transaction cost of equity despite higher leverage; B uses the BBB cost of debt, misreading the pro forma rating.
 

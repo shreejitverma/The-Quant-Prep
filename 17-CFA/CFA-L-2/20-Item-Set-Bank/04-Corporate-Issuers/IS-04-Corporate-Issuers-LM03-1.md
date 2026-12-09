@@ -28,6 +28,7 @@ Tarrant's marginal tax rate is 25%, and it has ample taxable income to absorb it
 Tarrant has one senior unsecured bond outstanding: a 6.5% coupon, semiannual-pay issue rated A that matures in exactly six years.
 The bond trades only a few times a month, so Okafor does not trust its last quoted price.
 Exhibit 1 lists four liquid A-rated bonds of other consumer staples issuers, all semiannual-pay with a par value of 100.
+The quoted prices are on coupon dates, with the next payment six months away.
 
 **Exhibit 1: Liquid A-rated comparable bonds**
 
@@ -105,9 +106,9 @@ Reyes asks Okafor to explain to clients how each feature is likely to affect the
 > [!success]- Answers and reasoning
 > 1. **B.** Solve each comparable's semiannual yield, double it, average within maturity, then interpolate.
 > W: N = 10, PMT = 2.0, PV = -98.20, FV = 100 gives 2.2025% per half-year, or 4.4050%.
-> X: N = 10, PMT = 3.0, PV = -106.90 gives 2.2229%, or 4.4457%.
-> Y: N = 18, PMT = 2.5, PV = -99.00 gives 2.5701%, or 5.1402%.
-> Z: N = 18, PMT = 3.5, PV = -112.00 gives 2.6529%, or 5.3058%.
+> X: N = 10, PMT = 3.0, PV = -106.90, FV = 100 gives 2.2229%, or 4.4457%.
+> Y: N = 18, PMT = 2.5, PV = -99.00, FV = 100 gives 2.5701%, or 5.1402%.
+> Z: N = 18, PMT = 3.5, PV = -112.00, FV = 100 gives 2.6529%, or 5.3058%.
 > Five-year average $= (4.4050 + 4.4457)/2 = 4.4254\%$; nine-year average $= (5.1402 + 5.3058)/2 = 5.2230\%$.
 > Per-year increment $= (5.2230 - 4.4254)/4 = 0.1994\%$.
 > Six-year YTM $= 4.4254 + 1 \times 0.1994 = 4.6248\%$, or about 4.62%, before any bump for Tarrant's extra illiquidity.
@@ -125,7 +126,7 @@ Reyes asks Okafor to explain to clients how each feature is likely to affect the
 > B (9.72%) is wrong because it uses the nine-year comparable average instead of Tarrant's six-year estimate: $5.2230 + 4.50 = 9.7230\%$.
 > C (11.00%) is wrong because it uses the 6.5% coupon rate, which is not a current yield: $6.50 + 4.50 = 11.00\%$.
 > 5. **B.** The DDM estimate is $r_e = 0.40(1.025)/38.00 + 0.025 = 0.010789 + 0.025 = 0.035789$, or about 3.58%.
-> That is below Tarrant's 4.62% pre-tax cost of debt and its 6.14% preferred yield, which is impossible for the residual claim in the capital structure.
+> That is below Tarrant's 4.62% pre-tax cost of debt and its 6.14% preferred yield, which is implausibly low for the residual claim given these estimates.
 > The DDM also requires a stable, predictable dividend, and Tarrant's token dividend plus buybacks do not reflect its cash returned to shareholders.
 > A is wrong because the CAPM estimate, $3.40 + 0.92(5.20) = 8.18\%$, is plausible and sits above both the debt and preferred costs; omitting factors is a reason estimates differ, not a reason to exclude one.
 > C is wrong because the arbitrary premium is a general weakness of BYPRP, and the 9.12% estimate is anchored on a matrix-priced yield, not on the stale quote.
