@@ -101,7 +101,7 @@ She also asks Pellerin to explain in plain language what the intercept and the B
 > A ($-0.0265$) is wrong because it treats the spread term as negative, ignoring that a narrowing spread times a negative slope adds to return: $0.0018 - 0.024856 - 0.005111 + 0.0017 = -0.026467$.
 > B ($-0.0180$) is wrong because it omits the intercept: $-0.024856 + 0.005111 + 0.0017 = -0.018045$.
 > 3. **B.** With CS and EQ held constant, only the BY term changes: $\Delta \widehat{RET} = -6.2140 \times 0.0025 = -0.015535$, about $-0.0155$ (V1 p.8).
-> The slope of $-6.2140$ is the sleeve's empirical duration.
+> The negative of the slope, $6.2140$, is the sleeve's empirical duration.
 > A ($-0.0120$) is wrong because it uses the single-variable BY slope from Pellerin's separate regression: $-4.8000 \times 0.0025 = -0.0120$.
 > C ($-0.0189$) is wrong because it also adds the desk's 10 basis point spread view, which violates "all other variables unchanged": $-0.015535 - 3.4075 \times 0.0010 = -0.018943$.
 > 4. **A.** The intercept is the expected value of RET when every independent variable equals zero (V1 p.4).

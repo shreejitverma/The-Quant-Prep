@@ -105,7 +105,7 @@ Ibarra-Kwan responds on 19 February: "The three-variable model passed the assump
 > C is wrong because it measures the deviation from the pilot mean, $13.1 - 1.8667 = 11.2333$, instead of from the fitted value.
 > 3. **A.** The intercept is the expected value of the dependent variable when every independent variable equals zero (V1 p.4).
 > With POL, GROWTH and CDS all zero, the expected excess return is 1.80%.
-> B is wrong because the intercept is not the average return; the sample mean of ER in Exhibit 1 is 2.40, and the two coincide only if every X averages zero.
+> B is wrong because the intercept is not the average return; the sample mean of ER in Exhibit 1 is 2.40, and the two coincide only when the slope-weighted sum of the independent variable means is zero (for example, if every X averages zero).
 > C is wrong because it interprets the intercept as if it were the partial slope on POL, which is 0.65.
 > 4. **C.** A plot of residuals against one independent variable is used to detect any remaining relation between the residuals and that variable; a systematic inverted U-shape means the straight-line term in GROWTH misses a curved relationship, so the model is misspecified and the linearity assumption is in doubt (V1 p.14, p.18).
 > A is wrong because fat tails are diagnosed from the normal Q-Q plot, not from a residuals-versus-X pattern.

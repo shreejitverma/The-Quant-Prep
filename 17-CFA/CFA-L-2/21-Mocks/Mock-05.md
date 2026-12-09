@@ -277,7 +277,8 @@ The pairwise correlation between BDI and CAPE over the sample is 0.95.
 | F(3, 92), upper 5% | 2.704 |
 | t, 103 or 104 df, two-tailed 5% | 1.983 |
 
-At a meeting on 9 February 2026, Viklund states: "Model 2 is the one to hedge with. Capesize exposure drives HBC's earnings, and once CAPE is in the model the BDI coefficient is no longer significant, so the broad index is not the exposure we should hedge."
+At a meeting on 9 February 2026, Viklund states: "Model 2 is the one to hedge with.
+Capesize exposure drives HBC's earnings, and once CAPE is in the model the BDI coefficient is no longer significant, so the broad index is not the exposure we should hedge."
 
 ### Questions
 
@@ -1805,7 +1806,7 @@ For each, the committee wants to know which Standard, if any, is engaged, and wh
 > Translating CAD into USD is conversion, which covers currency, units, and data types (V1 p.285).
 > Action 4, deleting an unneeded column, is the selection case and is a decoy.
 > A is wrong because selection removes columns, not rows; Action 2 removes rows.
-> B is wrong because extraction creates a new variable from a single existing one, such as age from a date of birth, whereas Action 1 sums several variables into one.
+> B is wrong because extraction derives a new variable from existing ones (such as age from a date of birth or a ratio of two columns), whereas Action 1 combines several similar sales variables into one total, which is aggregation (V1 p.284, p.288).
 > 2. **B.** Rescaling to mean 0 and standard deviation 1 is standardization, which suits this variable because its distribution is close to normal and the three standard deviation check found no outliers (V1 p.285, p.286).
 > $X^{\text{std}} = (7{,}005 - 4{,}820) / 1{,}150 = 2{,}185 / 1{,}150 = 1.9000$.
 > A is wrong because $(7{,}005 - 1{,}610) / (8{,}190 - 1{,}610) = 5{,}395 / 6{,}580 = 0.8199$ is the normalized value on a scale of 0 to 1, which is not the rescaling Wierzbicki chose.

@@ -69,9 +69,11 @@ The estimation software reports a standard error of the forecast of 20.40 bp for
 
 On 2 June 2026, the two staff members recorded the following statements in the validation log.
 
-Reid: "Model U's F-statistic has a p-value below 0.0001, which confirms that the specification is correct and that each of the five variables is significant. Because SIZE and LIQ each fail the t-test, Model R is the right model to approve."
+Reid: "Model U's F-statistic has a p-value below 0.0001, which confirms that the specification is correct and that each of the five variables is significant.
+Because SIZE and LIQ each fail the t-test, Model R is the right model to approve."
 
-Varga: "Rejecting the overall null tells us only that at least one slope is nonzero. SIZE and LIQ are strongly correlated, so I will test them jointly before accepting the restriction, and I will compare the models on information criteria computed from the residual sums of squares."
+Varga: "Rejecting the overall null tells us only that at least one slope is nonzero.
+SIZE and LIQ are strongly correlated, so I will test them jointly before accepting the restriction, and I will compare the models on information criteria computed from the residual sums of squares."
 
 ## Questions
 
@@ -130,7 +132,7 @@ Varga: "Rejecting the overall null tells us only that at least one slope is nonz
 >    B is wrong because it uses the 5% one-tailed critical value, 1.658, for a two-sided alternative.
 > 6. **A.** $\hat{Y} = 38.40 + 14.60(3.2) - 3.20(6.5) + 2.52(28) - 4.10(2.3) + 6.80(1.5)$.
 >    Terms: $38.40 + 46.72 - 20.80 + 70.56 - 9.43 + 10.20 = 135.65$ bp.
->    Half-width $= t_{0.025}(114) \times s_f = 1.981 \times 20.40 = 40.4122$, so the interval is 95.24 bp to 176.06 bp.
+>    Half-width $= t_{0.025}(114) \times s_f = 1.981 \times 20.40 = 40.4124$, so the interval is 95.24 bp to 176.06 bp.
 >    B is wrong because it uses the standard error of estimate, 19.15, which omits the sampling error from projected inputs: $135.65 \pm 1.981 \times 19.1485$ gives 97.72 to 173.58.
 >    C is wrong because $135.65 \pm 20.40$ is a one-standard-error band, not a 95% interval.
 

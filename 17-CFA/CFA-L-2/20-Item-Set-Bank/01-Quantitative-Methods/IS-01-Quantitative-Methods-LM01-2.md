@@ -99,7 +99,7 @@ Lindqvist replies on 13 May: "Dummy variables are allowed in multiple linear reg
 > $0.61 \times 0.3 = 0.1830$.
 > $-0.29 \times (-0.2) = +0.0580$.
 > $\widehat{RETRF} = 0.42 + 0.9360 - 0.1400 - 0.3120 + 0.1830 + 0.0580 = 1.1450$, or about 1.15% (V1 p.8).
-> A (0.43%) is wrong because it plugs the decimal outlook into a whole-percent model: $0.42 + 0.00936 - 0.0014 - 0.00312 + 0.00183 + 0.00058 = 0.4272$.
+> A (0.43%) is wrong because it plugs the decimal outlook into a whole-percent model: $0.42 + 0.00936 - 0.0014 - 0.00312 + 0.00183 + 0.00058 = 0.42725$.
 > B (1.03%) is wrong because it treats the CMA term as negative, missing that a negative slope times a negative factor return adds to return: $1.1450 - 2(0.0580) = 1.0290$.
 > 2. **A.** Each t-statistic is the coefficient divided by its standard error (V1 p.12).
 > SMB: $0.35 / 0.21 = 1.6667$, below 1.99 in absolute value, so not significant.
