@@ -127,9 +127,9 @@ Brandt notes that the standard deviation of the monthly spread was 1.02 percenta
 > C is wrong because it swaps the lags: $0.2105 + 1.0620(1.26) - 0.2080(1.18) = 1.3032$, then $0.2105 + 1.0620(1.3032) - 0.2080(1.26) = 1.3324$.
 >
 > 3. **A.** At the mean-reverting level all lagged values equal $x^*$, so $x^* = \hat{b}_0/(1 - \hat{b}_1 - \hat{b}_2) = 0.2105/(1 - 1.0620 + 0.2080) = 0.2105/0.1460 = 1.4418$.
-> The December spread of 1.18 is below 1.44, so the model forecasts a widening, consistent with the 1.2016 forecast for January.
+> Because an AR(2) one-step forecast depends on both recent lags rather than only on whether the current spread sits below $x^*$, the direction follows from evaluating the fitted equation with December (1.18) and November (1.26): $\hat{x}_{\text{Jan}} = 0.2105 + 1.0620(1.18) - 0.2080(1.26) = 1.20158$, which exceeds December's 1.18, so the spread is forecast to widen.
 > The misspecified AR(1) gives a nearly identical level, $0.1860/(1 - 0.8710) = 1.4419$, which is a useful check.
-> B is wrong because it reverses the direction: both recent spreads (1.18 and 1.26) lie below 1.44 and the AR(2) model forecasts a rise to 1.2016.
+> B is wrong because it reverses the direction of the one-month-ahead AR(2) forecast computed from the December (1.18) and November (1.26) lags, which rises to 1.20158 relative to December's 1.18.
 > C is wrong because it treats the intercept as the long-run level.
 >
 > 4. **B.** Squared AR(2) errors: 0.0049, 0.0025, 0.0081, 0.0036, 0.0016, 0.0009; sum 0.0216; mean $0.0216/6 = 0.0036$; RMSE $= \sqrt{0.0036} = 0.0600$.
@@ -154,7 +154,7 @@ Brandt notes that the standard deviation of the monthly spread was 1.02 percenta
 
 1. A: applies the Durbin-Watson test to an AR model; B: compares raw autocorrelations with the critical value.
 2. A: stops at the one-period forecast; C: swaps which observation multiplies $\hat{b}_1$ and $\hat{b}_2$.
-3. B: reverses the mean-reversion direction; C: reads the intercept as the mean-reverting level.
+3. B: reverses the direction of the one-month-ahead AR(2) forecast; C: reads the intercept as the mean-reverting level.
 4. A: omits the square root (MSE, not RMSE); C: wrong divisor ($n - 1$ instead of $n$).
 5. A: assumes more data is always better; C: invents a link between sample length and model order.
 6. B: residual not squared in the variance forecast; C: right number, wrong remedy for ARCH.

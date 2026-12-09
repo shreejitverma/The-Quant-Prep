@@ -98,7 +98,8 @@ Statement 2: "Two auditor changes in three years are in themselves a warning sig
 
 > [!success]- Answers and reasoning
 > 1. **B.** Market capitalization $= 84.5 \times 31.20 = 2{,}636.4$ million; implied value of non-goodwill assets net of liabilities $= 2{,}636.4 - 3{,}050.0 = -413.6$ million.
-> A negative value means the market assigns less than nothing to every other asset, so goodwill appears overvalued and an impairment is likely; goodwill plus other intangibles is also $(3{,}050.0 + 910.0)/7{,}400.0 = 53.5\%$ of total assets.
+> Because adding back €4,020.0 million of liabilities implies positive aggregate non-goodwill assets of €3,606.4 million (against €4,350.0 million of carrying value), the negative net residual serves as a screening signal that goodwill appears overvalued and an impairment is likely rather than implying negative values for individual assets.
+> Goodwill plus other intangibles is also $(3{,}050.0 + 910.0)/7{,}400.0 = 53.5\%$ of total assets.
 > A is wrong because it deducts other intangible assets as well ($2{,}636.4 - 3{,}050.0 - 910.0 = -1{,}323.6$); intangibles are among the non-goodwill assets whose implied value is being measured.
 > C is wrong because it uses book value of equity instead of market capitalization ($3{,}380.0 - 3{,}050.0 = 330.0$), which omits the market valuation.
 > 2. **B.** Nordvik's net income includes 48% of Fjordline's profit but its sales exclude any of Fjordline's sales, so the reported margin is overstated.

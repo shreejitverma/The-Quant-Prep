@@ -61,8 +61,8 @@ The rates desk put on a trade during a recent period of market stress, when hedg
 The desk bought USD 40 million of 5-year inflation-linked government bonds at a real yield of 2.45% and shorted USD 40 million of 5-year nominal government bonds of the same government at a yield of 4.05%.
 It also entered a zero-cost 5-year inflation swap on a notional of USD 40 million, receiving a fixed rate of 2.30% and paying realized inflation.
 Trailing 12-month inflation is 3.10%.
-Assume both bonds trade at par with annual coupons equal to their quoted yields, and the swap settles annually.
-The inflation accrual on the inflation-linked bonds equals the inflation paid on the swap, and financing and transaction costs are ignored.
+Assume both bonds trade at par with annual coupons equal to their quoted yields on the fixed USD 40 million notional, and the swap settles annually.
+On a carry basis, the annual inflation accrual on the inflation-linked bonds equals the realized inflation paid on the swap, and financing and transaction costs are ignored.
 
 The volatility desk hedges the fund's equity tail risk.
 One year ago it bought a one-year volatility swap on a broad equity index with a vega notional of USD 150,000 per volatility point.
@@ -81,7 +81,7 @@ Tanabe tells Moyo that she will summarize each desk's position for Harrowgate's 
    - A. Statement 1 only
    - B. Statement 2 only
    - C. Both Statement 1 and Statement 2
-3. The rates desk's expected annual net cash flow from its combined position is closest to: (LOS: los-08-04-d)
+3. The rates desk's expected annual net carry (including accrued inflation) from its combined position is closest to: (LOS: los-08-04-d)
    - A. negative USD 640,000
    - B. USD 280,000
    - C. USD 600,000
@@ -105,9 +105,9 @@ Tanabe tells Moyo that she will summarize each desk's position for Harrowgate's 
 > The protection is therefore out-of-the-money calls on Veldhoven, which cover the short as the acquirer rallies, and out-of-the-money puts on Ashby, which floor the long as the target falls.
 > B is wrong because the puts on the acquirer and calls on the target pay off when the position is already winning, not when the deal fails.
 > C is wrong because it accepts the reversed hedge in Statement 2.
-> 3. **B.** The inflation accrual received on the inflation-linked bonds cancels the realized inflation paid on the swap, and the two bond legs have equal principals.
-> Net rate $= 2.45\% + 2.30\% - 4.05\% = 0.70\%$, or 70 bps, well above the usual premium, consistent with the unusually cheap inflation-linked bonds described in the vignette.
-> Annual net cash flow $= 0.0070 \times 40{,}000{,}000 = 280{,}000$.
+> 3. **B.** On a carry basis, the annual inflation accrual earned on the inflation-linked bonds cancels the realized inflation paid on the swap, and the two bond legs pay coupons on equal fixed USD 40 million notionals.
+> Net carry rate $= 2.45\% + 2.30\% - 4.05\% = 0.70\%$, or 70 bps, well above the usual premium, consistent with the unusually cheap inflation-linked bonds described in the vignette.
+> Annual net carry $= 0.0070 \times 40{,}000{,}000 = 280{,}000$.
 > A is wrong because it ignores the inflation swap and compares the real yield directly with the nominal yield: $(2.45\% - 4.05\%) \times 40{,}000{,}000 = -640{,}000$.
 > C is wrong because it adds the trailing inflation rate instead of the swap's fixed rate, counting the inflation accrual on the bonds while forgetting that the swap pays that inflation away: $(2.45\% + 3.10\% - 4.05\%) \times 40{,}000{,}000 = 1.50\% \times 40{,}000{,}000 = 600{,}000$.
 > 4. **B.** A volatility swap is a forward contract on realized volatility; the buyer receives the vega notional times realized volatility minus the strike.
@@ -120,5 +120,5 @@ Tanabe tells Moyo that she will summarize each desk's position for Harrowgate's 
 
 - Q1: B uses the outside shareholders' percentage instead of the parent's ownership percentage; C reverses the direction of the subsidiary leg.
 - Q2: B and C accept the reversed failure hedge (puts on the acquirer, calls on the target).
-- Q3: A omits the inflation swap's fixed leg; C substitutes trailing inflation for the swap's fixed rate (misread exhibit).
+- Q3: A omits the inflation swap's fixed leg; C substitutes trailing inflation for the swap's fixed rate (misread vignette).
 - Q4: A uses implied volatility at expiry instead of realized volatility; C is a sign error (seller's payoff reported for the buyer).

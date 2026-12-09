@@ -71,7 +71,7 @@ To isolate the effect of that choice, she asks how Kaskade's results would have 
    - A. CHF 6.3 million.
    - B. CHF 9.9 million.
    - C. CHF 18.9 million.
-3. The 2027 impairment loss on the Seeblick investment recognized by Kaskade, and the impairment loss Helvetic Re recognizes if the investment’s decline in value is other than temporary, are closest to: (LOS: los-03-01-b)
+3. The 2027 impairment loss recognized by Kaskade on its Seeblick investment, and the 2027 impairment loss recognized by Helvetic Re on its hotel group stake, are closest to: (LOS: los-03-01-b)
    - A. CHF 27 million and CHF 42 million.
    - B. CHF 36 million and CHF 51 million.
    - C. CHF 46 million and CHF 42 million.
