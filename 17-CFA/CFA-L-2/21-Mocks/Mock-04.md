@@ -1117,6 +1117,7 @@ He assumes that at FRA expiration the 90-day MRR fixes at 3.71% and that the con
 Aldermoor's second position concerns a euro government bond that is the cheapest-to-deliver issue for a futures contract expiring in 120 days.
 The bond pays a 4.20% annual coupon semiannually on 180-day coupon periods, and 150 days have passed since the last coupon.
 Verhoeven's pricing screen shows the bond's full price, which already includes accrued interest.
+Use a 360-day year for bond carry and assume deterministic financing rates.
 
 Exhibit 3: Bond and futures inputs today (per 100 par)
 
@@ -1131,7 +1132,7 @@ Exhibit 3: Bond and futures inputs today (per 100 par)
 | Quoted futures price at yesterday's close | 113.90 |
 
 Two months ago Aldermoor entered long forward contracts to buy EUR 30,000,000 par of this bond for delivery on the futures expiration date.
-The contracts settle on the quoted (clean) price at delivery, and the agreed forward price was 96.40 per 100 par.
+The agreed clean forward price was 96.40 per 100 par, with delivery-date accrued interest payable in addition.
 Lindqvist asks for the equilibrium quoted futures price and for the current value of the bond forward position, using the Exhibit 3 inputs.
 
 Lindqvist is concerned that Verhoeven's screen reports a full price while the futures settle on clean prices.

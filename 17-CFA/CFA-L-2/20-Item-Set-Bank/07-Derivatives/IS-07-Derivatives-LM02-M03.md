@@ -16,7 +16,8 @@ tags: [cfa/l2, cfa/itemset, cfa/derivatives]
 # Halcyon Pension Trust: Put Arbitrage and a Dividend-Paying Utility
 
 > [!info] Timer
-> 12 minutes for 4 questions. Record confidence 1-5 before opening the answer key.
+> 12 minutes for 4 questions.
+> Record confidence 1-5 before opening the answer key.
 
 ## Vignette
 
@@ -26,11 +27,12 @@ Thibault reports to Graham Whitlock, the plan's chief investment officer.
 She uses recombining binomial trees in which each period is one year and the risk-free rate is 2.00% per period, periodically compounded.
 
 The first holding is Pinecrest Rail, which pays no dividends.
+Assume investors can borrow and lend at the risk-free rate, sell shares short, and use the full short-sale proceeds without transaction costs.
 Thibault values a one-period European put on Pinecrest with an exercise price of 46.00.
 A dealer quotes that put at 3.80 bid and 3.95 offered.
 
 The second holding is Laurentian Power, a regulated utility that will pay a cash dividend of 2.00 per share at Time 1.
-The shares go ex-dividend immediately after the Time 1 prices are observed, so an investor who holds a share at a Time 1 node receives the dividend.
+The shares go ex-dividend immediately after the Time 1 prices are observed, so an investor who owns the share immediately before it goes ex-dividend receives the dividend.
 Thibault applies the escrow method: she builds the tree on the share price less the present value of the dividend, and she adds the dividend back when testing for early exercise at Time 1.
 She values a two-period American-style call and a two-period European put on Laurentian, each with an exercise price of 56.00.
 

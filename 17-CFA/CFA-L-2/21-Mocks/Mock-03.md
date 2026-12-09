@@ -471,6 +471,7 @@ Novakova assumes no transaction costs, unrestricted short selling with full use 
 
 The first item on today's agenda is the six-month futures contract on the Norland 100 index.
 The index basket can be bought or sold short at the index level, and each futures contract has a multiplier of 50 per index point.
+For the arbitrage analysis, assume the financing rate and continuous dividend yield are known and constant.
 
 Exhibit 1: Norland 100 futures inputs (today)
 
@@ -1584,11 +1585,12 @@ Thibault reports to Graham Whitlock, the plan's chief investment officer.
 She uses recombining binomial trees in which each period is one year and the risk-free rate is 2.00% per period, periodically compounded.
 
 The first holding is Pinecrest Rail, which pays no dividends.
+Assume investors can borrow and lend at the risk-free rate, sell shares short, and use the full short-sale proceeds without transaction costs.
 Thibault values a one-period European put on Pinecrest with an exercise price of 46.00.
 A dealer quotes that put at 3.80 bid and 3.95 offered.
 
 The second holding is Laurentian Power, a regulated utility that will pay a cash dividend of 2.00 per share at Time 1.
-The shares go ex-dividend immediately after the Time 1 prices are observed, so an investor who holds a share at a Time 1 node receives the dividend.
+The shares go ex-dividend immediately after the Time 1 prices are observed, so an investor who owns the share immediately before it goes ex-dividend receives the dividend.
 Thibault applies the escrow method: she builds the tree on the share price less the present value of the dividend, and she adds the dividend back when testing for early exercise at Time 1.
 She values a two-period American-style call and a two-period European put on Laurentian, each with an exercise price of 56.00.
 
@@ -1841,7 +1843,7 @@ If the quote is attractive instead, he wants the trades that would lock in the d
 > A is wrong because it also deducts the dividend already paid when rebuilding the forward price, $F_t = 55.7682 - 0.60(1.045)^{5/12} = 55.1571$, giving 2.3087.
 > C is wrong because it ignores the pending dividend, $F_t = 55.40(1.045)^{5/12} = 56.4254$, giving 3.5540.
 > 4. **B.** Statement 1 is incorrect: the carry model uses only the index level, the financing rate, the carry benefit, and time, so expectations of the future index level never enter the no-arbitrage price.
-> Statement 2 is correct: a higher rate raises the new forward price $F_t$ for the remaining five months, which raises the long's value $\text{PV}[F_t - F_0]$.
+> Statement 2 is correct: a higher rate reduces the present values of both the pending dividend and the locked-in delivery price, which raises the long's value $\text{PV}[F_t - F_0]$.
 > Repricing at 4.0% gives $V_t = 2.8045$, below the 2.9087 obtained at 4.5%.
 > A and C accept Statement 1, which substitutes a forecast for the carry model.
 >

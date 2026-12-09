@@ -16,7 +16,8 @@ tags: [cfa/l2, cfa/itemset, cfa/derivatives]
 # Marlow Building Society: Protecting Mortgage Margin From Falling Rates
 
 > [!info] Timer
-> 12 minutes for 4 questions. Record confidence 1-5 before opening the answer key.
+> 12 minutes for 4 questions.
+> Record confidence 1-5 before opening the answer key.
 
 ## Vignette
 
