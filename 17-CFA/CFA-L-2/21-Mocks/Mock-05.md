@@ -49,9 +49,12 @@ Ferreira computes Corvina's active factor risk directly from the active exposure
 
 Stroud reviews Ferreira's draft and makes two comments.
 
-Stroud (2 June): "Corvina's quality sensitivity of 0.20 is its second-largest exposure in Exhibit 1, so the quality factor must be one of the more important sources of its active risk. By contrast, its momentum sensitivity is the smallest of its tilts, so momentum can contribute very little."
+Stroud (2 June): "Corvina's quality sensitivity of 0.20 is its third-largest exposure in Exhibit 1, so the quality factor must be one of the more important sources of its active risk.
+By contrast, its momentum sensitivity is the smallest of its tilts, so momentum can contribute very little."
 
-Stroud (2 June, continued): "I ran a five-factor macroeconomic model and our fundamental model, which includes about 60 industry dummy variables, on the same large-cap universe last year. The fundamental model explained 41% of the variance of monthly stock returns against 13% for the macroeconomic model. The fundamental model is therefore superior in every respect, and the system has no use for a macroeconomic model."
+Stroud (2 June, continued): "I ran a five-factor macroeconomic model and our fundamental model, which includes about 60 industry dummy variables, on the same large-cap universe last year.
+The fundamental model explained 41% of the variance of monthly stock returns against 13% for the macroeconomic model.
+The fundamental model is therefore superior in every respect, and the system has no use for a macroeconomic model."
 
 Ferreira intends to present a breakdown of Corvina's active risk that shows how much comes from security selection and how much comes from each style tilt, because the board has asked whether an enhanced index manager should be taking style bets at all.
 She also plans to respond to Stroud's model comparison before the board meets, because the system's liability-driven overlay program already uses a macroeconomic model to measure its exposure to inflation and interest rate surprises.
@@ -139,7 +142,7 @@ Okonkwo also notes that the family office's advisers are used to bank risk repor
    - C. Both statements.
 4. The response to the committee chair's request that Fontaine should give is closest to: (LOS: los-09-05-a)
    - A. USD 44.7 million; the mandate should be expected to underperform its benchmark by at least this amount in about one year in 20.
-   - B. USD 73.8 million; this is the maximum amount by which the mandate should be expected to underperform its benchmark in 19 years out of 20.
+   - B. USD 73.8 million; this is the maximum amount by which the mandate should be expected to underperform its benchmark over a year.
    - C. USD 73.8 million; the mandate should be expected to underperform its benchmark by at least this amount in about one year in 20.
 
 ## Item set 3 (07-02): Tasman Hardwood Imports: Currency Options on a Euro Invoice

@@ -28,11 +28,11 @@ Exhibit 1 summarizes the data her team collected.
 
 Exhibit 1: Selected macroeconomic data
 
-| Country | Nominal GDP growth (trend) | Inflation (trend) | Volatility of real GDP growth | Policy rate |
+| Country | Nominal GDP growth (trend) | Inflation (trend) | Volatility of real GDP growth | Current policy rate |
 |---|---|---|---|---|
-| Aurelia | 7.0% | 4.5% | Low | 6.25% |
-| Beltrania | 5.5% | 2.5% | High | 4.00% |
-| Corvia | 4.0% | 1.0% | Low | 1.50% |
+| Aurelia | 7.0% | 4.5% | Low | 5.75% |
+| Beltrania | 5.5% | 2.5% | High | 5.00% |
+| Corvia | 4.0% | 1.0% | Low | 0.75% |
 | Dunmark | 6.0% | 4.0% | High | 5.50% |
 
 Lind reminds Brandt that Corvia suffered a banking crisis two years ago.

@@ -99,7 +99,7 @@ The AP can trade both the ETF and the basket at the observed prices.
 > Gross gain $= 0.13 \times 50{,}000 = 6{,}500$.
 > Basket trading cost $= 0.0008 \times 64.05 \times 50{,}000 = 0.0008 \times 3{,}202{,}500 = 2{,}562$.
 > Net profit $= 6{,}500 - 2{,}562 - 2{,}500 = \text{USD } 1{,}438$.
-> The AP's costs are ultimately passed to investors who trade the ETF through its spread, not to the plan as a non-transacting holder.
+> The AP's costs are ultimately passed to investors who trade the ETF through its spread, not to non-transacting shareholders who remain invested while others trade.
 > B is wrong because it deducts the creation fee but omits the basket trading costs: $6{,}500 - 2{,}500 = 4{,}000$.
 > C is wrong because buying ETF shares and redeeming is the discount-side trade; at a premium it would lose money.
 

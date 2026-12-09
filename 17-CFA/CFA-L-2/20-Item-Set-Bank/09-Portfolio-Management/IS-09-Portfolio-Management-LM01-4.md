@@ -111,9 +111,9 @@ Raman asks him to check that sentence against the fundamental pricing equation b
 > The claim pays off in the good state, when marginal utility is low, so its covariance with $\tilde m$ is negative ($-0.003104$) and investors demand a positive premium.
 > A is wrong because it flips the sign of the premium: $3.3218\% - 0.3294\% = 2.99\%$.
 > B is wrong because it prices the claim at its risk-neutral value, so its expected return collapses to the real rate of 3.32%.
-> 4. **A.** The expected value is $0.45 \times 1.08 + 0.55 \times 0.97 = 1.019500$, and the price is $0.45 \times 1.08 \times 0.9860 + 0.55 \times 0.97 \times 0.9530 = 0.479196 + 0.508425 = 0.987621$.
+> 4. **A.** The expected value is $0.45 \times 1.08 + 0.55 \times 0.97 = 1.019500$, and the price is $0.45 \times 1.08 \times 0.9860 + 0.55 \times 0.97 \times 0.9530 = 0.479196 + 0.5084255 = 0.9876215$.
 > The risk-neutral value is $1.019500/1.033218 = 0.986723$, so the market price is higher by $0.000898$, the positive covariance term.
-> The expected return is $1.019500/0.987621 - 1 = 3.2278\%$, about 3.23%, below the 3.32% real rate: a negative premium of $-0.0940\%$ for an asset that pays off in bad times.
+> The expected return is $1.019500/0.9876215 - 1 = 3.2278\%$, about 3.23%, below the 3.32% real rate: a negative premium of $-0.0940\%$ for an asset that pays off in bad times.
 > B is wrong because it flips the sign of the covariance and premium: $3.3218\% + 0.0940\% = 3.42\%$.
 > C is wrong because it ignores the covariance entirely and prices Asset H as if investors were risk neutral.
 > 5. **A.** Prices already reflect anticipated information, so only the surprise relative to the market's expectation moves them.

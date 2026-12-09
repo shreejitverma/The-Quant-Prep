@@ -87,12 +87,13 @@ Solberg insists the calculation be rebuilt from the annual inputs.
 ## Answer key
 
 > [!success]- Answers and reasoning
-> 1. **C.** Use the committee inputs. $E(R_p) = 0.60(0.090) + 0.40(0.035) = 0.0540 + 0.0140 = 0.0680$.
+> 1. **C.** Use the committee inputs.
+> $E(R_p) = 0.60(0.090) + 0.40(0.035) = 0.0540 + 0.0140 = 0.0680$.
 > Variance terms: $0.60^2(0.22)^2 = 0.017424$; $0.40^2(0.07)^2 = 0.000784$; $2(0.60)(0.40)(-0.15)(0.22)(0.07) = -0.0011088$; sum $0.0170992$, so $\sigma_p = 0.130764$.
 > Daily scaling: $0.0680/250 = 0.000272$ and $0.130764/\sqrt{250} = 0.130764/15.811388 = 0.008270$.
 > VaR $= [2.33(0.008270) - 0.000272] \times 240{,}000{,}000 = (0.019270 - 0.000272) \times 240{,}000{,}000 = 0.018998 \times 240{,}000{,}000 = \text{EUR } 4{,}559{,}436$, about EUR 4.56 million.
 > A is wrong because it applies the 5% cutoff $z = 1.65$: $(0.013646 - 0.000272) \times 240\text{m} = \text{EUR } 3{,}209{,}733$.
-> B is wrong because it uses the lookback volatilities and correlation the committee rejected: $\sigma_p = 0.097962$, daily $0.006195$, VaR $= (2.33 \times 0.006195 - 0.000272) \times 240\text{m} = \text{EUR } 3{,}399{,}341$.
+> B is wrong because it uses the lookback volatilities and correlation the committee rejected: $\sigma_p = 0.097962$, daily $0.006196$, VaR $= (2.33 \times 0.006196 - 0.000272) \times 240\text{m} = \text{EUR } 3{,}399{,}341$.
 > 2. **B.** Incremental VaR is the VaR after the change minus the VaR before it, with the whole portfolio recomputed.
 > At 70/30: $E(R_p) = 0.0630 + 0.0105 = 0.0735$; variance $= 0.023716 + 0.000441 - 0.0009702 = 0.0231868$, so $\sigma_p = 0.152272$.
 > Daily: $0.0735/250 = 0.000294$ and $0.152272/15.811388 = 0.009631$.

@@ -2066,7 +2066,7 @@ If the quote is attractive instead, he wants the trades that would lock in the d
 > 3. **C.** Active weights are +5%, +3%, 0%, -3%, and -5%, and they sum to zero.
 > $R_A = \sum \Delta w_i R_i = 0.05(18.0) + 0.03(-4.0) + 0(9.0) - 0.03(-6.0) - 0.05(2.5) = 0.900 - 0.120 + 0 + 0.180 - 0.125 = 0.8350\%$.
 > Because the active weights sum to zero, using active returns against the 7.2% benchmark gives the same 0.8350%.
-> The Dunmore underweight added value because the stock lagged, and the Eskdale underweight cost value because the stock rose.
+> Both underweights added value because both stocks lagged the 7.2% benchmark (Dunmore contributed $-0.03(-13.2\%) = +0.396\%$ and Eskdale contributed $-0.05(-4.7\%) = +0.235\%$), whereas the Bexley overweight cost value ($+0.03(-11.2\%) = -0.336\%$).
 > A is wrong because it multiplies portfolio weights, not active weights, by active returns: $0.09(10.8) + 0.09(-11.2) + 0.05(1.8) = 0.0540\%$.
 > B is wrong because it ignores the sign of the underweights and uses absolute active weights: $0.900 - 0.120 - 0.180 + 0.125 = 0.7250\%$.
 > 4. **B.** Weight in Quillon $= 10.0/4.0 = 2.50$, funded by borrowing $1.50$ at 3.5%.
