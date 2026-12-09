@@ -48,7 +48,7 @@ At an investment committee meeting, Keller makes two statements.
 
 Statement 1: "If Tarrant had declared the same dividend payable in month 8 instead of month 4, the no-arbitrage nine-month forward price would have been lower, because the dividend would arrive closer to expiration."
 
-Statement 2: "Futures on the Veridian 400 index, whose continuous dividend yield is 4.10% while the six-month continuously compounded rate is 3.10%, should trade below the index level and converge to it from below."
+Statement 2: "Futures on a broad equity index with a continuous dividend yield of 4.10%, when the six-month continuously compounded rate is 3.10%, should trade below the index level and converge to it from below."
 
 The family office also holds a three-year equity swap on the Veridian 400 index, in which it receives the index price return and pays a fixed rate.
 The swap was used to add index exposure without buying the constituent shares.

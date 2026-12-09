@@ -109,7 +109,7 @@ Ridgefield's earnings consist mostly of cash flow, with accruals equal to about 
 > A is wrong because it multiplies by the tax rate instead of one minus the tax rate ($18.9316 \times 0.24 = 4.5436$; $4.5436/96.8 = 4.69\%$).
 > C is wrong because it ignores taxes ($18.9316/96.8 = 19.56\%$).
 > 3. **B.** The distributors had not obtained control or resold any units by year end, so Maplewood should have retained the units in inventory and deferred revenue.
-Recognizing a sale at shipment overstated net income and understated inventory.
+> Recognizing a sale at shipment overstated net income and understated inventory.
 > A is wrong because inventory is understated, not overstated; the cost of the shipped units left inventory when revenue was recognized.
 > C is wrong because it reverses the direction of both effects.
 > 4. **A.** Core pre-tax earnings add back non-recurring expenses and remove non-recurring gains: $127.4 + 18.6 - 22.3 = 123.7$.
