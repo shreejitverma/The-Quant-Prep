@@ -127,7 +127,7 @@ Okafor notes that most commodity sectors have shown statistically negative mean 
 
 1. A: roll return sign reversed (contango logic in a backwardated market); C: annualized collateral rate not scaled to the holding period (the fee is a decoy for a further error).
 2. A: percentage of the position rolled ignored (gross figure used); C: sign reversed for a contango roll.
-3. B: backwardation rule applied to a contango market (direction of contract count reversed); C: contract-for-contract roll ignoring the price change.
+3. B: five-contract difference added to the current position instead of subtracted (sign error); C: contract-for-contract roll ignoring the price change.
 4. A: storage costs omitted (futures premium read as convenience yield); C: futures minus spot used instead of spot minus futures before adding storage costs; load-out fee is a misread-exhibit decoy.
 5. B: convergence assumed for a cash-settled contract; C: same error combined with the correct basis reading.
 6. A: storability read as favorable to roll return (sign of the storage effect reversed); C: perishability confused with backwardation, contradicting the empirical sector record.

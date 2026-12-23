@@ -144,4 +144,4 @@ On 9 October, Adeyemi emails Voss: "If we switched Kovar to a single-factor glob
 - Q3: B uses arithmetic instead of geometric means (wrong mean); C uses bills instead of long bonds (wrong risk-free proxy).
 - Q4: A and B each capture only one of Pike's two upward-biasing choices, missing that the two effects compound.
 - Q5: A omits the equity-to-bond volatility scaling (bond spread used as equity premium); C omits the revenue exposure weight lambda.
-- Q6: A reads low correlation as low risk; C reverses the direction of the global CAPM bias and invents a currency term.
+- Q6: A infers low currency exposure from a low global equity beta; C reverses the direction of the global CAPM bias and invents a currency term.

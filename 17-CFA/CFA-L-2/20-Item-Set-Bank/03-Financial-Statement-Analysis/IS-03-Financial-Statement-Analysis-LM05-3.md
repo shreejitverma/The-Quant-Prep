@@ -120,6 +120,6 @@ For Brunetti, the unqualified opinion and his own review of the notes convince h
 1. B: both years measured on the flattered basis (classification shift left in place); C: FY2025 new basis compared with FY2024 original basis (mixed classification).
 2. B: interest reclassification ignored (IFRS classification choice missed); C: reported OCF used with both reclassifications intact (misread exhibit).
 3. A: reported rather than comparable OCF used to judge adequacy; C: OCF above operating income mistaken for quality.
-4. A: warning sign direction reversed (OCF above rather than below operating income); C: accepts the reversed sign alongside the correct one.
+4. A: excess of OCF over operating income taken alone as proof of working-capital timing; C: the same inference added to the correct warning sign.
 5. A: tax shield ignored (before-tax vs after-tax error); B: amortization already recognized expensed twice (double count).
 6. A: reporting quality confused with earnings quality; C: poor economics attributed to biased accounting (wrong rung).
