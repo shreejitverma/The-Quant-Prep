@@ -72,7 +72,7 @@ Raman ignores transaction costs throughout.
 
 ## Questions
 
-1. If Norbridge finances the repurchase of 4 million shares at the current share price with the term loan, its EPS after the repurchase is closest to: (LOS: los-04-01-j)
+1. If Norbridge finances the repurchase of 4 million shares at the current share price with the term loan, its annual pro forma EPS, assuming the repurchase occurs at the start of the year, is closest to: (LOS: los-04-01-j)
    - A. CAD 2.05.
    - B. CAD 2.12.
    - C. CAD 2.33.

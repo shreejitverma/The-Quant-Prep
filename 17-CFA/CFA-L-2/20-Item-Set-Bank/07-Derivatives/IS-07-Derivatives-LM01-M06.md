@@ -16,7 +16,8 @@ tags: [cfa/l2, cfa/itemset, cfa/derivatives]
 # Brightwater Endowment: Trimming Equity Beta with a Quarterly Equity Swap
 
 > [!info] Timer
-> 12 minutes for 4 questions. Record confidence 1-5 before opening the answer key.
+> 12 minutes for 4 questions.
+> Record confidence 1-5 before opening the answer key.
 
 ## Vignette
 
@@ -51,6 +52,7 @@ Brandt must report the net settlement at the first reset to the endowment's cust
 
 Two months after the first reset, which is five months after initiation, the Calder 500 trades at 5,195.00.
 Three quarterly settlements remain, in 30, 120, and 210 days.
+Assume no index dividends are payable during the remaining life of the swap.
 
 Exhibit 3: MRR spot rates five months after initiation
 

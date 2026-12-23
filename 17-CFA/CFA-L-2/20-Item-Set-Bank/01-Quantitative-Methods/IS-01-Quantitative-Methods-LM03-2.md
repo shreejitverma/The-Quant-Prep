@@ -111,7 +111,7 @@ Ortiz's policy requires every regressor retained in a stress-test model to be si
 
 1. B uses $k$ instead of $p$ as the numerator degrees of freedom; C treats the one-tailed F-test as two-tailed.
 2. A ignores the lagged dependent variable; B also swaps Newey-West for White standard errors, which do not correct serial correlation.
-3. A reverses the sign of the Durbin-Watson mapping; C uses $DW/2$ instead of $1 - DW/2$.
+3. A reverses the sign of the Durbin-Watson mapping; B uses $DW/2$ instead of $1 - DW/2$.
 4. B uses the OLS standard error instead of the robust one; C uses a one-tailed instead of a two-tailed critical value.
 5. A classifies heteroskedasticity by time clustering instead of by its relation to the regressors; B says heteroskedasticity biases coefficients.
 6. A misnames a structural break as a scaling problem; C confuses the diagnostic regression with a model correction.

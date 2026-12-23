@@ -72,7 +72,7 @@ She asks Quintero to determine whether the transaction lowers Tessaro's cost of 
    - B. a cost restructuring, because substituting lower-cost debt for equity reduces the company's cost structure.
    - C. a divestment, because the repurchase reduces the size of Tessaro's equity base.
 2. Tessaro's pro forma EPS for the forecast year is closest to: (LOS: los-04-04-d)
-   - A. USD3.87.
+   - A. USD3.93.
    - B. USD4.09.
    - C. USD4.15.
 3. After the transaction, Tessaro's total debt to EBITDA, EBIT interest coverage, and rating on Linden Row's grid are closest to: (LOS: los-04-04-g)
@@ -144,7 +144,7 @@ She also wants to know whether Corvina's working capital cycle is a source or a 
    - A. 24.1%.
    - B. 30.1%.
    - C. 33.9%.
-2. The number of years Corvina would need to repay its total financial debt at 31 December 2025 from 2025 cash generated from operations after reinvestment is closest to: (LOS: los-03-06-e)
+2. The number of years Corvina would need to repay its total financial debt at 31 December 2025 from 2025 cash generated from operations after reinvestment, before interest, taxes and dividends, is closest to: (LOS: los-03-06-e)
    - A. 2.93.
    - B. 3.15.
    - C. 3.48.
@@ -188,13 +188,13 @@ Exhibit 2: Value at each year-end of EUR 1.000 invested at the start of 2012 (mo
 
 | Year-end | Value | Year-end | Value |
 |---|---|---|---|
-| Start of 2012 | 1.000 | 2018 | 1.106 |
-| 2012 | 1.084 | 2019 | 1.244 |
-| 2013 | 1.172 | 2020 | 1.302 |
-| 2014 | 1.251 | 2021 | 1.221 |
-| 2015 | 1.103 | 2022 | 1.318 |
-| 2016 | 1.035 | 2023 | 1.395 |
-| 2017 | 0.982 | 2024 | 1.452 |
+| Start of 2012 | 1.000 | 2018 | 1.125 |
+| 2012 | 1.084 | 2019 | 1.280 |
+| 2013 | 1.172 | 2020 | 1.445 |
+| 2014 | 1.251 | 2021 | 1.385 |
+| 2015 | 1.103 | 2022 | 1.560 |
+| 2016 | 1.035 | 2023 | 1.760 |
+| 2017 | 0.982 | 2024 | 1.981 |
 
 Ferrer asks whether rebalancing weekly would let the strategy react faster to new earnings.
 Zubiri reruns the backtest with weekly rebalancing and reports the annualized statistics in Exhibit 3.
@@ -225,7 +225,7 @@ He proposes to treat every company's quarterly EPS as available one month after 
    - C. Corvia.
 2. Measured on the year-end values in Exhibit 2, the maximum drawdown of the strategy is closest to: (LOS: los-09-06-c)
    - A. -21.5%.
-   - B. -32.4%.
+   - B. -50.4%.
    - C. -11.8%.
 3. Using Almendra's convention, moving from monthly to weekly rebalancing changes the strategy's Sortino ratio by approximately: (LOS: los-09-06-c)
    - A. -0.10.
@@ -494,11 +494,11 @@ Feldmann asks Reyes for a stress case in which the foundation holds ETF G for si
    - A. 9.0 months.
    - B. 10.3 months.
    - C. 18.0 months.
-2. In the base case, the expected net annual benefit to the foundation of Feldmann's proposal, implemented with the ETF that has the lower 12-month holding-period cost, is closest to: (LOS: los-09-03-h)
+2. In the base case, using Reyes's method to select the ETF with the lower 12-month holding-period cost, the expected net annual benefit to the foundation of Feldmann's proposal is closest to: (LOS: los-09-03-h)
    - A. USD 0.50 million.
    - B. USD 1.36 million.
    - C. USD 2.19 million.
-3. For the ETF used in Question 2, the lowest price per share at which an AP could fill Reyes's order with newly created shares without a loss, and the party that bears the creation costs, are: (LOS: los-09-03-a)
+3. For the ETF used in Question 2, the lowest price per share at which an AP could fill Reyes's order with newly created shares without a loss, and the party that bears the creation costs, are closest to: (LOS: los-09-03-a)
    - A. USD 32.03, borne by the foundation through the price it pays.
    - B. USD 32.11, borne by the foundation through the price it pays.
    - C. USD 32.11, borne by all ETF G shareholders in proportion to their holdings.
@@ -854,7 +854,8 @@ Marenta's government has announced a national childcare subsidy and a flexible-h
 Its labor ministry projects that female participation will rise from 58% to 66% over the next six years and then stabilize.
 
 At a committee meeting on 2 February 2026, Okafor's colleague Ruth Delacroix presents her view of the two countries.
-She states: "Marenta's childcare program will permanently raise its potential GDP growth rate by the amount the labor force grows during the program. And Lusavia's 2.0% population growth will, by itself, raise the growth rate of Lusavia's GDP per capita."
+She states: "Marenta's childcare program will permanently raise its potential GDP growth rate by the amount the labor force grows during the program.
+And Lusavia's 2.0% population growth will, by itself, raise the growth rate of Lusavia's GDP per capita."
 
 Okafor also reviews how potential growth feeds into bond pricing.
 The inflation-linked bonds pay a real coupon, so their prices move inversely with real yields.
@@ -1057,9 +1058,11 @@ She also asks him to report the expected returns the model implies for two hypot
 
 At the committee meeting, Obi and Wierzbicki each comment on the model.
 
-Obi (14 March): "One drawback of the APT for us is that, like the CAPM, it requires investors to choose portfolios using only the means, variances, and correlations of returns. Its advantage is that it allows more than one factor."
+Obi (14 March): "One drawback of the APT for us is that, like the CAPM, it requires investors to choose portfolios using only the means, variances, and correlations of returns.
+Its advantage is that it allows more than one factor."
 
-Wierzbicki (14 March): "The APT does not need a risk-free asset. When none exists, the intercept of the pricing equation is the expected return on a well-diversified portfolio with zero sensitivity to every factor, and the model still rules out arbitrage among well-diversified portfolios."
+Wierzbicki (14 March): "The APT does not need a risk-free asset.
+When none exists, the intercept of the pricing equation is the expected return on a well-diversified portfolio with zero sensitivity to every factor, and the model still rules out arbitrage among well-diversified portfolios."
 
 A committee member asks whether the approved list should be trimmed if one of the portfolios turns out to be mispriced.
 Obi replies that the committee should first understand how the mispricing would be exploited and what would happen to prices as other investors traded on it.
@@ -1116,6 +1119,7 @@ He assumes that at FRA expiration the 90-day MRR fixes at 3.71% and that the con
 Aldermoor's second position concerns a euro government bond that is the cheapest-to-deliver issue for a futures contract expiring in 120 days.
 The bond pays a 4.20% annual coupon semiannually on 180-day coupon periods, and 150 days have passed since the last coupon.
 Verhoeven's pricing screen shows the bond's full price, which already includes accrued interest.
+Use a 360-day year for bond carry and assume deterministic financing rates.
 
 Exhibit 3: Bond and futures inputs today (per 100 par)
 
@@ -1130,7 +1134,7 @@ Exhibit 3: Bond and futures inputs today (per 100 par)
 | Quoted futures price at yesterday's close | 113.90 |
 
 Two months ago Aldermoor entered long forward contracts to buy EUR 30,000,000 par of this bond for delivery on the futures expiration date.
-The contracts settle on the quoted (clean) price at delivery, and the agreed forward price was 96.40 per 100 par.
+The agreed clean forward price was 96.40 per 100 par, with delivery-date accrued interest payable in addition.
 Lindqvist asks for the equilibrium quoted futures price and for the current value of the bond forward position, using the Exhibit 3 inputs.
 
 Lindqvist is concerned that Verhoeven's screen reports a full price while the futures settle on clean prices.
@@ -1257,7 +1261,7 @@ Exhibit 1. Fit statistics exported before the licence lapsed
 | Dependent variable | CAP | CAP | CAP | ln(CAP) |
 | Independent variables | 3 | 4 | 5 | 4 |
 | R-squared | 0.5790 | 0.6120 | not saved | 0.6290 |
-| Adjusted R-squared | 0.5580 | 0.5857 | not saved | 0.6039 |
+| Adjusted R-squared | 0.5580 | 0.5857 | not saved | 0.6038 |
 | AIC | -118.10 | -121.33 | not saved | -341.74 |
 | BIC | -109.47 | -110.53 | not saved | -330.95 |
 
@@ -1284,7 +1288,7 @@ Exhibit 3. Brennholt Logistics Park
 | Stabilised year-one net operating income | EUR 6.85 million |
 
 The valuation date is in 2026.
-For Brennholt's inputs the software had reported a standard error of the forecast of 0.31 percentage points for Model 3.
+For Brennholt's inputs the software had reported a standard error of the forecast of 0.41 percentage points for Model 3.
 
 Selected values: $\ln(64) = 4.1589$; $F_{0.05}(2, 58) = 3.156$; $F_{0.01}(2, 58) = 4.991$; $F_{0.05}(5, 58) = 2.374$; $t_{0.025}(58) = 2.002$.
 
@@ -1292,9 +1296,11 @@ Tessaline's model policy requires the pricing model to be the specification best
 
 On 11 May 2026, Head of Research Harriet Voss reviewed Quintero's draft.
 
-Voss: "Model 2L has the highest adjusted R-squared in the table and by far the lowest AIC and BIC, so it wins on every count. Whatever model you use, the CREDIT slope is too small to matter, so leave that term out when you price Brennholt."
+Voss: "Model 2L has the highest adjusted R-squared in the table and by far the lowest AIC and BIC, so it wins on every count.
+Whatever model you use, the CREDIT slope is too small to matter, so leave that term out when you price Brennholt."
 
-Quintero: "Before I accept either point, I will rebuild Model 3's fit statistics from its F-statistic and the dispersion of cap rates. I will also test whether CLEAR and CREDIT together belong in the model, with Model 1 as the restricted model."
+Quintero: "Before I accept either point, I will rebuild Model 3's fit statistics from its F-statistic and the dispersion of cap rates.
+I will also test whether CLEAR and CREDIT together belong in the model, with Model 1 as the restricted model."
 
 ### Questions
 
@@ -1358,6 +1364,7 @@ The balance of the price will be funded with fund equity.
 Before the investment committee meeting, Wierzbicki cross-checks the price with the sales comparison approach.
 He collects the recent transactions and one current listing in Exhibit 2, together with the percentage adjustments his firm's appraiser recommends to bring each comparable into line with Corvanne.
 A positive adjustment means the comparable is inferior to Corvanne on that attribute.
+Wierzbicki sums each comparable's adjustments before applying them to its price and gives equal weight to completed sales.
 
 Exhibit 2: Columbus-area self-storage comparables (prices in USD per rentable square foot)
 
@@ -1444,7 +1451,8 @@ The dealer's footnote states that all OAS figures were computed at 10% interest 
 | Duskmere Power | BBB | 148 |
 
 Holloway's junior analyst, Farid Nasser, prepares the monthly relative value note on 9 September.
-He writes: "Galvani's OAS of 100 bps is 2 bps tighter than the 102 bps average of the A-rated comparables, so Galvani is rich and should be sold. It is also far tighter than Duskmere."
+He writes: "Galvani's OAS of 100 bps is 2 bps tighter than the 102 bps average of the A-rated comparables, so Galvani is rich and should be sold.
+It is also far tighter than Duskmere."
 
 Holloway asks Nasser to rebuild the tree, check the Galvani valuation node by node, and report an effective duration for the bond instead of the prime broker's figure.
 She also tells him that the relative value note cannot go to the investment committee until the spread comparison is placed on a consistent basis.
@@ -1616,7 +1624,7 @@ Her draft offers three candidate reasons, and Thibodeau asks her to keep only th
 > Interest expense $= 100 + 0.07 \times 2{,}400 = 268$; interest income $= 0.03 \times (500 - 400) = 3$.
 > EBT $= 1{,}050 - 268 + 3 = 785$; tax $= 0.25 \times 785 = 196.25$; net income $= 588.75$.
 > Pro forma EPS $= 588.75/144 = 4.0885$, accretive by about USD0.47 because the after-tax cost of the new debt, $7.0\% \times 0.75 = 5.25\%$, is below Tessaro's earnings yield of $3.6188/50.00 = 7.24\%$.
-> A is wrong because it retires only the shares funded by the notes ($2{,}400/50.00 = 48$ million, leaving 152 million): $588.75/152 = 3.8734$.
+> A is wrong because it models a repurchase funded only by the notes ($2{,}400/50.00 = 48$ million, leaving 152 million) and retains all cash interest income: $(1{,}050 - 268 + 15) \times 0.75/152 = 3.9326$.
 > C is wrong because it omits the interest income forgone on the USD400 million of cash used: $(1{,}050 - 268 + 15) \times 0.75 = 597.75$, and $597.75/144 = 4.1510$.
 > 3. **A.** Before the transaction, total debt to EBITDA $= 2{,}000/1{,}400 = 1.4286$x and coverage $= 1{,}050/100 = 10.5000$x, both in the A row.
 > After the transaction, total debt $= 2{,}000 + 2{,}400 = 4{,}400$, so total debt to EBITDA $= 4{,}400/1{,}400 = 3.1429$x.
@@ -1634,7 +1642,7 @@ Her draft offers three candidate reasons, and Thibodeau asks her to keep only th
 > **Distractor design**
 >
 > 1. B calls a capital structure change a cost restructuring; C calls a share repurchase a divestment although size and scope are unchanged.
-> 2. A retires only the shares funded by the notes and forgets the cash-funded portion; C omits the forgone interest income on the cash used.
+> 2. A models only the debt-funded repurchase; C omits the forgone interest income on the cash used.
 > 3. B treats the whole repurchase as debt financed, ignoring the cash used; C divides debt by EBIT instead of EBITDA.
 > 4. A keeps the pre-transaction cost of equity despite higher leverage; B uses the BBB cost of debt, misreading the pro forma rating.
 
@@ -1679,8 +1687,8 @@ Her draft offers three candidate reasons, and Thibodeau asks her to keep only th
 > B is wrong because it ranks on the lowest P/E: Bellcourt's P/E is $12.00/(-0.60) = -20.0$, the lowest number only because its earnings are negative, which is exactly why the curriculum prefers earnings yield (here $-5.00\%$, correctly ranked last) to P/E.
 > 2. **A.** Maximum drawdown is the worst percentage fall from a running peak to a later trough.
 > The running peak of 1.251 (end of 2014) is followed by a trough of 0.982 (end of 2017), so $\text{MDD} = (0.982 - 1.251)/1.251 = -0.2690/1.251 = -21.5028\%$, or about -21.5%.
-> No later decline from a running peak is larger; the 2021 fall from 1.302 to 1.221 is $-6.2212\%$.
-> B is wrong because it pairs the lowest value with the highest value, which comes after the trough: $(0.982 - 1.452)/1.452 = -32.3691\%$.
+> No later decline from a running peak is larger; the 2021 fall from 1.445 to 1.385 is $-4.1522\%$.
+> B is wrong because it pairs the lowest value with the highest value, which comes after the trough: $(0.982 - 1.981)/1.981 = -50.4291\%$.
 > A drawdown must be measured from a peak that precedes the trough.
 > C is wrong because it takes the largest single-year loss, 2015: $(1.103 - 1.251)/1.251 = -11.8305\%$, and ignores that the decline continued for two more years.
 > 3. **B.** Sortino ratio $= (r_p - r_{\text{target}})/\sigma_{\text{downside}}$ with a target of 0% and net-of-cost returns.
@@ -1688,7 +1696,7 @@ Her draft offers three candidate reasons, and Thibodeau asks her to keep only th
 > Weekly: $4.95/5.10 = 0.9706$.
 > Change $= 0.9706 - 1.2000 = -0.2294$, or about -0.23, so weekly rebalancing makes the strategy worse because the extra trading costs outweigh the gain from faster signals.
 > Gross returns rise by $6.60 - 5.70 = 0.90$ percentage points, but costs rise from $0.30$ to $1.65$ percentage points a year.
-> A is wrong because it uses Sharpe-style total volatility instead of downside deviation: $5.40/7.20 - 4.95/7.60 = 0.7500 - 0.6513 = 0.0987$, a fall of about 0.10.
+> A is wrong because it uses Sharpe-style total volatility instead of downside deviation: $4.95/7.60 - 5.40/7.20 = 0.6513 - 0.7500 = -0.0987$, a fall of about 0.10.
 > C is wrong because it uses gross-of-cost returns: $6.60/5.10 - 5.70/4.50 = 1.2941 - 1.2667 = +0.0275$; many strategies that look better at higher frequencies fail once transaction costs are included.
 > The 0.5% cash rate is not deducted, because Almendra's target return is zero.
 > 4. **C.** Using EPS figures before they were actually public is look-ahead bias.
@@ -1842,7 +1850,7 @@ Her draft offers three candidate reasons, and Thibodeau asks her to keep only th
 > C is wrong because it measures from the prior day's close: $1{,}200{,}000 \times (4.60 - 3.98) / 12{,}000{,}000 = 0.0620$.
 > The Emerging Leaders holding of 800,000 shares is a decoy; the question concerns Microcap.
 > 2. **B.** Reyes's e-mail shows intent to lift the closing price for the ranking snapshot; the funds supplied 150,000 of the 170,000 auction shares (88.24%), more than twice average daily volume, and the price fell back to 4.08 at the next open.
-> Trading to distort a price with intent to mislead is transaction-based manipulation under Standard II(B), and trading between funds he manages to raise the price violates even when fund participants appear to benefit.
+> Trading to distort a price with intent to mislead is transaction-based manipulation under Standard II(B), and entering buy orders across the funds he manages to raise the closing price violates even when fund participants appear to benefit.
 > A is wrong because intent to mislead, not the genuineness of each order or the benefit to unitholders, decides II(B); the 0.05 per unit from Question 1 is exactly the distortion.
 > C is wrong because the bonus is a conflict that should be disclosed, but nondisclosure does not describe the manipulation itself.
 > 3. **C.** T1 (7 May) is 4 business days before the 13 May Kovac trade (12, 11, 8, and 7 May), inside the five-day window.
@@ -1964,14 +1972,14 @@ Her draft offers three candidate reasons, and Thibodeau asks her to keep only th
 > Hours worked: $[(1.019)(1.013)]^{1/2} - 1 = 1.5996\%$.
 > Labor productivity: $[(1.036)(1.028)]^{1/2} - 1 = 3.1992\%$.
 > Potential growth $= 1.5996\% + 3.1992\% = 4.7988\% \approx 4.80\%$.
-> A is wrong because it adds TFP growth in place of labor productivity growth: $1.5996\% + [(1.014)(1.012)]^{1/2} - 1 = 1.5996\% + 1.3000\% = 2.8995\%$; TFP excludes the capital deepening that labor productivity growth contains.
+> A is wrong because it adds TFP growth in place of labor productivity growth: $1.59956\% + [(1.014)(1.012)]^{1/2} - 1 = 1.59956\% + 1.29995\% = 2.8995\%$; TFP excludes the capital deepening that labor productivity growth contains.
 > C is wrong because it uses population growth as the labor input: $[(1.023)(1.020)]^{1/2} - 1 = 2.1499\%$, and $2.1499\% + 3.1992\% = 5.3491\%$; labor input is hours worked, not population.
 > 2. **B.** The required investment rate $\theta/(1-\alpha) + \delta + n$ is unchanged by the reform, so the steady-state output-to-capital ratio $\Psi = (1/s)[\theta/(1-\alpha) + \delta + n]$ scales with $1/s$: $(Y/K)_{new}/(Y/K)_{old} = 0.20/0.25 = 0.8000$.
 > With $\alpha = 1 - 0.64 = 0.36$: $k_{new}/k_{old} = 0.8000^{1/(0.36-1)} = 1.25^{1.5625} = 1.4172$.
 > $y_{new}/y_{old} = 1.4172^{0.36} = 1.25^{0.5625} = 1.1337$, so output per worker is 13.37% higher; its steady-state growth rate is unchanged at $\theta/(1-\alpha)$.
 > A is wrong because it applies $\alpha$ directly to the saving ratio, $1.25^{0.36} = 1.0836$, skipping the step from the output-to-capital ratio to the capital-to-labor ratio.
 > C is wrong because it reports the rise in capital per worker (41.72%) rather than output per worker, forgetting that diminishing returns scale output by $k^{\alpha}$.
-> 3. **A.** Marenta's potential growth is $[(1.004)(1.002)]^{1/2} - 1 + [(1.017)(1.015)]^{1/2} - 1 = 0.3000\% + 1.6000\% = 1.8999\%$, far below Lusavia's 4.7988%.
+> 3. **A.** Marenta's potential growth is $[(1.004)(1.002)]^{1/2} - 1 + [(1.017)(1.015)]^{1/2} - 1 = 0.29995\% + 1.59995\% = 1.8999\%$, far below Lusavia's 4.7988%.
 > Faster potential growth means consumers expect rapidly rising real incomes, so a higher real interest rate is needed to induce the saving that funds the faster capital accumulation.
 > B is wrong because it mixes up two channels: better credit quality lowers the credit spread, but the real interest rate that clears saving and investment rises with potential growth.
 > C is wrong because the curriculum links domestic potential growth directly to the level of real interest rates; nothing in the vignette makes the rate purely global.
@@ -2165,7 +2173,7 @@ Her draft offers three candidate reasons, and Thibodeau asks her to keep only th
 >    A is wrong because it substitutes adjusted R-squareds into the R-squared form: $\frac{(0.59615 - 0.5580) / 2}{0.40385 / 58} = 2.7398$, which flips the decision; the identity $SSE = SST(1 - R^2)$ holds only for unadjusted R-squared.
 >    C is wrong because it divides by $SSE / n$ instead of $SSE / (n - k - 1)$: $0.024603 / (0.37179 / 64) = 4.2350$; the conclusion happens to be right but the statistic is not.
 > 3. **A.** $SST = (n - 1)s_Y^2 = 21.1932$ and $SSE_3 = 7.8795$ from Question 2, so $n \ln(SSE / n) = 64 \ln(7.8795 / 64) = 64 \ln(0.123118) = -134.0554$.
->    $AIC_3 = -134.0554 + 2(6) = -122.0554$ and $BIC_3 = -134.0554 + 4.1589(6) = -109.1021$.
+>    $AIC_3 = -134.0554 + 2(6) = -122.0554$ and $BIC_3 = -134.0554 + 6\ln(64) = -109.1021$.
 >    Among the CAP models, AIC is lowest for Model 3 (-122.06 versus -121.33 and -118.10), so Model 3 is the prediction model used for pricing.
 >    BIC is lowest for Model 2 (-110.53 versus -109.47 and -109.10), so Model 2 is reported as the best goodness of fit; BIC's penalty of 4.1589 per parameter outweighs CREDIT's fit gain of $64 \ln(7.8795 / 8.2230) = -2.7304$, while AIC's penalty of 2 does not.
 >    B is wrong because AIC, BIC and R-squared are comparable only across models with the same dependent variable; Model 2L explains ln(CAP), whose much smaller residuals make its criteria look far lower without saying anything about fit to CAP.
@@ -2203,8 +2211,8 @@ Her draft offers three candidate reasons, and Thibodeau asks her to keep only th
 > 3. **B.** Net adjustments: A $+7\% + 3\% + 2\% = +12\%$; B $+2\% - 4\% + 3\% + 2\% = +3\%$; C $+4\% + 1\% - 3\% = +2\%$.
 > Adjusted prices: $138 \times 1.12 = 154.56$; $166 \times 1.03 = 170.98$; $151 \times 1.02 = 154.02$.
 > Average: $(154.56 + 170.98 + 154.02) / 3 = 159.8533$ per square foot.
-> Value: $159.8533 \times 190{,}000 = 30{,}372{,}133$, which is above the USD29,000,000 price.
-> A is wrong because it averages the unadjusted sale prices, $(138 + 166 + 151) / 3 = 151.6667$, and $151.6667 \times 190{,}000 = 28{,}816{,}667$.
+> Value: $(479.56/3) \times 190{,}000 \approx 30{,}372{,}133$, which is above the USD29,000,000 price.
+> A is wrong because it averages the unadjusted sale prices, $(138 + 166 + 151) / 3 = 151.6667$, and $(455/3) \times 190{,}000 \approx 28{,}816{,}667$.
 > C is wrong because it adds the Hilliard listing as a fourth comparable, $(154.56 + 170.98 + 154.02 + 184) / 4 = 165.89$, and $165.89 \times 190{,}000 = 31{,}519{,}100$; an asking price on an unsold property is not a transaction price and does not belong in the sales comparison approach.
 > 4. **B.** Self-storage tenants rent month to month, so rents reprice quickly, and Corvanne resets street rates weekly.
 > That pricing flexibility lets income rise quickly when local demand strengthens, but it also exposes the owner to fast declines when demand falls, because tenants can leave on 30 days' notice and new tenants arrive only at the lower street rates.

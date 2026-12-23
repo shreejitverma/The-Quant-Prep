@@ -24,6 +24,7 @@ Halden Ridge Capital, a private equity firm, has signed exclusivity to acquire V
 Associate Tomasz Brandt is preparing the cost of capital section of the investment committee memo, and partner Aisha Mensah will decide on 2 June whether to submit a binding bid.
 Vantor's debt consists of a bank term loan and a lease, and the company has no traded securities and no credit rating.
 Mensah instructs Brandt to treat Vantor's current capital structure as its target and to cost all of Vantor's debt, including the lease, at a synthetic-rating yield.
+For the beta and WACC estimates, she uses total debt and assets less debt from Exhibit 1 as proxies for market debt and equity values.
 
 **Exhibit 1: Vantor data, fiscal 2025 (currency in millions)**
 

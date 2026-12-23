@@ -49,9 +49,12 @@ Ferreira computes Corvina's active factor risk directly from the active exposure
 
 Stroud reviews Ferreira's draft and makes two comments.
 
-Stroud (2 June): "Corvina's quality sensitivity of 0.20 is its second-largest exposure in Exhibit 1, so the quality factor must be one of the more important sources of its active risk. By contrast, its momentum sensitivity is the smallest of its tilts, so momentum can contribute very little."
+Stroud (2 June): "Corvina's quality sensitivity of 0.20 is its third-largest exposure in Exhibit 1, so the quality factor must be one of the more important sources of its active risk.
+By contrast, its momentum sensitivity is the smallest of its tilts, so momentum can contribute very little."
 
-Stroud (2 June, continued): "I ran a five-factor macroeconomic model and our fundamental model, which includes about 60 industry dummy variables, on the same large-cap universe last year. The fundamental model explained 41% of the variance of monthly stock returns against 13% for the macroeconomic model. The fundamental model is therefore superior in every respect, and the system has no use for a macroeconomic model."
+Stroud (2 June, continued): "I ran a five-factor macroeconomic model and our fundamental model, which includes about 60 industry dummy variables, on the same large-cap universe last year.
+The fundamental model explained 41% of the variance of monthly stock returns against 13% for the macroeconomic model.
+The fundamental model is therefore superior in every respect, and the system has no use for a macroeconomic model."
 
 Ferreira intends to present a breakdown of Corvina's active risk that shows how much comes from security selection and how much comes from each style tilt, because the board has asked whether an enhanced index manager should be taking style bets at all.
 She also plans to respond to Stroud's model comparison before the board meets, because the system's liability-driven overlay program already uses a macroeconomic model to measure its exposure to inflation and interest rate surprises.
@@ -139,7 +142,7 @@ Okonkwo also notes that the family office's advisers are used to bank risk repor
    - C. Both statements.
 4. The response to the committee chair's request that Fontaine should give is closest to: (LOS: los-09-05-a)
    - A. USD 44.7 million; the mandate should be expected to underperform its benchmark by at least this amount in about one year in 20.
-   - B. USD 73.8 million; this is the maximum amount by which the mandate should be expected to underperform its benchmark in 19 years out of 20.
+   - B. USD 73.8 million; this is the maximum amount by which the mandate should be expected to underperform its benchmark over a year.
    - C. USD 73.8 million; the mandate should be expected to underperform its benchmark by at least this amount in about one year in 20.
 
 ## Item set 3 (07-02): Tasman Hardwood Imports: Currency Options on a Euro Invoice
@@ -170,6 +173,7 @@ All interest rates in Exhibit 1 are annualized and continuously compounded.
 | $N(d_2)$ at 9.0% volatility | 0.4311 |
 
 Kovac values the options with the Black-Scholes-Merton (BSM) model adjusted for the carry benefit of the underlying currency.
+Use the displayed normal probabilities for calculations.
 Delaney asks him to express the option position as an equivalent combination of euro holdings and AUD money-market borrowing or lending, because Tasman's board approves only hedges it can describe in cash terms.
 She adds that any euros in such a portfolio would be held on deposit at the EUR risk-free rate until the invoice date.
 
@@ -277,7 +281,8 @@ The pairwise correlation between BDI and CAPE over the sample is 0.95.
 | F(3, 92), upper 5% | 2.704 |
 | t, 103 or 104 df, two-tailed 5% | 1.983 |
 
-At a meeting on 9 February 2026, Viklund states: "Model 2 is the one to hedge with. Capesize exposure drives HBC's earnings, and once CAPE is in the model the BDI coefficient is no longer significant, so the broad index is not the exposure we should hedge."
+At a meeting on 9 February 2026, Viklund states: "Model 2 is the one to hedge with.
+Capesize exposure drives HBC's earnings, and once CAPE is in the model the BDI coefficient is no longer significant, so the broad index is not the exposure we should hedge."
 
 ### Questions
 
@@ -434,7 +439,7 @@ Mbeki replies that the Code and Standards bind both of them individually, and sh
    - A. Both quotations are complete statements of Code of Ethics principles.
    - B. Quotation X is complete; Quotation Y omits "taking investment actions, and engaging in other professional activities".
    - C. Quotation X is incomplete because it omits the interests of employers; Quotation Y is complete.
-4. Assume Haddad and Fournier each reject charges proposed by Professional Conduct staff and a Disciplinary Review Committee panel finds that each violated the Code and Standards. The sanctions available to the panel are best described as: (LOS: los-10-01-b)
+4. If Haddad and Fournier each reject charges proposed by Professional Conduct staff and a Disciplinary Review Committee panel finds that each violated the Code and Standards, the sanctions available to the panel are best described as: (LOS: los-10-01-b)
    - A. Haddad: public censure, suspension of membership and use of the CFA designation, or revocation of the charter; Fournier: suspension or prohibition from further participation in the CFA Program.
    - B. Haddad: public censure, suspension of membership and use of the CFA designation, or revocation of the charter; Fournier: public censure at most, as Haddad states.
    - C. Haddad: none, because only the member who drafted the pitch book can be sanctioned; Fournier: revocation of the CFA charter once she earns it.
@@ -716,7 +721,8 @@ One director, Paolo Mancuso, asks whether Oriel should go further and repurchase
 He wants to know the highest pretax interest rate on the loan at which such a repurchase, evaluated on its own at the current share price and trailing price-to-earnings ratio, would not reduce earnings per share, assuming net income is otherwise unchanged.
 
 Okafor's colleague Ines Barros is responsible for Ferndale's dividend-safety screens.
-She plans to recompute Oriel's 2026 FCFE coverage ratio if the board chooses the repurchase, using the forecasts in Exhibit 2.
+She plans to recompute Oriel's 2026 FCFE coverage ratio if the board chooses the repurchase.
+For that calculation, she holds the total regular cash dividend and the other Exhibit 2 forecasts unchanged.
 
 ### Questions
 
@@ -758,7 +764,8 @@ Arvenia's cumulative inflation over 2023 to 2025 exceeded 100%, and Northmark's 
 
 At a Birchfield research meeting on 16 February 2026, Okonjo's colleague Ingrid Solheim comments on the two units.
 
-Solheim: "Nordic is a Swedish company that keeps its books in kronor, so it must be translated with the current rate method. Arvenia is autonomous, so its local currency is its functional currency, but because it is hyperinflationary Northmark first restates its statements for inflation and then translates them at the current rate."
+Solheim: "Nordic is a Swedish company that keeps its books in kronor, so it must be translated with the current rate method.
+Arvenia is autonomous, so its local currency is its functional currency, but because it is hyperinflationary Northmark first restates its statements for inflation and then translates them at the current rate."
 
 **Exhibit 1: Northmark Nordic sales and exchange rates**
 
@@ -963,6 +970,7 @@ On 1 January 2026 Kaskade bought three securities for its general account.
 Bond D is a four-year bond with par of 200 and a 3% annual coupon, held to collect contractual cash flows that are solely payments of principal and interest.
 The market yield on Bond D was 5.0% on the purchase date, and Kaskade paid 185.82.
 Bond E is a bond with par of 120 and a 4% annual coupon, bought at par and held in a business model whose objective is achieved both by collecting cash flows and by selling.
+Its contractual cash flows are solely payments of principal and interest.
 Security F is a block of listed shares that Kaskade does not hold for trading and irrevocably elected to measure at fair value through other comprehensive income.
 
 Exhibit 1: General account securities
@@ -993,7 +1001,7 @@ Tanabe's colleague, Marc Aebischer, covers Helvetic Re Corp., a US GAAP peer wit
 Helvetic Re's management has concluded that the decline in value is other than temporary.
 
 Tanabe is also comparing Kaskade with a competitor that designates its bonds at fair value through profit or loss to avoid an accounting mismatch with its insurance liabilities.
-To isolate the effect of that choice, she asks how Kaskade's results would have differed had it designated Bond D at fair value through profit or loss on 1 January 2026.
+To isolate the effect of that choice, she asks how Kaskade's results would have differed had it validly designated Bond D at fair value through profit or loss on 1 January 2026 to eliminate an accounting mismatch.
 
 ### Questions
 
@@ -1005,7 +1013,7 @@ To isolate the effect of that choice, she asks how Kaskade's results would have 
    - A. CHF 6.3 million.
    - B. CHF 9.9 million.
    - C. CHF 18.9 million.
-3. The 2027 impairment loss on the Seeblick investment recognized by Kaskade, and the impairment loss Helvetic Re recognizes on the same facts, are closest to: (LOS: los-03-01-b)
+3. The 2027 impairment loss recognized by Kaskade on its Seeblick investment, and the 2027 impairment loss recognized by Helvetic Re on its hotel group stake, are closest to: (LOS: los-03-01-b)
    - A. CHF 27 million and CHF 42 million.
    - B. CHF 36 million and CHF 51 million.
    - C. CHF 46 million and CHF 42 million.
@@ -1105,7 +1113,8 @@ Quillfeather runs four desks under one roof, and Tanabe reviews one current posi
 
 The equity desk runs a stub trade in Brannock Industries, a listed holding company that owns 70% of Brannock Logistics and 45% of Selwyn Chemicals, both separately listed.
 The desk regards Brannock Industries as overvalued relative to the market value of its two listed stakes.
-It has shorted 120,000 Brannock Industries shares and weights the subsidiary legs by the parent's ownership percentages.
+It has shorted 120,000 Brannock Industries shares and hedges the look-through share exposure of the parent short.
+The parent and each subsidiary have the same number of shares outstanding.
 Exhibit 1 shows the desk's data.
 
 **Exhibit 1: Brannock stub trade data**
@@ -1133,11 +1142,15 @@ Statement 1: "The Veldhoven-Ashby spread is wider mainly because a cross-border 
 
 Statement 2: "To protect the Veldhoven-Ashby position if the deal fails, we buy out-of-the-money puts on Veldhoven and out-of-the-money calls on Ashby."
 
+Assume the two deals have the same expected time to close and are otherwise comparable apart from the approval requirements shown.
+If either deal fails, the desk expects its target shares to fall and its acquirer shares to rise.
+
 The rates desk put on a trade during a recent period of market stress, when hedged inflation-linked bonds traded far cheaper than their usual premium over nominal bonds.
 The desk bought USD 40 million of 5-year inflation-linked government bonds at a real yield of 2.45% and shorted USD 40 million of 5-year nominal government bonds of the same government at a yield of 4.05%.
 It also entered a zero-cost 5-year inflation swap on a notional of USD 40 million, receiving a fixed rate of 2.30% and paying realized inflation.
 Trailing 12-month inflation is 3.10%.
-Assume the inflation accrual on the inflation-linked bonds equals the inflation paid on the swap, and ignore financing and transaction costs.
+Assume both bonds trade at par with annual coupons equal to their quoted yields on the fixed USD 40 million notional, and the swap settles annually.
+On a carry basis, the annual inflation accrual on the inflation-linked bonds equals the realized inflation paid on the swap, and financing and transaction costs are ignored.
 
 The volatility desk hedges the fund's equity tail risk.
 One year ago it bought a one-year volatility swap on a broad equity index with a vega notional of USD 150,000 per volatility point.
@@ -1156,7 +1169,7 @@ Tanabe tells Moyo that she will summarize each desk's position for Harrowgate's 
    - A. Statement 1 only
    - B. Statement 2 only
    - C. Both Statement 1 and Statement 2
-3. The rates desk's expected annual net cash flow from its combined position is closest to: (LOS: los-08-04-d)
+3. The rates desk's expected annual net carry (including accrued inflation) from its combined position is closest to: (LOS: los-08-04-d)
    - A. negative USD 640,000
    - B. USD 280,000
    - C. USD 600,000
@@ -1497,10 +1510,11 @@ Exhibit 3: Brenmoor, market risk sensitivities disclosed in the FY2025 notes (â‚
 | 10% appreciation of the Polish zloty against the euro | $-9.0$ |
 
 Solberg's stress scenario for FY2026 assumes a 100 basis point parallel rise in euro interest rates together with a 10% depreciation of the British pound against the euro, with the zloty unchanged.
+She assumes the disclosed sensitivities are symmetric for the shock sizes used and additive across risk factors.
 
 ### Questions
 
-1. Brenmoor's FY2025 aggregate accruals ratio, and its earnings quality relative to Ostley on this measure alone, are closest to: (LOS: los-03-05-e)
+1. Brenmoor's FY2025 aggregate accruals ratio using the reported figures, and its earnings quality relative to Ostley on this measure alone, are closest to: (LOS: los-03-05-e)
    - A. $-7.4\%$; higher earnings quality than Ostley.
    - B. $-7.4\%$; lower earnings quality than Ostley.
    - C. $-3.7\%$; lower earnings quality than Ostley.
@@ -1641,7 +1655,7 @@ For each, the committee wants to know which Standard, if any, is engaged, and wh
 > 2. **A.** A BSM call is a leveraged position in the underlying: hold $e^{-r^f T}N(d_1)$ units of the foreign currency per option, financed by borrowing $e^{-rT}XN(d_2)$ in domestic currency.
 > Euros: $0.988566 \times 0.4562 \times 3{,}000{,}000 = $ EUR 1,352,951, which grow on deposit at the EUR rate, just as dividend-paying shares require fewer shares in the replication.
 > Borrowing: $0.709552 \times 3{,}000{,}000 = $ AUD 2,128,656.
-> Net cost: $1{,}352{,}951 \times 1.65 - 2{,}128{,}656 = 2{,}232{,}370 - 2{,}128{,}656 = $ AUD 103,713, the call value from Question 1.
+> Net cost: $2{,}232{,}369.57 - 2{,}128{,}656.19 = $ AUD 103,713.38, the call value from Question 1.
 > B is wrong because it discounts the strike at the EUR rate rather than the AUD rate, $1.68 \times 0.988566 \times 0.4311 \times 3{,}000{,}000 = $ AUD 2,147,901.
 > C is wrong because it holds $N(d_1) \times 3{,}000{,}000 = $ EUR 1,368,600, ignoring that the euro deposit earns the foreign rate.
 > 3. **C.** BSM assumes the volatility of the underlying's return is known and constant over the option's life; using implied volatility is a practical input choice, not a feature of the model.
@@ -1805,7 +1819,7 @@ For each, the committee wants to know which Standard, if any, is engaged, and wh
 > Translating CAD into USD is conversion, which covers currency, units, and data types (V1 p.285).
 > Action 4, deleting an unneeded column, is the selection case and is a decoy.
 > A is wrong because selection removes columns, not rows; Action 2 removes rows.
-> B is wrong because extraction creates a new variable from a single existing one, such as age from a date of birth, whereas Action 1 sums several variables into one.
+> B is wrong because extraction derives a new variable from existing ones (such as age from a date of birth or a ratio of two columns), whereas Action 1 combines several similar sales variables into one total, which is aggregation (V1 p.284, p.288).
 > 2. **B.** Rescaling to mean 0 and standard deviation 1 is standardization, which suits this variable because its distribution is close to normal and the three standard deviation check found no outliers (V1 p.285, p.286).
 > $X^{\text{std}} = (7{,}005 - 4{,}820) / 1{,}150 = 2{,}185 / 1{,}150 = 1.9000$.
 > A is wrong because $(7{,}005 - 1{,}610) / (8{,}190 - 1{,}610) = 5{,}395 / 6{,}580 = 0.8199$ is the normalized value on a scale of 0 to 1, which is not the rescaling Wierzbicki chose.
@@ -1956,7 +1970,7 @@ For each, the committee wants to know which Standard, if any, is engaged, and wh
 > [!success]- Item set 14 (03-01)
 > 1. **B.** Bond D is at amortized cost, with interest income at the 5.0% effective rate on the opening carrying amount; the discount accretes by interest income less the coupon of $0.03 \times 200 = 6.0$.
 > 2026: interest income $= 0.05 \times 185.82 = 9.2910$; carrying amount $= 185.82 + 9.2910 - 6.0 = 189.1110$.
-> 2027: interest income $= 0.05 \times 189.1110 = 9.4556$; carrying amount $= 189.1110 + 9.4556 - 6.0 = 192.5665$.
+> 2027: interest income $= 0.05 \times 189.1110 = 9.4556$; carrying amount $= 189.1110 + 9.45555 - 6.0 = 192.56655$.
 > A is wrong because it stops after one period of accretion (189.11).
 > C is wrong because it accretes the discount straight line, $(200 - 185.82) / 4 = 3.545$ per year, giving $185.82 + 2 \times 3.545 = 192.91$, instead of using the effective interest method.
 > 2. **B.** Bond E is an FVOCI debt instrument: interest of 4.8 goes to profit or loss, and on sale the cumulative fair value gain held in OCI is reclassified to profit or loss, so the total gain in profit or loss is sale price less amortized cost (par), $123.60 - 120.00 = 3.60$.
@@ -1971,8 +1985,8 @@ For each, the committee wants to know which Standard, if any, is engaged, and wh
 > C is wrong because it uses the lower of the two IFRS measures as the recoverable amount, $278 - 232 = 46$.
 > 4. **A.** Under FVPL, income is the coupon plus the change in fair value; under amortized cost it is effective interest.
 > 2026: FVPL $= 6.0 + (187.40 - 185.82) = 7.58$ against 9.2910, a difference of $-1.7110$.
-> 2027: FVPL $= 6.0 + (195.10 - 187.40) = 13.70$ against 9.4556, a difference of $+4.2444$.
-> Combined difference $= -1.7110 + 4.2444 = +2.5335$, which equals fair value less amortized cost at the end of 2027, $195.10 - 192.5665 = 2.5335$.
+> 2027: FVPL $= 6.0 + (195.10 - 187.40) = 13.70$ against 9.4556, a difference of $+4.24445$.
+> Combined difference $= -1.7110 + 4.24445 = +2.53345$, which equals fair value less amortized cost at the end of 2027, $195.10 - 192.56655 = 2.53345$.
 > B is wrong because it compares 2027 only and ignores the 2026 shortfall of FVPL income (4.24).
 > C is wrong because it adds the whole fair value change since purchase on top of the reported effective interest, $195.10 - 185.82 = 9.28$, double counting the discount accretion that is already inside the fair value change.
 >
@@ -2018,19 +2032,19 @@ For each, the committee wants to know which Standard, if any, is engaged, and wh
 > [!success]- Item set 16 (08-04)
 > 1. **A.** In a stub trade, the subsidiary legs are weighted by the parent's ownership percentages, so each parent share shorted is offset by buying subsidiary shares equal to the ownership percentage.
 > Because the desk is short the overvalued parent, it must be long the subsidiaries: Selwyn Chemicals shares bought $= 120{,}000 \times 0.45 = 54{,}000$ (and Brannock Logistics shares bought $= 120{,}000 \times 0.70 = 84{,}000$).
-> This replicates the parent's look-through exposure to its listed stakes, so only the relative mispricing of the parent against its holdings remains.
+> The equal share counts make the ownership percentages the number of subsidiary shares represented by each parent share.
 > The share prices and betas in Exhibit 1 are not needed for the ownership-weighted hedge.
 > B is wrong because it uses the 55% of Selwyn held by outside shareholders: $120{,}000 \times (1 - 0.45) = 66{,}000$.
-> C is wrong because it reverses the direction of the subsidiary leg; shorting both the parent and the subsidiary would double the exposure rather than hedge it.
-> 2. **A.** Statement 1 is correct: cross-border deals need two governmental approvals and so carry a higher risk of failure, which the market prices as a wider spread than a domestic friendly deal.
+> C is wrong because shorting Selwyn adds to the desk's existing short exposure to Selwyn through the parent.
+> 2. **A.** Statement 1 is correct: the additional approval in the Veldhoven-Ashby deal raises the risk of failure, which the market prices as a wider spread for this otherwise comparable deal.
 > Statement 2 is incorrect because it reverses both legs of the hedge.
-> The desk is long Ashby (the target) and short Veldhoven (the acquirer); if the deal fails, Ashby falls back and Veldhoven rebounds toward their pre-announcement prices.
+> The desk is long Ashby (the target) and short Veldhoven (the acquirer); if the deal fails, the desk expects Ashby to fall and Veldhoven to rise.
 > The protection is therefore out-of-the-money calls on Veldhoven, which cover the short as the acquirer rallies, and out-of-the-money puts on Ashby, which floor the long as the target falls.
 > B is wrong because the puts on the acquirer and calls on the target pay off when the position is already winning, not when the deal fails.
 > C is wrong because it accepts the reversed hedge in Statement 2.
-> 3. **B.** The inflation accrual received on the inflation-linked bonds cancels the realized inflation paid on the swap, and the equal long and short positions require no net outlay.
-> Net rate $= 2.45\% + 2.30\% - 4.05\% = 0.70\%$, or 70 bps, well above the usual premium, which is why the trade appears only in stressed markets.
-> Annual net cash flow $= 0.0070 \times 40{,}000{,}000 = 280{,}000$.
+> 3. **B.** On a carry basis, the annual inflation accrual earned on the inflation-linked bonds cancels the realized inflation paid on the swap, and the two bond legs pay coupons on equal fixed USD 40 million notionals.
+> Net carry rate $= 2.45\% + 2.30\% - 4.05\% = 0.70\%$, or 70 bps, well above the usual premium, consistent with the unusually cheap inflation-linked bonds described in the vignette.
+> Annual net carry $= 0.0070 \times 40{,}000{,}000 = 280{,}000$.
 > A is wrong because it ignores the inflation swap and compares the real yield directly with the nominal yield: $(2.45\% - 4.05\%) \times 40{,}000{,}000 = -640{,}000$.
 > C is wrong because it adds the trailing inflation rate instead of the swap's fixed rate, counting the inflation accrual on the bonds while forgetting that the swap pays that inflation away: $(2.45\% + 3.10\% - 4.05\%) \times 40{,}000{,}000 = 1.50\% \times 40{,}000{,}000 = 600{,}000$.
 > 4. **B.** A volatility swap is a forward contract on realized volatility; the buyer receives the vega notional times realized volatility minus the strike.
@@ -2043,7 +2057,7 @@ For each, the committee wants to know which Standard, if any, is engaged, and wh
 >
 > - Q1: B uses the outside shareholders' percentage instead of the parent's ownership percentage; C reverses the direction of the subsidiary leg.
 > - Q2: B and C accept the reversed failure hedge (puts on the acquirer, calls on the target).
-> - Q3: A omits the inflation swap's fixed leg; C substitutes trailing inflation for the swap's fixed rate (misread exhibit).
+> - Q3: A omits the inflation swap's fixed leg; C substitutes trailing inflation for the swap's fixed rate (misread vignette).
 > - Q4: A uses implied volatility at expiry instead of realized volatility; C is a sign error (seller's payoff reported for the buyer).
 
 > [!success]- Item set 17 (07-01)
@@ -2186,7 +2200,7 @@ For each, the committee wants to know which Standard, if any, is engaged, and wh
 > The correction also cuts net income by $(240.0 - 12.0) \times (1 - 0.25) = 171.0$ to 240.0, but net income does not enter either measure.
 > B is wrong because it reduces operating cash flow but leaves the 240.0 in capital expenditures ($910.0 - 1{,}020.0 = -110.0$), counting the same payment twice.
 > C is wrong because it deducts the after-tax amount from operating cash flow ($1{,}150.0 - 240.0 \times 0.75 = 970.0$; $970.0 - 780.0 = 190.0$), although taxes paid are unaffected, so the full pre-tax cash payment moves.
-> 3. **C.** Gross PP&E rose from 38.0% and 39.0% of total assets to 44.0% and 49.0% with no change in strategy and only modest subscriber growth, the balance sheet build-up that must offset an under-reported expense.
+> 3. **C.** Gross PP&E rose from 38.0% and 39.0% of total assets to 44.0% and 49.0% with no change in strategy and only modest subscriber growth, a balance sheet pattern consistent with expense capitalization that warrants investigation.
 > Capitalized operating costs are reported as investing outflows, so operating cash flow above net income and negative accruals give a false sense of security; the investing section and the common-size balance sheet should be checked before OCF is trusted.
 > A is wrong because OCF above net income is not proof of quality when the cash outflows have been classified as investing.
 > B is wrong because premature revenue recognition raises receivables and accruals; strongly negative accruals point the other way, and the problem here is expense capitalization, not revenue.

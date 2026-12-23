@@ -16,7 +16,7 @@ tags: [cfa/l2, cfa/itemset, cfa/fixed-income]
 # Ridgeline Capital Rate-Risk Report
 
 > [!info] Timer
-> 18 minutes for 6 questions (or 12 for 4). Record confidence 1-5 before opening the answer key.
+> 18 minutes for 6 questions. Record confidence 1-5 before opening the answer key.
 
 ## Vignette
 
@@ -56,7 +56,8 @@ Rao values it with no credit spread on the unshifted benchmark tree in Exhibit 2
 
 Feld reviews the draft report on 5 September and makes two comments.
 
-Comment 1: "The prime broker's 2.736 is the number I want in the report for R1. It comes straight from the bond's cash flows and does not depend on a volatility model."
+Comment 1: "The prime broker's 2.736 is the number I want in the report for R1.
+It comes straight from the bond's cash flows and does not depend on a volatility model."
 
 Comment 2: "If rates rise 100 bps from here, R2's duration will lengthen toward R3's, because the put stops mattering, and R1's duration will barely move."
 

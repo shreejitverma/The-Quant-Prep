@@ -16,7 +16,7 @@ tags: [cfa/l2, cfa/itemset, cfa/fixed-income]
 # Halvorsen Mutual Life Agency Bond Review
 
 > [!info] Timer
-> 18 minutes for 6 questions (or 12 for 4). Record confidence 1-5 before opening the answer key.
+> 18 minutes for 6 questions. Record confidence 1-5 before opening the answer key.
 
 ## Vignette
 
@@ -60,7 +60,8 @@ Statement 2: "If our risk team raises the volatility assumption from 12% to 18%,
 
 Solberg replies on 3 September with a view on the shape of the curve.
 
-Statement 3: "Our economists expect the curve to flatten, with the one-year rate unchanged and the two-year and three-year par rates falling. That should make the options in both Bond B and Bond C more valuable, because lower forward rates raise both bonds' values."
+Statement 3: "Our economists expect the curve to flatten, with the one-year rate unchanged and the two-year and three-year par rates falling.
+That should make the options in both Bond B and Bond C more valuable, because lower forward rates raise both bonds' values."
 
 Weir asks Solberg to report the value of each embedded option separately so that the committee can see what Halvorsen is paying for, or being paid for, in each structure.
 He specifies that every embedded option is to be measured as the difference between that bond's own tree value and the value of Bond A, since Bond C is value-equivalent to a three-year bond carrying an investor option.

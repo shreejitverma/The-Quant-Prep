@@ -50,6 +50,7 @@ Carvalho makes three ESG adjustments to the 2027 forecast:
 - Litigation provisions and restructuring charges add non-operating expenses equal to 5.0% of adjusted operating income.
 
 She holds selling, general and administrative expense, interest expense, and the tax rate at their Exhibit 1 values.
+Her forecast treats the litigation and restructuring charges as deductible at the stated tax rate in 2027.
 
 Carvalho values Marrowby's equity by applying a forward price-to-earnings multiple to her ESG-adjusted 2027 earnings per share.
 Listed toy manufacturers trade at an average forward P/E of 18.0x, and Marrowby's shares currently trade at GBP 24.10, or 14.5x trailing earnings.
@@ -149,7 +150,7 @@ Ventimiglia notes that CAMELS ratings run from 1 to 5 for each component and for
    - C. rising premium rates, as a shortage of underwriting capacity develops.
 3. Based on Exhibit 3, Corrib's trading revenue per unit of risk in 2025 most likely indicates: (LOS: los-03-04-d)
    - A. a ratio of 83.6 times, a slight deterioration from 2024.
-   - B. a ratio of 97.5 times, weaker risk-adjusted trading performance than the peer bank.
+   - B. a ratio of 97.5 times, which establishes that Corrib’s risk-adjusted trading performance is weaker than the peer bank’s.
    - C. a ratio of 97.5 times, an improvement from 79.2 times in 2024.
 4. Which of Pryce's statements about the CAMELS approach is correct? (LOS: los-03-04-c)
    - A. Statement 1.
@@ -423,7 +424,7 @@ In a note to the founders, Asante writes: "Luma's offering document limits inves
    - C. A 30-day minimum review period, with no change to how listing decisions are made
 3. With respect to his holdings in the two scooter makers, Asante most likely: (LOS: los-10-03-a)
    - A. does not violate the Code and Standards, because the companies are private and their shares cannot trade on any market.
-   - B. violates Standard VI(A) Avoid or Disclose Conflicts, and should divest the holdings or disclose them to Solstice and, if the companies list on the platform, to platform investors.
+   - B. violates Standard VI(A) Avoid or Disclose Conflicts, and must either divest the holdings or disclose the material conflict to Solstice and affected current and prospective investors before they rely on the conflicted activity.
    - C. violates Standard II(A) Material Nonpublic Information, because he may learn Luma's confidential plans during due diligence.
 4. Asante's statement in his note to the founders is most likely: (LOS: los-10-03-b)
    - A. correct, because Luma's offering document restricts investment to adults.
@@ -470,7 +471,7 @@ Exhibit 2: Quillhaven balance sheet and market data (USD thousands, except where
 | Deferred tax liability | 22,000 | |
 | Share price | USD 52.60 | |
 | Sector P/FFO | | 14.9x |
-| Sector P/AFFO | | 17.4x |
+| Sector trailing P/AFFO | | 17.4x |
 | Net debt to EBITDA | 4.9x | 6.6x |
 | Expected AFFO growth, next 3 years | 2.5% per year | 3.8% per year |
 
@@ -697,6 +698,7 @@ The 30-day historical volatility of Calloway returns is 27%.
 Aldgate's policy requires any large short option position to be made gamma neutral and then delta neutral before the close.
 The head trader, Dana Rusk, proposes to neutralize gamma by trading the 86 calls and then to neutralize the remaining delta by trading Calloway shares.
 She rejects using the 80 calls because the exchange has imposed a position limit on that series.
+For hedge sizing, use the displayed Greeks and ignore whole-contract constraints.
 
 Before the hedges are placed, Mensah wants to understand the exposure of the unhedged short put position to factors other than the share price.
 The client has told the desk that it expects implied volatility on the 76 puts to rise by 2.5 volatility points over the next three calendar days, ahead of a regulatory decision on Calloway's lead drug.
@@ -704,7 +706,7 @@ Mensah asks for an estimate of the change in value of the unhedged position if t
 
 On 21 March, Rusk and a junior trader, Theo Lang, discuss the implied volatilities in Exhibit 1.
 
-Rusk: "Quoting both options in volatility terms removes the effect of their different strikes, and the higher implied volatility on the 76 puts tells us the market is paying more for downside protection than a constant-volatility model would justify."
+Rusk: "Quoting both options in volatility terms puts them on a common basis despite their different strikes, and the higher implied volatility on the 76 puts tells us the market is paying more for downside protection than a constant-volatility model would justify."
 
 Lang: "The 76 put costs 3.22 and the 86 call only 2.63, so the premiums alone prove that the put has the higher implied volatility."
 
@@ -994,9 +996,13 @@ Draft sentence: "The machinery tax credit will shift Varnholm's production funct
 Lindqvist is also asked to comment on an economic history appendix that Mensah wrote to give readers long-run context.
 The appendix describes Varnholm before industrialization.
 
-Appendix excerpt: "In the eighteenth century, each improvement in farming techniques raised output per worker for a generation. Higher incomes led families to have more children, and as the population grew on a fixed supply of farmland, each additional worker added less output than the last. Within a few decades, income per person had returned to roughly the level needed for survival, and the gains from better techniques showed up only as a larger population."
+Appendix excerpt: "In the eighteenth century, each improvement in farming techniques raised output per worker for a generation.
+Higher incomes led families to have more children, and as the population grew on a fixed supply of farmland, each additional worker added less output than the last.
+Within a few decades, income per person had returned to roughly the level needed for survival, and the gains from better techniques showed up only as a larger population."
 
-In a review note dated 18 March 2026, Lindqvist writes to Mensah: "Your real growth input must be a sustainable rate. Last year's growth reflects a cyclical rebound, and a temporary tax credit cannot justify a permanent adjustment unless it changes the economy's technology. Please also reconcile your 9.0% appreciation forecast with the decomposition and state what it implies for the market multiple."
+In a review note dated 18 March 2026, Lindqvist writes to Mensah: "Your real growth input must be a sustainable rate.
+Last year's growth reflects a cyclical rebound, and a temporary tax credit cannot justify a permanent adjustment unless it changes the economy's technology.
+Please also reconcile your 9.0% appreciation forecast with the decomposition and state what it implies for the market multiple."
 
 Mensah replies on 20 March 2026 that he will rerun the numbers and add a paragraph identifying the growth theory his appendix illustrates.
 He also asks whether net buybacks should be added to or subtracted from the change in shares outstanding.
@@ -1062,7 +1068,7 @@ Exhibit 2: Capital structure and cost of capital inputs
 
 Achterberg values Karuna with a two-stage FCFF model, with a terminal value at the end of year 3 based on the capitalized cash flow method.
 
-As a cross-check, she applies the guideline public company method using listed veterinary groups, which trade at a median EV/EBITDA of 8.0 and a mean of 8.9.
+As a cross-check, she applies the guideline public company method using the median EV/EBITDA of listed veterinary groups, which trade at a median of 8.0 and a mean of 8.9.
 Because the trading multiples reflect marketable minority interests, she adjusts the resulting equity value to a controlling basis using acquisition data.
 She does not apply a marketability discount to a 100% interest being acquired through an active sale process.
 
@@ -1384,7 +1390,7 @@ Wieczorek rejects both proposals and asks Thibodeau to rebuild the tax rate and 
 
 ### Questions
 
-1. The net effect of the FY2025 award settlements in Exhibit 1 on Brenmark's FY2025 income tax expense is closest to: (LOS: los-03-02-b)
+1. The net excess tax benefit from the FY2025 award settlements in Exhibit 1 that reduces Brenmark's FY2025 income tax expense is closest to: (LOS: los-03-02-b)
    - A. a reduction of USD 5.04 million.
    - B. a reduction of USD 7.88 million.
    - C. a reduction of USD 8.82 million.
@@ -1438,6 +1444,7 @@ Brandt must report the net settlement at the first reset to the endowment's cust
 
 Two months after the first reset, which is five months after initiation, the Calder 500 trades at 5,195.00.
 Three quarterly settlements remain, in 30, 120, and 210 days.
+Assume no index dividends are payable during the remaining life of the swap.
 
 Exhibit 3: MRR spot rates five months after initiation
 
@@ -1652,16 +1659,16 @@ The jump in $R^2$ from 0.0341 to 0.5124 is in-sample fit, so the out-of-sample r
 > Adjusted COGS ratio $= 46.0\% + 1.5\% = 47.5\%$, so COGS $= 2{,}328.00 \times 0.475 = 1{,}105.80$.
 > Adjusted operating income $= 2{,}328.00 - 1{,}105.80 - 820 = 402.20$.
 > Non-operating expenses $= 0.05 \times 402.20 = 20.11$.
-> Pretax income $= 402.20 - 20.11 - 40 = 342.09$, net income $= 342.09 \times (1 - 0.25) = 256.5675$, and EPS $= 256.5675 / 150 = 1.7104$.
+> Pretax income $= 402.20 - 20.11 - 40 = 342.09$, net income $= 342.09 \times (1 - 0.25) = 256.5675$, and EPS $= 256.5675 / 150 = 1.7105$.
 > A is wrong because it applies the adjusted 47.5% COGS ratio to unadjusted revenue while still using adjusted revenue in the operating income line, giving COGS of $2{,}400 \times 0.475 = 1{,}140.00$, operating income of $2{,}328.00 - 1{,}140.00 - 820 = 368.00$, non-operating expenses of 18.40, pretax income of 309.60, and EPS of $309.60 \times 0.75 / 150 = 1.5480$.
 > C is wrong because it omits the non-operating expense adjustment ($(402.20 - 40) \times 0.75 / 150 = 1.8110$).
-> 3. **B.** Value $= 1.7104 \times 16.0 = 27.37$.
+> 3. **B.** Value $= (256.5675/150) \times 16.0 = 27.3672$, or GBP 27.37.
 > In equity analysis, ESG integration can adjust forecast financials and a price multiple together, and here both adjustments reduce value.
-> A is wrong because it applies the 14.5x trailing multiple at which Marrowby's shares currently trade instead of the forward multiple Carvalho selected ($1.7104 \times 14.5 = 24.80$).
-> C is wrong because it applies the peer multiple without the brand-risk adjustment ($1.7104 \times 18.0 = 30.79$).
-> 4. **C.** Probability-weighted value $= 0.75 \times 27.37 + 0.25 \times 19.50 = 20.5275 + 4.8750 = 25.40$.
+> A is wrong because it applies the 14.5x trailing multiple at which Marrowby's shares currently trade instead of the forward multiple Carvalho selected ($(256.5675/150) \times 14.5 = 24.8015$).
+> C is wrong because it applies the peer multiple without the brand-risk adjustment ($(256.5675/150) \times 18.0 = 30.7881$).
+> 4. **C.** Probability-weighted value $= 0.75 \times 27.3672 + 0.25 \times 19.50 = 20.5254 + 4.8750 = 25.4004$.
 > Scenario analysis is one of the ways ESG integration enters an equity valuation, alongside adjustments to forecasts, discount rates, and multiples.
-> A is wrong because it swaps the probabilities ($0.25 \times 27.37 + 0.75 \times 19.50 = 21.47$).
+> A is wrong because it swaps the probabilities ($0.25 \times 27.3672 + 0.75 \times 19.50 = 21.4668$).
 > B is wrong because it takes a simple average of the two scenario values ($(27.3672 + 19.50) / 2 = 23.4336$, using the unrounded multiple-based value $1.71045 \times 16.0 = 27.3672$), ignoring the stated probabilities.
 > The current share price of GBP 24.10 plays no role in the scenario calculation.
 >
@@ -1689,7 +1696,7 @@ The jump in $R^2$ from 0.0341 to 0.5124 is in-sample fit, so the out-of-sample r
 > A is wrong because it uses year-end VaR instead of average daily VaR: $468 / 5.6 = 83.57$ times against $412 / 4.9 = 84.08$ times.
 > B is wrong because VaR is useful for tracking one bank's trend but not for comparing banks, whose VaR assumptions differ, so the peer's 110 times does not show that Corrib's performance is weaker.
 > 4. **C.** Statement 2 is correct: the composite rating is not a simple average; each examiner weights the components by judgment, so identical component ratings can produce different composites unless all six ratings are the same.
-> A is wrong because the order of the CAMELS letters does not rank importance; under Basel III, capital and liquidity carry equal weight.
+> A is wrong because the order of the CAMELS letters does not rank importance.
 > B is wrong because ratings run from 1 (best) to 5 (worst), so a 5 is the weakest liquidity position.
 >
 > **Distractor design**
@@ -1725,7 +1732,7 @@ The jump in $R^2$ from 0.0341 to 0.5124 is in-sample fit, so the out-of-sample r
 > PV of 2026 to 2028 $= 101.2453 + 104.2184 + 107.2787 = 312.7424$.
 > $TV_{2028} = 336.0869/(0.08805 - 0.04) = 6{,}994.5240$; PV $= 6{,}994.5240/1.08805^3 = 5{,}430.1472$.
 > Operating assets $= 5{,}742.8896$; per share $= (5{,}742.8896 + 180 - 1{,}150)/100 = 47.73$, a fall of 9.33 that takes value well below the price.
-> Almost all of the change comes through the terminal value, whose denominator falls from 4.175% to 4.805%.
+> Almost all of the change comes through the terminal value, whose denominator rises from 4.175% to 4.805%.
 > A is wrong because it adds the full 0.90 percentage points to WACC instead of to the cost of equity: $WACC = 9.075\%$, operating assets $= 5{,}414.3495$, and per share $= 44.44$.
 > C is wrong because it applies the new WACC to the discount factors but leaves the base terminal value of 8,049.9851 unchanged: operating assets $= 312.7424 + 8{,}049.9851/1.08805^3 = 6{,}562.2890$, and per share $= 55.92$.
 >
@@ -1815,7 +1822,8 @@ The jump in $R^2$ from 0.0341 to 0.5124 is in-sample fit, so the out-of-sample r
 > The rate they ask for would mean listing about $0.12 \times 420 = 50.4$, or 50, companies a year, against 25 last year.
 > B is wrong because a target rate builds the pressure into policy; disclosing it does not restore objectivity.
 > C is wrong because a longer review period alone does not stop listing decisions from being bent toward the target.
-> 3. **B.** Owning competitors of companies he evaluates for listing could reasonably be expected to impair Asante's objectivity, so Standard VI(A) requires him to avoid the conflict by divesting or to disclose it to his employer and, if the companies list, to platform investors (V10 p.272).
+> 3. **B.** Owning competitors of Luma, whose shares already trade on Solstice's secondary board and which is applying for a new round, could reasonably be expected to impair Asante's objectivity in evaluating and listing competing issuers.
+> Under Standard VI(A), Asante must avoid the conflict by divesting or, if he retains the holdings, disclose the material conflict to Solstice and affected current and prospective investors before they rely on the conflicted activity (V10 p.272).
 > A is wrong because the conflict comes from his economic interest in Luma's competitors, not from whether their shares trade.
 > C is wrong because it names a standard that applies only if he acts on material nonpublic information; the issue raised by the holdings themselves is the undisclosed conflict.
 > 4. **C.** Luma plans to market its round through messages to app users who are mainly 13 to 17 and to collect their data, which several of its countries prohibit without parental consent, so the strategy may be illegal (V10 p.270, p.271).
@@ -1836,7 +1844,7 @@ The jump in $R^2$ from 0.0341 to 0.5124 is in-sample fit, so the out-of-sample r
 > AFFO $= 249{,}800 - 14{,}700 - 31{,}900 = 203{,}200$: subtract non-cash straight-line rent and recurring capital expenditures, tenant improvements, and leasing commissions.
 > AFFO per share $= 203{,}200 / 72{,}500 = 2.8028$, or USD 2.80.
 > A is wrong because it subtracts the loss on sale instead of adding it back, treating it like a gain ($118{,}600 + 121{,}400 - 9{,}800 - 14{,}700 - 31{,}900 = 183{,}600$; $183{,}600 / 72{,}500 = 2.5324$).
-> C is wrong because it adds the non-cash rent instead of subtracting it ($249{,}800 + 14{,}700 - 31{,}900 = 232{,}600$; $232{,}600 / 72{,}500 = 3.2083$), keeping straight-line revenue that was never collected in cash.
+> C is wrong because it adds the non-cash rent instead of subtracting it ($249{,}800 + 14{,}700 - 31{,}900 = 232{,}600$; $232{,}600 / 72{,}500 = 3.2083$), double counting straight-line revenue that was never collected in cash.
 > 2. **C.** P/AFFO $= 52.60 / 2.8028 = 18.7672$, and $18.7672 / 17.4 - 1 = 0.0786$, a 7.9% premium to the sector.
 > FFO and AFFO are levered income, so lower leverage lowers the required return and supports a higher multiple; Quillhaven's net debt to EBITDA of 4.9x against 6.6x for peers supports the premium.
 > A is wrong because it divides price by FFO per share ($52.60 / 3.4455 = 15.2662$) and compares that with the sector P/AFFO ($15.2662 / 17.4 - 1 = -12.26\%$), mixing two different measures.
@@ -2154,9 +2162,10 @@ The jump in $R^2$ from 0.0341 to 0.5124 is in-sample fit, so the out-of-sample r
 > 4. **C.** Weights at the new structure: $w_d = 1{,}800/4{,}600 = 0.3913$ and $w_e = 2{,}800/4{,}600 = 0.6087$.
 > $\text{WACC} = 0.3913(4.35) + 0.6087(9.3451) = 1.7022 + 5.6883 = 7.3905\%$, or about 7.39%.
 > Before the recapitalization, $\text{WACC} = 0.1304(3.60) + 0.8696(8.0120) = 0.4696 + 6.9670 = 7.4366\%$, so the WACC falls by only about 0.05 percentage points.
-> Brandvold's argument fails because both the cost of equity and the cost of debt rise with leverage, offsetting almost all of the shift toward cheaper debt; the remaining small decline reflects the added interest tax shield.
+> Both component costs rise, offsetting almost all of the effect of the higher debt weight.
+> The new D/E of 0.6429 is about 0.09 from the peer median of 0.55, compared with a gap of 0.40 before the recapitalization.
 > A (6.13%) is wrong because it uses the D/E ratio as the debt weight: $0.6429(4.35) + 0.3571(9.3451) = 2.7964 + 3.3375 = 6.1340\%$.
-> B (6.58%) is wrong because it applies the new weights but keeps the pre-recapitalization cost of equity, which is Brandvold's error: $0.3913(4.35) + 0.6087(8.0120) = 1.7022 + 4.8769 = 6.5791\%$.
+> B (6.58%) is wrong because it applies the new weights but keeps the pre-recapitalization cost of equity: $0.3913(4.35) + 0.6087(8.0120) = 1.7022 + 4.8769 = 6.5791\%$.
 >
 > **Distractor design**
 >
@@ -2210,7 +2219,7 @@ The jump in $R^2$ from 0.0341 to 0.5124 is in-sample fit, so the out-of-sample r
 > Combined funded status: opening $= -412.0 + 150.0 = -262.0$; closing $= -538.0 + 164.0 = -374.0$; change $= -112.0$.
 > Total cost $= 107.0 - (-112.0) = 219.0$; OCI $= 219.0 - 131.0 = 88.0$, a loss (net of the 80.0 amortisation reclassified to profit or loss).
 > Benefits paid of 260.0 reduce plan assets and the obligation equally and are irrelevant.
-> B is wrong because it uses only the US plan liability line and drops the UK plan presented in assets: total cost $= 107.0 - (-538.0 + 412.0) = 233.0$, OCI $= 233.0 - 131.0 = 102.0$.
+> B is wrong because it drops the UK plan asset from the funded-status change while still using both plans’ contributions and expenses: total cost $= 107.0 - (-538.0 + 412.0) = 233.0$, OCI $= 233.0 - 131.0 = 102.0$.
 > C is wrong because it treats contributions as the total cost (defined contribution logic): $107.0 - 131.0 = -24.0$, a gain.
 > 4. **B.** Equity value $= 14{,}860 - 2{,}300 + 940 - 538 = 12{,}962$; the US deficit is debt, and the UK surplus is ignored because plan assets cannot be distributed to shareholders.
 > Because share-based compensation is already deducted in FCFF, future grants are captured in enterprise value, so the divisor is current diluted shares: $212.0 + 3.4 = 215.4$ million.

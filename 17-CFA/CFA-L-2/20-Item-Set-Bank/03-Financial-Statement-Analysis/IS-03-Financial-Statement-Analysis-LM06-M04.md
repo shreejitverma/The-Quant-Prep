@@ -74,7 +74,7 @@ She also wants to know whether Corvina's working capital cycle is a source or a 
    - A. 24.1%.
    - B. 30.1%.
    - C. 33.9%.
-2. The number of years Corvina would need to repay its total financial debt at 31 December 2025 from 2025 cash generated from operations after reinvestment is closest to: (LOS: los-03-06-e)
+2. The number of years Corvina would need to repay its total financial debt at 31 December 2025 from 2025 cash generated from operations after reinvestment, before interest, taxes and dividends, is closest to: (LOS: los-03-06-e)
    - A. 2.93.
    - B. 3.15.
    - C. 3.48.

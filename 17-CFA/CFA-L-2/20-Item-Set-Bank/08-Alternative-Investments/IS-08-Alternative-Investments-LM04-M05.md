@@ -25,7 +25,8 @@ Quillfeather runs four desks under one roof, and Tanabe reviews one current posi
 
 The equity desk runs a stub trade in Brannock Industries, a listed holding company that owns 70% of Brannock Logistics and 45% of Selwyn Chemicals, both separately listed.
 The desk regards Brannock Industries as overvalued relative to the market value of its two listed stakes.
-It has shorted 120,000 Brannock Industries shares and weights the subsidiary legs by the parent's ownership percentages.
+It has shorted 120,000 Brannock Industries shares and hedges the look-through share exposure of the parent short.
+The parent and each subsidiary have the same number of shares outstanding.
 Exhibit 1 shows the desk's data.
 
 **Exhibit 1: Brannock stub trade data**
@@ -53,11 +54,15 @@ Statement 1: "The Veldhoven-Ashby spread is wider mainly because a cross-border 
 
 Statement 2: "To protect the Veldhoven-Ashby position if the deal fails, we buy out-of-the-money puts on Veldhoven and out-of-the-money calls on Ashby."
 
+Assume the two deals have the same expected time to close and are otherwise comparable apart from the approval requirements shown.
+If either deal fails, the desk expects its target shares to fall and its acquirer shares to rise.
+
 The rates desk put on a trade during a recent period of market stress, when hedged inflation-linked bonds traded far cheaper than their usual premium over nominal bonds.
 The desk bought USD 40 million of 5-year inflation-linked government bonds at a real yield of 2.45% and shorted USD 40 million of 5-year nominal government bonds of the same government at a yield of 4.05%.
 It also entered a zero-cost 5-year inflation swap on a notional of USD 40 million, receiving a fixed rate of 2.30% and paying realized inflation.
 Trailing 12-month inflation is 3.10%.
-Assume the inflation accrual on the inflation-linked bonds equals the inflation paid on the swap, and ignore financing and transaction costs.
+Assume both bonds trade at par with annual coupons equal to their quoted yields on the fixed USD 40 million notional, and the swap settles annually.
+On a carry basis, the annual inflation accrual on the inflation-linked bonds equals the realized inflation paid on the swap, and financing and transaction costs are ignored.
 
 The volatility desk hedges the fund's equity tail risk.
 One year ago it bought a one-year volatility swap on a broad equity index with a vega notional of USD 150,000 per volatility point.
@@ -76,7 +81,7 @@ Tanabe tells Moyo that she will summarize each desk's position for Harrowgate's 
    - A. Statement 1 only
    - B. Statement 2 only
    - C. Both Statement 1 and Statement 2
-3. The rates desk's expected annual net cash flow from its combined position is closest to: (LOS: los-08-04-d)
+3. The rates desk's expected annual net carry (including accrued inflation) from its combined position is closest to: (LOS: los-08-04-d)
    - A. negative USD 640,000
    - B. USD 280,000
    - C. USD 600,000
@@ -90,19 +95,19 @@ Tanabe tells Moyo that she will summarize each desk's position for Harrowgate's 
 > [!success]- Answers and reasoning
 > 1. **A.** In a stub trade, the subsidiary legs are weighted by the parent's ownership percentages, so each parent share shorted is offset by buying subsidiary shares equal to the ownership percentage.
 > Because the desk is short the overvalued parent, it must be long the subsidiaries: Selwyn Chemicals shares bought $= 120{,}000 \times 0.45 = 54{,}000$ (and Brannock Logistics shares bought $= 120{,}000 \times 0.70 = 84{,}000$).
-> This replicates the parent's look-through exposure to its listed stakes, so only the relative mispricing of the parent against its holdings remains.
+> The equal share counts make the ownership percentages the number of subsidiary shares represented by each parent share.
 > The share prices and betas in Exhibit 1 are not needed for the ownership-weighted hedge.
 > B is wrong because it uses the 55% of Selwyn held by outside shareholders: $120{,}000 \times (1 - 0.45) = 66{,}000$.
-> C is wrong because it reverses the direction of the subsidiary leg; shorting both the parent and the subsidiary would double the exposure rather than hedge it.
-> 2. **A.** Statement 1 is correct: cross-border deals need two governmental approvals and so carry a higher risk of failure, which the market prices as a wider spread than a domestic friendly deal.
+> C is wrong because shorting Selwyn adds to the desk's existing short exposure to Selwyn through the parent.
+> 2. **A.** Statement 1 is correct: the additional approval in the Veldhoven-Ashby deal raises the risk of failure, which the market prices as a wider spread for this otherwise comparable deal.
 > Statement 2 is incorrect because it reverses both legs of the hedge.
-> The desk is long Ashby (the target) and short Veldhoven (the acquirer); if the deal fails, Ashby falls back and Veldhoven rebounds toward their pre-announcement prices.
+> The desk is long Ashby (the target) and short Veldhoven (the acquirer); if the deal fails, the desk expects Ashby to fall and Veldhoven to rise.
 > The protection is therefore out-of-the-money calls on Veldhoven, which cover the short as the acquirer rallies, and out-of-the-money puts on Ashby, which floor the long as the target falls.
 > B is wrong because the puts on the acquirer and calls on the target pay off when the position is already winning, not when the deal fails.
 > C is wrong because it accepts the reversed hedge in Statement 2.
-> 3. **B.** The inflation accrual received on the inflation-linked bonds cancels the realized inflation paid on the swap, and the equal long and short positions require no net outlay.
-> Net rate $= 2.45\% + 2.30\% - 4.05\% = 0.70\%$, or 70 bps, well above the usual premium, which is why the trade appears only in stressed markets.
-> Annual net cash flow $= 0.0070 \times 40{,}000{,}000 = 280{,}000$.
+> 3. **B.** On a carry basis, the annual inflation accrual earned on the inflation-linked bonds cancels the realized inflation paid on the swap, and the two bond legs pay coupons on equal fixed USD 40 million notionals.
+> Net carry rate $= 2.45\% + 2.30\% - 4.05\% = 0.70\%$, or 70 bps, well above the usual premium, consistent with the unusually cheap inflation-linked bonds described in the vignette.
+> Annual net carry $= 0.0070 \times 40{,}000{,}000 = 280{,}000$.
 > A is wrong because it ignores the inflation swap and compares the real yield directly with the nominal yield: $(2.45\% - 4.05\%) \times 40{,}000{,}000 = -640{,}000$.
 > C is wrong because it adds the trailing inflation rate instead of the swap's fixed rate, counting the inflation accrual on the bonds while forgetting that the swap pays that inflation away: $(2.45\% + 3.10\% - 4.05\%) \times 40{,}000{,}000 = 1.50\% \times 40{,}000{,}000 = 600{,}000$.
 > 4. **B.** A volatility swap is a forward contract on realized volatility; the buyer receives the vega notional times realized volatility minus the strike.
@@ -115,5 +120,5 @@ Tanabe tells Moyo that she will summarize each desk's position for Harrowgate's 
 
 - Q1: B uses the outside shareholders' percentage instead of the parent's ownership percentage; C reverses the direction of the subsidiary leg.
 - Q2: B and C accept the reversed failure hedge (puts on the acquirer, calls on the target).
-- Q3: A omits the inflation swap's fixed leg; C substitutes trailing inflation for the swap's fixed rate (misread exhibit).
+- Q3: A omits the inflation swap's fixed leg; C substitutes trailing inflation for the swap's fixed rate (misread vignette).
 - Q4: A uses implied volatility at expiry instead of realized volatility; C is a sign error (seller's payoff reported for the buyer).

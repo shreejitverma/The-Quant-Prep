@@ -16,7 +16,8 @@ tags: [cfa/l2, cfa/itemset, cfa/derivatives]
 # Kestrel Family Office: Binomial Values for Andes Ridge Mining
 
 > [!info] Timer
-> 18 minutes for 6 questions. Record confidence 1-5 before opening the answer key.
+> 18 minutes for 6 questions.
+> Record confidence 1-5 before opening the answer key.
 
 ## Vignette
 
@@ -54,7 +55,7 @@ He reminds Lagos that American options cannot be valued from terminal payoffs al
 Kestrel also carries a EUR 5,000,000 credit line on which interest resets annually to the one-year euro rate.
 To study a cap on that exposure, Vidal values a two-year European call on the one-year spot rate with an exercise rate of 3.00% and a notional of EUR 5,000,000.
 The option pays at Time 2 on the rate observed at Time 2.
-He uses the arbitrage-free lattice in Exhibit 2, in which the risk-neutral probability of each move is 0.50.
+He uses the arbitrage-free lattice in Exhibit 2, in which the risk-neutral probability of each move is 0.50 and rates are annually compounded.
 
 Exhibit 2: One-year euro rate lattice
 

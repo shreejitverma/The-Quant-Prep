@@ -40,7 +40,7 @@ Exhibit 1. Fit statistics exported before the licence lapsed
 | Dependent variable | CAP | CAP | CAP | ln(CAP) |
 | Independent variables | 3 | 4 | 5 | 4 |
 | R-squared | 0.5790 | 0.6120 | not saved | 0.6290 |
-| Adjusted R-squared | 0.5580 | 0.5857 | not saved | 0.6039 |
+| Adjusted R-squared | 0.5580 | 0.5857 | not saved | 0.6038 |
 | AIC | -118.10 | -121.33 | not saved | -341.74 |
 | BIC | -109.47 | -110.53 | not saved | -330.95 |
 
@@ -67,7 +67,7 @@ Exhibit 3. Brennholt Logistics Park
 | Stabilised year-one net operating income | EUR 6.85 million |
 
 The valuation date is in 2026.
-For Brennholt's inputs the software had reported a standard error of the forecast of 0.31 percentage points for Model 3.
+For Brennholt's inputs the software had reported a standard error of the forecast of 0.41 percentage points for Model 3.
 
 Selected values: $\ln(64) = 4.1589$; $F_{0.05}(2, 58) = 3.156$; $F_{0.01}(2, 58) = 4.991$; $F_{0.05}(5, 58) = 2.374$; $t_{0.025}(58) = 2.002$.
 
@@ -75,9 +75,11 @@ Tessaline's model policy requires the pricing model to be the specification best
 
 On 11 May 2026, Head of Research Harriet Voss reviewed Quintero's draft.
 
-Voss: "Model 2L has the highest adjusted R-squared in the table and by far the lowest AIC and BIC, so it wins on every count. Whatever model you use, the CREDIT slope is too small to matter, so leave that term out when you price Brennholt."
+Voss: "Model 2L has the highest adjusted R-squared in the table and by far the lowest AIC and BIC, so it wins on every count.
+Whatever model you use, the CREDIT slope is too small to matter, so leave that term out when you price Brennholt."
 
-Quintero: "Before I accept either point, I will rebuild Model 3's fit statistics from its F-statistic and the dispersion of cap rates. I will also test whether CLEAR and CREDIT together belong in the model, with Model 1 as the restricted model."
+Quintero: "Before I accept either point, I will rebuild Model 3's fit statistics from its F-statistic and the dispersion of cap rates.
+I will also test whether CLEAR and CREDIT together belong in the model, with Model 1 as the restricted model."
 
 ## Questions
 
@@ -114,7 +116,7 @@ Quintero: "Before I accept either point, I will rebuild Model 3's fit statistics
 >    A is wrong because it substitutes adjusted R-squareds into the R-squared form: $\frac{(0.59615 - 0.5580) / 2}{0.40385 / 58} = 2.7398$, which flips the decision; the identity $SSE = SST(1 - R^2)$ holds only for unadjusted R-squared.
 >    C is wrong because it divides by $SSE / n$ instead of $SSE / (n - k - 1)$: $0.024603 / (0.37179 / 64) = 4.2350$; the conclusion happens to be right but the statistic is not.
 > 3. **A.** $SST = (n - 1)s_Y^2 = 21.1932$ and $SSE_3 = 7.8795$ from Question 2, so $n \ln(SSE / n) = 64 \ln(7.8795 / 64) = 64 \ln(0.123118) = -134.0554$.
->    $AIC_3 = -134.0554 + 2(6) = -122.0554$ and $BIC_3 = -134.0554 + 4.1589(6) = -109.1021$.
+>    $AIC_3 = -134.0554 + 2(6) = -122.0554$ and $BIC_3 = -134.0554 + 6\ln(64) = -109.1021$.
 >    Among the CAP models, AIC is lowest for Model 3 (-122.06 versus -121.33 and -118.10), so Model 3 is the prediction model used for pricing.
 >    BIC is lowest for Model 2 (-110.53 versus -109.47 and -109.10), so Model 2 is reported as the best goodness of fit; BIC's penalty of 4.1589 per parameter outweighs CREDIT's fit gain of $64 \ln(7.8795 / 8.2230) = -2.7304$, while AIC's penalty of 2 does not.
 >    B is wrong because AIC, BIC and R-squared are comparable only across models with the same dependent variable; Model 2L explains ln(CAP), whose much smaller residuals make its criteria look far lower without saying anything about fit to CAP.

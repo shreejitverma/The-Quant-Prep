@@ -108,7 +108,7 @@ He assumes that active returns are uncorrelated with benchmark returns for every
 > C is wrong because it ignores the transfer coefficient and keeps the unconstrained 12.80%.
 > 5. **B.** $E(R_A) = TC \times IC \times \sqrt{BR} \times \sigma_A = 0.70 \times 0.07 \times \sqrt{16} \times 8.96 = 0.70 \times 0.28 \times 8.96 = 1.7562\%$.
 > The constrained IR is $0.70 \times 0.28 = 0.196$, and the constrained maximum Sharpe ratio falls to $\sqrt{0.35^2 + 0.196^2} = 0.4011$.
-> A is wrong because it applies TC twice: $0.49 \times 0.28 \times 8.96 = 1.2293\%$.
+> A is wrong because it squares TC inside the fundamental law (applying TC three times overall, once in $\sigma_A$ and twice in the law): $0.49 \times 0.28 \times 8.96 = 1.2293\%$.
 > C is wrong because it omits TC from the fundamental law: $0.28 \times 8.96 = 2.5088\%$.
 > 6. **C.** Mixing a fund with the benchmark scales every active weight by the fund weight, so active return falls to $0.60(1.40) = 0.84\%$ and active risk to $0.60(6.0) = 3.60\%$, and the IR stays $0.84/3.60 = 0.2333$.
 > A is wrong because the level of active risk and the level of total risk do not determine the best complement; the IR does, and Fund R's IR (0.2333) is below Fund Q's (0.2800).
@@ -120,5 +120,5 @@ He assumes that active returns are uncorrelated with benchmark returns for every
 2. B: fund Sharpe ratio used in place of the IR; C: Sharpe ratio and IR added in levels, not squares.
 3. A: fund weight ratio inverted (current over optimal active risk); C: IR and benchmark Sharpe ratio inverted inside the optimal active risk formula.
 4. A: transfer coefficient applied twice; C: transfer coefficient omitted.
-5. A: transfer coefficient applied twice (once in sigma and again squared in the law); C: transfer coefficient omitted from the law.
+5. A: transfer coefficient applied three times overall (once in sigma and squared in the law); C: transfer coefficient omitted from the law.
 6. A: lowest active risk and lowest total risk confused with the IR criterion; B: sign lost by squaring a negative IR.

@@ -54,7 +54,6 @@ Exhibit 2: Pinecrest cash flow items, 2025 (USD millions)
 | Working capital investment (excluding cash and debt) | 16 |
 | Net repayment of long-term debt | 40 |
 | Dividends paid | 110 |
-| Increase in cash and equivalents | 107.6 |
 
 Brooks forecasts 2026 FCFF with the sales-based method.
 She estimates the incremental fixed capital investment rate as 2025 capital expenditures minus depreciation per dollar of the 2025 increase in sales, treating the sale of the restaurant sites as non-recurring and excluding its proceeds from that rate.
@@ -73,7 +72,7 @@ Ferreira drafts a comment on the cross-check for the committee.
 
 ## Questions
 
-1. Pinecrest's 2025 FCFE is closest to: (LOS: los-05-03-c)
+1. Pinecrest's 2025 sustainable FCFE for valuation is closest to: (LOS: los-05-03-c)
    - A. USD 217.6 million.
    - B. USD 226.6 million.
    - C. USD 277.6 million.
@@ -93,12 +92,12 @@ Ferreira drafts a comment on the cross-check for the committee.
 ## Answer key
 
 > [!success]- Answers and reasoning
-> 1. **A.** Net noncash charges: depreciation and the impairment are added back; the gain and the restructuring reversal raised income without cash and are subtracted; the deferred tax is expected to reverse soon, so it is not added back.
+> 1. **A.** For sustainable FCFE, net noncash charges add back depreciation and the goodwill impairment and subtract the noncash gain and restructuring reversal, but exclude the deferred tax charge because the temporary differences reverse within two years.
 > $NCC = 90 + 40 - 18 - 12 = 100$.
-> FCInv is capital expenditures net of sale proceeds: $150 - 50 = 100$; net borrowing $= -40$.
-> $FCFE = NI + NCC - FCInv - WCInv + \text{Net borrowing} = 273.6 + 100 - 100 - 16 - 40 = 217.6$.
-> Check from uses: $\Delta \text{Cash} + \text{Dividends} = 107.6 + 110 = 217.6$.
-> B is wrong because it adds back the deferred tax charge of 9 even though the differences reverse within two years: $217.6 + 9 = 226.6$.
+> FCInv is capital expenditures net of sale proceeds, $150 - 50 = 100$, and net borrowing is $-40$.
+> $\text{Sustainable } FCFE = NI + NCC - FCInv - WCInv + \text{Net borrowing} = 273.6 + 100 - 100 - 16 - 40 = 217.6$.
+> Because the deferred tax charge of 9 is noncash in 2025, actual GAAP cash balances rose by $217.6 + 9 - 110 = 116.6$, reflecting cash-basis FCFE of 226.6 rather than sustainable FCFE.
+> B is wrong because it adds back the reversing deferred tax charge of 9, producing cash-basis FCFE ($217.6 + 9 = 226.6$) rather than sustainable FCFE.
 > C is wrong because it adds back the gain and the reversal instead of subtracting them: $273.6 + (90 + 40 + 18 + 12) - 100 - 16 - 40 = 277.6$.
 > 2. **B.** Incremental fixed capital rate $= (\text{Capex} - \text{Dep})/\Delta \text{Sales} = (150 - 90)/200 = 30\%$; incremental working capital rate $= 16/200 = 8\%$.
 > 2026 sales $= 2{,}000(1.08) = 2{,}160$, an increase of 160; EBIT $= 0.21(2{,}160) = 453.6$; $EBIT(1-t) = 453.6(0.76) = 344.736$.
@@ -116,7 +115,7 @@ Ferreira drafts a comment on the cross-check for the committee.
 
 ## Distractor design
 
-1. B: deferred tax added back despite expected reversal (noncash item treatment); C: gain and reversal added instead of subtracted (sign).
+1. B: reversing deferred tax added back, yielding cash-basis rather than sustainable FCFE (noncash item treatment); C: gain and reversal added instead of subtracted (sign).
 2. A: gross capex used instead of capex net of depreciation (wrong formula variant); C: investments deducted from pre-tax EBIT (before-tax vs after-tax).
 3. A: dividends treated as a determinant and leverage effect denied (use vs determinant, financing effect ignored); C: dividends treated as a determinant (use vs determinant).
 4. A: one partial fix treated as sufficient, with the sign of the tax-shield adjustment reversed (sign); C: minor omission taken as the net bias (direction of error).

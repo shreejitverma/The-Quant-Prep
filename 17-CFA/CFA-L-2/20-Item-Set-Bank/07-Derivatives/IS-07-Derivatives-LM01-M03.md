@@ -16,7 +16,8 @@ tags: [cfa/l2, cfa/itemset, cfa/derivatives]
 # Ostrava Growth Fund: Index Futures Mispricing and a Seasoned Stock Forward
 
 > [!info] Timer
-> 12 minutes for 4 questions. Record confidence 1-5 before opening the answer key.
+> 12 minutes for 4 questions.
+> Record confidence 1-5 before opening the answer key.
 
 ## Vignette
 
@@ -26,6 +27,7 @@ Novakova assumes no transaction costs, unrestricted short selling with full use 
 
 The first item on today's agenda is the six-month futures contract on the Norland 100 index.
 The index basket can be bought or sold short at the index level, and each futures contract has a multiplier of 50 per index point.
+For the arbitrage analysis, assume the financing rate and continuous dividend yield are known and constant, and evaluate futures arbitrage on a settlement-at-expiry basis (ignoring interim daily mark-to-market cash flows).
 
 Exhibit 1: Norland 100 futures inputs (today)
 
@@ -68,7 +70,7 @@ Novakova asks Hartig to confirm the arbitrage trade and the valuation figures be
 
 ## Questions
 
-1. Based on Exhibit 1, the arbitrage strategy Hartig should execute and the present value of its riskless profit per futures contract are best described as: (LOS: los-07-01-b)
+1. Based on Exhibit 1 and the settlement-at-expiry convention, the arbitrage strategy Hartig should execute and the present value of its riskless profit per futures contract are best described as: (LOS: los-07-01-b)
    - A. buy the futures, short the index basket, and lend the proceeds, earning 372.
    - B. buy the futures, short the index basket, and lend the proceeds, earning 379.
    - C. sell the futures, borrow, and buy the index basket, earning 2,132.
@@ -88,9 +90,9 @@ Novakova asks Hartig to confirm the arbitrage trade and the valuation figures be
 ## Answer key
 
 > [!success]- Answers and reasoning
-> 1. **A.** With continuous compounding, the dividend yield is a carry benefit: $f_0 = 4{,}250\,e^{(0.0360 - 0.0240)(0.5)} = 4{,}250\,e^{0.0060} = 4{,}275.5767$.
+> 1. **A.** With continuous compounding and known constant financing rates, the dividend yield is a carry benefit: $f_0 = 4{,}250\,e^{(0.0360 - 0.0240)(0.5)} = 4{,}250\,e^{0.0060} = 4{,}275.5767$.
 > The quoted 4,268.00 is below the model price, so the futures is cheap and the trade is reverse carry arbitrage: buy the futures, short the index basket, and lend the proceeds.
-> At expiration the lent proceeds net of the dividends owed on the shorted basket grow to 4,275.5767 while the futures purchase costs 4,268.00, a riskless gain of 7.5767 index points.
+> Under the settlement-at-expiry convention (ignoring interim daily margin financing), the lent proceeds net of the dividends owed on the shorted basket grow to 4,275.5767 at expiration while the futures purchase costs 4,268.00, a riskless gain of 7.5767 index points.
 > Present value per point is $7.5767\,e^{-0.0360(0.5)} = 7.4415$, so per contract $7.4415 \times 50 = 372.07$.
 > B is wrong because it reports the profit at expiration, $7.5767 \times 50 = 378.83$, without discounting it to today.
 > C is wrong because it reverses the exponent to $(0.0240 - 0.0360)$, giving a model price of 4,224.5763 that makes the futures look rich; the resulting carry trade value $(4{,}268.00 - 4{,}224.5763)e^{-0.018} \times 50 = 2{,}132.45$ is a phantom.
@@ -107,7 +109,7 @@ Novakova asks Hartig to confirm the arbitrage trade and the valuation figures be
 > A is wrong because it also deducts the dividend already paid when rebuilding the forward price, $F_t = 55.7682 - 0.60(1.045)^{5/12} = 55.1571$, giving 2.3087.
 > C is wrong because it ignores the pending dividend, $F_t = 55.40(1.045)^{5/12} = 56.4254$, giving 3.5540.
 > 4. **B.** Statement 1 is incorrect: the carry model uses only the index level, the financing rate, the carry benefit, and time, so expectations of the future index level never enter the no-arbitrage price.
-> Statement 2 is correct: a higher rate raises the new forward price $F_t$ for the remaining five months, which raises the long's value $\text{PV}[F_t - F_0]$.
+> Statement 2 is correct: a higher rate reduces the present values of both the pending dividend and the locked-in delivery price, which raises the long's value $\text{PV}[F_t - F_0]$.
 > Repricing at 4.0% gives $V_t = 2.8045$, below the 2.9087 obtained at 4.5%.
 > A and C accept Statement 1, which substitutes a forecast for the carry model.
 

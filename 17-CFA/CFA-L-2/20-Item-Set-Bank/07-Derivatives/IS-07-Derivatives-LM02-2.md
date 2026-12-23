@@ -16,7 +16,8 @@ tags: [cfa/l2, cfa/itemset, cfa/derivatives]
 # Skagerrak Re: Quarter-End Option Book
 
 > [!info] Timer
-> 18 minutes for 6 questions. Record confidence 1-5 before opening the answer key.
+> 18 minutes for 6 questions.
+> Record confidence 1-5 before opening the answer key.
 
 ## Vignette
 
@@ -69,7 +70,7 @@ The caplet expires in six months and is based on three-month NIBOR for the follo
 
 On 30 September, Dahl asks Berg about a new transaction.
 Skagerrak plans to issue NOK 500,000,000 of five-year fixed-rate subordinated notes in one year and wants protection against a rise in swap rates before then.
-Berg proposes a one-year European swaption on a five-year annual-pay swap with an exercise rate of 4.50%, and she prices it with the Black model using the inputs in Exhibit 2.
+Berg proposes a one-year European swaption on a five-year annual-pay swap with a notional matching the planned issue and an exercise rate of 4.50%, and she prices it with the Black model using the inputs in Exhibit 2.
 
 Dahl notes that the insurer also holds callable fixed-rate corporate bonds but says those will be discussed at the next review.
 

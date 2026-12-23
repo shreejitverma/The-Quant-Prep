@@ -86,7 +86,8 @@ The pairwise correlation between BDI and CAPE over the sample is 0.95.
 | F(3, 92), upper 5% | 2.704 |
 | t, 103 or 104 df, two-tailed 5% | 1.983 |
 
-At a meeting on 9 February 2026, Viklund states: "Model 2 is the one to hedge with. Capesize exposure drives HBC's earnings, and once CAPE is in the model the BDI coefficient is no longer significant, so the broad index is not the exposure we should hedge."
+At a meeting on 9 February 2026, Viklund states: "Model 2 is the one to hedge with.
+Capesize exposure drives HBC's earnings, and once CAPE is in the model the BDI coefficient is no longer significant, so the broad index is not the exposure we should hedge."
 
 ## Questions
 

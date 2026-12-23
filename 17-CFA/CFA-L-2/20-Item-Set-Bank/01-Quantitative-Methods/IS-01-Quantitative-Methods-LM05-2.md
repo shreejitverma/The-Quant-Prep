@@ -83,7 +83,7 @@ Out-of-sample testing will simply confirm what the in-sample evidence already sh
 Lucia Ferrante, head of the group, replies on 4 February 2025: "We should extend the sample back to January 2005, which adds 84 observations and includes the 2008 to 2009 crisis.
 More data always produces more reliable coefficients, and if the residual autocorrelations of the longer-sample model are insignificant, pooling the two periods is justified."
 
-Brandt notes that the standard deviation of the monthly spread was 1.02 percentage points over 2005 to 2011 and 0.29 percentage points over 2012 to 2024.
+Brandt notes that the standard deviation of the monthly spread was 1.02 percentage points over 2005 to 2011 and 0.19 percentage points over 2012 to 2024.
 
 ## Questions
 
@@ -122,14 +122,14 @@ Brandt notes that the standard deviation of the monthly spread was 1.02 percenta
 >
 > 2. **B.** The most recent value (December, 1.18) multiplies $\hat{b}_1$ and the one before it (November, 1.26) multiplies $\hat{b}_2$.
 > January: $0.2105 + 1.0620(1.18) - 0.2080(1.26) = 0.2105 + 1.2532 - 0.2621 = 1.2016$.
-> February by the chain rule, with the January forecast now the most recent value and December the lagged value: $0.2105 + 1.0620(1.2016) - 0.2080(1.18) = 0.2105 + 1.2761 - 0.2454 = 1.2411$.
+> February by the chain rule, with the January forecast now the most recent value and December the lagged value: $0.2105 + 1.0620(1.20158) - 0.2080(1.18) = 0.2105 + 1.27608 - 0.24544 = 1.24114$, about 1.2411.
 > A is wrong because it is the one-month-ahead forecast for January.
 > C is wrong because it swaps the lags: $0.2105 + 1.0620(1.26) - 0.2080(1.18) = 1.3032$, then $0.2105 + 1.0620(1.3032) - 0.2080(1.26) = 1.3324$.
 >
 > 3. **A.** At the mean-reverting level all lagged values equal $x^*$, so $x^* = \hat{b}_0/(1 - \hat{b}_1 - \hat{b}_2) = 0.2105/(1 - 1.0620 + 0.2080) = 0.2105/0.1460 = 1.4418$.
-> The December spread of 1.18 is below 1.44, so the model forecasts a widening, consistent with the 1.2016 forecast for January.
+> Because an AR(2) one-step forecast depends on both recent lags rather than only on whether the current spread sits below $x^*$, the direction follows from evaluating the fitted equation with December (1.18) and November (1.26): $\hat{x}_{\text{Jan}} = 0.2105 + 1.0620(1.18) - 0.2080(1.26) = 1.20158$, which exceeds December's 1.18, so the spread is forecast to widen.
 > The misspecified AR(1) gives a nearly identical level, $0.1860/(1 - 0.8710) = 1.4419$, which is a useful check.
-> B is wrong because it reverses the direction: a series below its mean-reverting level is forecast to rise.
+> B is wrong because it reverses the direction of the one-month-ahead AR(2) forecast computed from the December (1.18) and November (1.26) lags, which rises to 1.20158 relative to December's 1.18.
 > C is wrong because it treats the intercept as the long-run level.
 >
 > 4. **B.** Squared AR(2) errors: 0.0049, 0.0025, 0.0081, 0.0036, 0.0016, 0.0009; sum 0.0216; mean $0.0216/6 = 0.0036$; RMSE $= \sqrt{0.0036} = 0.0600$.
@@ -139,7 +139,7 @@ Brandt notes that the standard deviation of the monthly spread was 1.02 percenta
 > C is wrong because it divides by $n - 1 = 5$: $\sqrt{0.0216/5} = 0.0657$.
 >
 > 5. **B.** Coefficients of time-series models are often unstable across sample periods, and a model is only valid on a sample that is covariance stationary.
-> The spread's standard deviation was $1.02/0.29 = 3.52$ times higher in 2005 to 2011, evidence of a different regime, so pooling the periods is likely to produce a misspecified model.
+> The spread's standard deviation was $1.02/0.19 = 5.37$ times higher in 2005 to 2011, evidence of a different regime, so pooling the periods is likely to produce a misspecified model.
 > Residual autocorrelations from the pooled model cannot detect the regime change; that requires judgment about the economic environment.
 > A is wrong because more data helps only when the added data come from the same stationary process.
 > C is wrong because there is no rule that a longer sample requires a higher order; the concern is stationarity, not lag length.
@@ -154,7 +154,7 @@ Brandt notes that the standard deviation of the monthly spread was 1.02 percenta
 
 1. A: applies the Durbin-Watson test to an AR model; B: compares raw autocorrelations with the critical value.
 2. A: stops at the one-period forecast; C: swaps which observation multiplies $\hat{b}_1$ and $\hat{b}_2$.
-3. B: reverses the mean-reversion direction; C: reads the intercept as the mean-reverting level.
+3. B: reverses the direction of the one-month-ahead AR(2) forecast; C: reads the intercept as the mean-reverting level.
 4. A: omits the square root (MSE, not RMSE); C: wrong divisor ($n - 1$ instead of $n$).
 5. A: assumes more data is always better; C: invents a link between sample length and model order.
 6. B: residual not squared in the variance forecast; C: right number, wrong remedy for ARCH.

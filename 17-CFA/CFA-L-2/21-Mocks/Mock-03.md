@@ -471,6 +471,7 @@ Novakova assumes no transaction costs, unrestricted short selling with full use 
 
 The first item on today's agenda is the six-month futures contract on the Norland 100 index.
 The index basket can be bought or sold short at the index level, and each futures contract has a multiplier of 50 per index point.
+For the arbitrage analysis, assume the financing rate and continuous dividend yield are known and constant, and evaluate futures arbitrage on a settlement-at-expiry basis (ignoring interim daily mark-to-market cash flows).
 
 Exhibit 1: Norland 100 futures inputs (today)
 
@@ -513,7 +514,7 @@ Novakova asks Hartig to confirm the arbitrage trade and the valuation figures be
 
 ### Questions
 
-1. Based on Exhibit 1, the arbitrage strategy Hartig should execute and the present value of its riskless profit per futures contract are best described as: (LOS: los-07-01-b)
+1. Based on Exhibit 1 and the settlement-at-expiry convention, the arbitrage strategy Hartig should execute and the present value of its riskless profit per futures contract are best described as: (LOS: los-07-01-b)
    - A. buy the futures, short the index basket, and lend the proceeds, earning 372.
    - B. buy the futures, short the index basket, and lend the proceeds, earning 379.
    - C. sell the futures, borrow, and buy the index basket, earning 2,132.
@@ -710,6 +711,7 @@ Dubois is estimating Varenna's cost of capital so that she can evaluate a propos
 | Bond V2, senior unsecured, convertible into common shares | 2.75% | 6 | 101.20 | Trades daily in size |
 | Bank term loan | 3.10% fixed | 4 | Not traded | Arranged three years ago, before Varenna was downgraded from A to BBB |
 
+Both bond prices are on coupon dates, with the next coupon one year away.
 Coldharbour's policy is to estimate the pre-tax cost of debt from the yield to maturity on the company's most liquid option-free bond whenever one exists.
 
 **Exhibit 2: Varenna equity inputs (TKR terms)**
@@ -738,9 +740,10 @@ Dubois forecasts that the carryforwards will shelter all of Varenna's taxable in
 
 On 11 February, Dubois's colleague Anders Holm sends her two statements about how conditions in Country T will affect Varenna's cost of capital.
 
-Statement 1: "The central bank's recent policy rate increases and the widening of domestic credit spreads as the economy slows will both raise Varenna's cost of debt, and the slowdown is also likely to raise the equity risk premium that investors demand."
+Statement 1: "Long-term government yields have risen since the central bank tightened policy, and domestic credit spreads have widened as the economy slows.
+Both changes raise Varenna's cost of debt, and the slowdown is also likely to raise the equity risk premium."
 
-Statement 2: "The government's increase in the corporate tax rate from 20% to 26%, effective next year, will lower Varenna's WACC because it makes the interest tax shield more valuable."
+Statement 2: "The government's increase in the corporate tax rate from 20% to 26%, effective next year, will lower Varenna's WACC during the plant's construction period because it makes the interest tax shield more valuable."
 
 Dubois replies that she will address Holm's statements in her report after she finishes her debt and equity estimates.
 
@@ -1241,10 +1244,10 @@ Exhibit 3: WTI variance swap summary
 Variance points are calculated from annualized volatilities expressed in percent, so a volatility of 20% corresponds to 400 variance points.
 
 Finally, the committee must adopt a benchmark for the sleeve.
-Verhoeven wants a benchmark that will not add to the family's concentration in energy, even if energy prices rise sharply relative to other commodities.
+Verhoeven wants a benchmark whose weighting rules constrain energy exposure, particularly if energy prices rise sharply relative to other commodities.
 Bellandi shortlists two broad indexes.
 Index K holds 24 commodities weighted by the value of world production, rolls monthly into the nearby contract, and rebalances annually.
-Index L holds 23 commodities weighted by a combination of production and futures market liquidity, with a 33% cap on any sector and a 2% floor on any commodity, rolls into the front-month contract, and rebalances annually.
+Index L holds 23 commodities weighted by a combination of production and futures market liquidity, with a 33% cap on any sector at rebalancing and a 2% floor on any commodity, rolls into the front-month contract, and rebalances annually.
 
 Verhoeven comments: "I have read that the major commodity indexes are more than 70% correlated with one another, so I doubt the choice between them matters for our energy concentration."
 
@@ -1265,7 +1268,7 @@ Verhoeven comments: "I have read that the major commodity indexes are more than 
 4. The most appropriate response to Verhoeven's comment is that: (LOS: los-08-01-j)
    - A. Index K is the better benchmark, because weighting by the value of world production gives the largest weights to the commodities with the deepest markets and therefore the best diversification.
    - B. the choice does not matter, because the high correlation among major indexes means that their construction has little effect on energy exposure.
-   - C. Index L is the better benchmark, because its sector cap limits the energy weight, whereas production-value weights allow energy to dominate and to grow as energy prices rise.
+   - C. Index L is the better benchmark, because its sector cap limits the energy weight at rebalancing, whereas production-value weights allow energy to dominate and to grow as energy prices rise.
 
 ## Item set 18 (06-03): Quillon Endowment Putable Rail Note
 
@@ -1317,7 +1320,8 @@ Varga's supervisor, Declan Moreau, the endowment's deputy chief investment offic
 
 Statement 1: "The put is only worth something if rates rise, and the tree shows rates rising in the upper nodes, so the value of the put is simply the amount by which the note's value exceeds par."
 
-Statement 2: "The risk committee plans to raise our volatility assumption from 14% to 20%. That will reduce the note's value, because wider rate dispersion pushes the upper-node discount rates higher."
+Statement 2: "The risk committee plans to raise our volatility assumption from 14% to 20%.
+That will reduce the note's value, because wider rate dispersion pushes the upper-node discount rates higher."
 
 Varga replies that she will report the note's value, the value of the embedded put, and the note's effective convexity, and that she will address the volatility question separately.
 She adds that the dealer's offer price is not an input to the tree valuation, although she will compare it with her model value before recommending a purchase.
@@ -1438,6 +1442,7 @@ It prices, produces and borrows in Brazilian reais (BRL) and operates autonomous
 At 31 December 2024 the subsidiary's net assets were BRL60,000 thousand, its translated retained earnings were EUR3,350 thousand and the cumulative translation adjustment (CTA) was a debit balance of EUR1,150 thousand.
 In 2025 it earned net income of BRL9,000 thousand on sales of BRL120,000 thousand, and on 30 September 2025 it declared and paid a dividend of BRL3,000 thousand.
 The BRL weakened against the EUR throughout 2025.
+The subsidiary held a net monetary liability position in BRL throughout the year.
 
 **Exhibit 2: Valtara do Brasil balance sheet, 31 December 2025 (BRL thousands)**
 
@@ -1469,7 +1474,7 @@ Ferreira: "If we had used the temporal method in 2025, the weaker real would hav
 
 ### Questions
 
-1. The total foreign currency transaction result from the two USD positions that Valtara recognizes in its 2025 net income is closest to: (LOS: los-03-03-b)
+1. The total pretax foreign currency transaction result from the two USD positions that Valtara recognizes in its 2025 earnings is closest to: (LOS: los-03-03-b)
    - A. a gain of EUR27,000.
    - B. a gain of EUR49,500.
    - C. a gain of EUR94,500.
@@ -1580,11 +1585,12 @@ Thibault reports to Graham Whitlock, the plan's chief investment officer.
 She uses recombining binomial trees in which each period is one year and the risk-free rate is 2.00% per period, periodically compounded.
 
 The first holding is Pinecrest Rail, which pays no dividends.
+Assume investors can borrow and lend at the risk-free rate, sell shares short, and use the full short-sale proceeds without transaction costs.
 Thibault values a one-period European put on Pinecrest with an exercise price of 46.00.
 A dealer quotes that put at 3.80 bid and 3.95 offered.
 
 The second holding is Laurentian Power, a regulated utility that will pay a cash dividend of 2.00 per share at Time 1.
-The shares go ex-dividend immediately after the Time 1 prices are observed, so an investor who holds a share at a Time 1 node receives the dividend.
+The shares go ex-dividend immediately after the Time 1 prices are observed, so an investor who owns the share immediately before it goes ex-dividend receives the dividend.
 Thibault applies the escrow method: she builds the tree on the share price less the present value of the dividend, and she adds the dividend back when testing for early exercise at Time 1.
 She values a two-period American-style call and a two-period European put on Laurentian, each with an exercise price of 56.00.
 
@@ -1757,7 +1763,7 @@ If the quote is attractive instead, he wants the trades that would lock in the d
 > 1. **B.** USD is the base currency of the JPY/USD quote, and selling JPY forward means buying USD forward, so the fund pays the offer on both spot and points (V2 p.16).
 > Yen points are divided by 100: all-in offer $= 147.86 + (-273.6/100) = 147.86 - 2.7360 = 145.1240$.
 > USD locked in $= 1{,}800{,}000{,}000 / 145.1240 = \text{USD }12{,}403{,}186$ (Python: 12,403,186.24).
-> A is wrong because it divides the points by 10,000, the convention for four-decimal quotes: $147.86 - 0.0274 = 147.8326$, giving $1{,}800{,}000{,}000/147.8326 = 12{,}175{,}931$.
+> A is wrong because it divides the points by 10,000, the convention for four-decimal quotes: $147.86 - 0.02736 = 147.83264$, giving $1{,}800{,}000{,}000/147.83264 = 12{,}175{,}931$.
 > C is wrong because it uses the bid side, the rate at which the broker buys USD: $147.82 - 2.7640 = 145.0560$, giving $12{,}409{,}001$, a better rate than any dealer would give the fund.
 > 2. **B.** Selling JPY forward made the fund long USD, the base currency, so it closes the position by selling USD three months forward (the remaining term) at the bid on spot and 3-month points: $147.82 + (-145.6/100) = 147.82 - 1.4560 = 146.3640$ (V2 p.18).
 > The JPY legs cancel at settlement, so the net cash flow is in USD: receive $4{,}000{,}000{,}000/149.35 = \text{USD }26{,}782{,}725.14$ under the original contract and pay $4{,}000{,}000{,}000/146.3640 = \text{USD }27{,}329{,}124.65$ under the offset.
@@ -1818,9 +1824,9 @@ If the quote is attractive instead, he wants the trades that would lock in the d
 > 4. B: sign error on a negative $b_1$ in $b_0/(1 - b_1)$; C: reverses the mean-reversion direction.
 
 > [!success]- Item set 7 (07-01)
-> 1. **A.** With continuous compounding, the dividend yield is a carry benefit: $f_0 = 4{,}250\,e^{(0.0360 - 0.0240)(0.5)} = 4{,}250\,e^{0.0060} = 4{,}275.5767$.
+> 1. **A.** With continuous compounding and known constant financing rates, the dividend yield is a carry benefit: $f_0 = 4{,}250\,e^{(0.0360 - 0.0240)(0.5)} = 4{,}250\,e^{0.0060} = 4{,}275.5767$.
 > The quoted 4,268.00 is below the model price, so the futures is cheap and the trade is reverse carry arbitrage: buy the futures, short the index basket, and lend the proceeds.
-> At expiration the lent proceeds net of the dividends owed on the shorted basket grow to 4,275.5767 while the futures purchase costs 4,268.00, a riskless gain of 7.5767 index points.
+> Under the settlement-at-expiry convention (ignoring interim daily margin financing), the lent proceeds net of the dividends owed on the shorted basket grow to 4,275.5767 at expiration while the futures purchase costs 4,268.00, a riskless gain of 7.5767 index points.
 > Present value per point is $7.5767\,e^{-0.0360(0.5)} = 7.4415$, so per contract $7.4415 \times 50 = 372.07$.
 > B is wrong because it reports the profit at expiration, $7.5767 \times 50 = 378.83$, without discounting it to today.
 > C is wrong because it reverses the exponent to $(0.0240 - 0.0360)$, giving a model price of 4,224.5763 that makes the futures look rich; the resulting carry trade value $(4{,}268.00 - 4{,}224.5763)e^{-0.018} \times 50 = 2{,}132.45$ is a phantom.
@@ -1837,7 +1843,7 @@ If the quote is attractive instead, he wants the trades that would lock in the d
 > A is wrong because it also deducts the dividend already paid when rebuilding the forward price, $F_t = 55.7682 - 0.60(1.045)^{5/12} = 55.1571$, giving 2.3087.
 > C is wrong because it ignores the pending dividend, $F_t = 55.40(1.045)^{5/12} = 56.4254$, giving 3.5540.
 > 4. **B.** Statement 1 is incorrect: the carry model uses only the index level, the financing rate, the carry benefit, and time, so expectations of the future index level never enter the no-arbitrage price.
-> Statement 2 is correct: a higher rate raises the new forward price $F_t$ for the remaining five months, which raises the long's value $\text{PV}[F_t - F_0]$.
+> Statement 2 is correct: a higher rate reduces the present values of both the pending dividend and the locked-in delivery price, which raises the long's value $\text{PV}[F_t - F_0]$.
 > Repricing at 4.0% gives $V_t = 2.8045$, below the 2.9087 obtained at 4.5%.
 > A and C accept Statement 1, which substitutes a forecast for the carry model.
 >
@@ -1934,7 +1940,7 @@ If the quote is attractive instead, he wants the trades that would lock in the d
 > A (6.30%) is wrong because it omits the Year 3 dividend from the final cash flow, using $CF_3 = 66.00$, which gives an IRR of 6.3006%.
 > C (8.26%) is wrong because it substitutes the constant growth model with the consensus EPS growth rate: $1.60/58.00 + 0.055 = 0.027586 + 0.055 = 8.2586\%$.
 > That shortcut assumes the price grows at 5.50% a year, but Dubois's forecast price implies only $(66.00/58.00)^{1/3} - 1 = 4.4012\%$ a year.
-> 4. **A.** Statement 1 is correct: tighter monetary policy raises the benchmark rate, a slowing economy widens credit spreads, and because $r_d = r_f + \text{spread}$ the cost of debt rises; recessions also raise the equity risk premium.
+> 4. **A.** Statement 1 is correct: long-term government yields and credit spreads have both risen, and because $r_d = r_f + \text{spread}$ the cost of debt rises; recessions also raise the equity risk premium.
 > Statement 2 is incorrect: a higher tax rate lowers the after-tax cost of debt only if the company has taxable income against which to deduct its interest.
 > Varenna's carryforwards shelter all of its taxable income for the next five years, so its interest deductions produce no tax saving over that period and the tax increase does not lower its after-tax cost of debt or its WACC.
 > B is wrong because it accepts the tax argument while ignoring that Varenna has no taxable income to shield.
@@ -2060,7 +2066,7 @@ If the quote is attractive instead, he wants the trades that would lock in the d
 > 3. **C.** Active weights are +5%, +3%, 0%, -3%, and -5%, and they sum to zero.
 > $R_A = \sum \Delta w_i R_i = 0.05(18.0) + 0.03(-4.0) + 0(9.0) - 0.03(-6.0) - 0.05(2.5) = 0.900 - 0.120 + 0 + 0.180 - 0.125 = 0.8350\%$.
 > Because the active weights sum to zero, using active returns against the 7.2% benchmark gives the same 0.8350%.
-> The Dunmore underweight added value because the stock lagged, and the Eskdale underweight cost value because the stock rose.
+> Both underweights added value because both stocks lagged the 7.2% benchmark (Dunmore contributed $-0.03(-13.2\%) = +0.396\%$ and Eskdale contributed $-0.05(-4.7\%) = +0.235\%$), whereas the Bexley overweight cost value ($+0.03(-11.2\%) = -0.336\%$).
 > A is wrong because it multiplies portfolio weights, not active weights, by active returns: $0.09(10.8) + 0.09(-11.2) + 0.05(1.8) = 0.0540\%$.
 > B is wrong because it ignores the sign of the underweights and uses absolute active weights: $0.900 - 0.120 - 0.180 + 0.125 = 0.7250\%$.
 > 4. **B.** Weight in Quillon $= 10.0/4.0 = 2.50$, funded by borrowing $1.50$ at 3.5%.
@@ -2155,7 +2161,7 @@ If the quote is attractive instead, he wants the trades that would lock in the d
 > B is wrong because it reverses the payment direction: a positive realized-minus-fixed difference pays the buyer, not the seller.
 > C is wrong because it ignores the cap and settles on the full 720 points: $5{,}000 \times 720 = \text{USD }3{,}600{,}000$.
 > 4. **C.** Production-value weighting gives energy a dominant weight (historically up to 80% in the S&P GSCI), and because the weights drift with prices, a sharp relative rise in energy prices raises energy's weight further.
-> A 33% sector cap, as in the BCOM-style construction of Index L, limits energy's weight regardless of its production value, which meets Verhoeven's objective.
+> Index L limits energy's weight to 33% at each rebalance regardless of its production value, though the weight can drift between rebalances.
 > A is wrong because production-value weighting concentrates, rather than diversifies, the index in energy, which would add to the family's existing energy concentration.
 > B is wrong because the high correlation among major indexes does not make construction irrelevant: weighting methodology determines sector exposure, and it is one of the main construction choices that drives index returns.
 >
@@ -2249,7 +2255,7 @@ If the quote is attractive instead, he wants the trades that would lock in the d
 > A weakening BRL shrinks the EUR value of that net liability, so the temporal method produces a remeasurement gain in net income (V3 p.134, p.157).
 > Inventory at its historical rate 0.1580 and plant at 0.2000 both exceed the 0.1550 closing rate, so temporal total assets are $34{,}000 \times 0.1550 + 26{,}000 \times 0.1580 + 90{,}000 \times 0.2000 = 5{,}270 + 4{,}108 + 18{,}000 = 27{,}378$ against $150{,}000 \times 0.1550 = 23{,}250$ under the current rate method (V3 p.153).
 > Ferreira is therefore wrong on both counts.
-> B is wrong because it carries the current rate method's net asset exposure (a weaker BRL hurts) over to the temporal method, whose exposure is a net monetary liability.
+> B is wrong because it imports the current rate method's net asset exposure into the temporal method and reverses the ordering of translated assets.
 > C is wrong because it assumes historical rates are lower than the closing rate, which holds only when the foreign currency has strengthened.
 >
 > **Distractor design**
@@ -2257,7 +2263,7 @@ If the quote is attractive instead, he wants the trades that would lock in the d
 > - Q1: A nets two positions that arose on different dates into one exposure measured from the earlier rate (period error); C applies the receivable sign to the payable (sign error); the fourth-quarter average rate is a decoy.
 > - Q2: A reports the period adjustment as the cumulative balance (omits the opening CTA); B applies the full-year rate change to ending net assets (wrong formula variant, timing).
 > - Q3: B assumes a mixed ratio is preserved under the current rate method; C translates net income at the closing rate instead of the average rate (spot vs average).
-> - Q4: B imports the current rate method's net asset exposure into the temporal method; C reverses the ordering of historical and closing rates for a weakening currency.
+> - Q4: B imports the current rate method exposure and reverses the asset comparison; C reverses the ordering of historical and closing rates for a weakening currency.
 
 > [!success]- Item set 21 (10-03)
 > 1. **A.** Weekly drag in dollars $= 2.4 \text{ billion} \times 0.00035 = 0.84$ million.

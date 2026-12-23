@@ -66,10 +66,10 @@ She ignores transaction costs and personal taxes throughout.
    - B. 1.06.
    - C. 1.33.
 2. Which observation most strongly indicates that Straits Connect may not be able to sustain its current dividend? (LOS: los-04-01-n)
-   - A. FCFE covered 2025 distributions only because fixed capital investment was deferred and SGD 150 million was borrowed.
+   - A. Before the SGD 150 million of net borrowing, 2025 free cash flow after fixed capital investment barely covered the dividend even with network upgrades deferred.
    - B. Straits Connect repurchased shares in 2023 and 2024 in addition to paying dividends.
    - C. Straits Connect's dividend yield of 5.0% compared with its ten-year average of 5.1%.
-3. If Straits Connect uses the full tower sale proceeds to repurchase shares at the current market price, its EPS after the repurchase is closest to: (LOS: los-04-01-j)
+3. If Straits Connect uses the full tower sale proceeds to repurchase shares at the current market price, its full-year pro forma EPS is closest to: (LOS: los-04-01-j)
    - A. SGD 1.31.
    - B. SGD 1.32.
    - C. SGD 1.36.
@@ -97,7 +97,7 @@ She ignores transaction costs and personal taxes throughout.
 > The trend confirms the pressure: FCFE coverage of dividends plus repurchases was $600/550 = 1.0909$ in 2023 and $500/530 = 0.9434$ in 2024, while earnings coverage fell from $620/460 = 1.3478$ to $510/480 = 1.0625$, close to the 1.0 jeopardy line.
 > Supporting distributions with borrowing and capex cuts is the classic sign of an unsustainable dividend.
 > B is wrong because returning cash through both dividends and repurchases is normal payout practice, and the repurchases were the flexible component that was stopped first.
-> C is wrong because a dividend yield in line with the company's own history shows the market is not pricing in a cut; an abnormally high yield relative to history would be the warning sign.
+> C is wrong because a yield close to its historical average gives no clear warning on its own, whereas borrowing and deferred investment directly affect cash available for the dividend.
 > 3. **B.** Shares repurchased $= 600 / 24.00 = 25$ million, leaving $400 - 25 = 375$ million.
 > The cash would otherwise earn $3.2\% \times (1 - 0.17) = 2.656\%$ after tax, so earnings lost $= 600 \times 0.02656 = 15.936$ million.
 > $EPS = (510 - 15.936)/375 = 494.064/375 = 1.3175$, up from $510/400 = 1.275$ because the 5.31% earnings yield ($1.275/24.00$) exceeds the 2.656% after-tax return on the cash.
@@ -109,7 +109,7 @@ She ignores transaction costs and personal taxes throughout.
 > B is wrong because it uses the 2024 payout ratio, $470/580 = 0.8103$, giving $0.8103 \times 510 = 413.28$ million.
 > C is wrong because it is the actual 2025 dividend paid under the stable policy.
 > 5. **C.** Pelangi tied the cut to a detailed, credible plan to reinvest in projects earning more than the cost of capital, and its shares outperformed a flat index, so the market read the cut as funding value-creating growth rather than as distress.
-> A is wrong because a 4% excess price move on the announcement shows the dividend action conveyed information; irrelevance would predict no reaction to the policy change itself.
+> A is wrong because a positive reaction to the combined announcement is consistent with investors learning about profitable projects and does not establish that payout policy is irrelevant.
 > B is wrong because it is the default reading of a cut, which the vignette's reinvestment detail and positive reaction contradict.
 > 6. **B.** Distributing the proceeds from selling a portion of the business is a return of capital, which is a liquidating dividend.
 > Paying 600 million of cash reduces assets and equity, so with debt unchanged the debt-to-equity ratio rises.

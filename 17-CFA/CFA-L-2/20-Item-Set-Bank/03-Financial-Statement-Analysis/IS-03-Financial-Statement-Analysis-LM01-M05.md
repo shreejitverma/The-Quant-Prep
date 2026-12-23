@@ -28,6 +28,7 @@ On 1 January 2026 Kaskade bought three securities for its general account.
 Bond D is a four-year bond with par of 200 and a 3% annual coupon, held to collect contractual cash flows that are solely payments of principal and interest.
 The market yield on Bond D was 5.0% on the purchase date, and Kaskade paid 185.82.
 Bond E is a bond with par of 120 and a 4% annual coupon, bought at par and held in a business model whose objective is achieved both by collecting cash flows and by selling.
+Its contractual cash flows are solely payments of principal and interest.
 Security F is a block of listed shares that Kaskade does not hold for trading and irrevocably elected to measure at fair value through other comprehensive income.
 
 Exhibit 1: General account securities
@@ -58,7 +59,7 @@ Tanabe's colleague, Marc Aebischer, covers Helvetic Re Corp., a US GAAP peer wit
 Helvetic Re's management has concluded that the decline in value is other than temporary.
 
 Tanabe is also comparing Kaskade with a competitor that designates its bonds at fair value through profit or loss to avoid an accounting mismatch with its insurance liabilities.
-To isolate the effect of that choice, she asks how Kaskade's results would have differed had it designated Bond D at fair value through profit or loss on 1 January 2026.
+To isolate the effect of that choice, she asks how Kaskade's results would have differed had it validly designated Bond D at fair value through profit or loss on 1 January 2026 to eliminate an accounting mismatch.
 
 ## Questions
 
@@ -70,7 +71,7 @@ To isolate the effect of that choice, she asks how Kaskade's results would have 
    - A. CHF 6.3 million.
    - B. CHF 9.9 million.
    - C. CHF 18.9 million.
-3. The 2027 impairment loss on the Seeblick investment recognized by Kaskade, and the impairment loss Helvetic Re recognizes on the same facts, are closest to: (LOS: los-03-01-b)
+3. The 2027 impairment loss recognized by Kaskade on its Seeblick investment, and the 2027 impairment loss recognized by Helvetic Re on its hotel group stake, are closest to: (LOS: los-03-01-b)
    - A. CHF 27 million and CHF 42 million.
    - B. CHF 36 million and CHF 51 million.
    - C. CHF 46 million and CHF 42 million.
@@ -84,7 +85,7 @@ To isolate the effect of that choice, she asks how Kaskade's results would have 
 > [!success]- Answers and reasoning
 > 1. **B.** Bond D is at amortized cost, with interest income at the 5.0% effective rate on the opening carrying amount; the discount accretes by interest income less the coupon of $0.03 \times 200 = 6.0$.
 > 2026: interest income $= 0.05 \times 185.82 = 9.2910$; carrying amount $= 185.82 + 9.2910 - 6.0 = 189.1110$.
-> 2027: interest income $= 0.05 \times 189.1110 = 9.4556$; carrying amount $= 189.1110 + 9.4556 - 6.0 = 192.5665$.
+> 2027: interest income $= 0.05 \times 189.1110 = 9.4556$; carrying amount $= 189.1110 + 9.45555 - 6.0 = 192.56655$.
 > A is wrong because it stops after one period of accretion (189.11).
 > C is wrong because it accretes the discount straight line, $(200 - 185.82) / 4 = 3.545$ per year, giving $185.82 + 2 \times 3.545 = 192.91$, instead of using the effective interest method.
 > 2. **B.** Bond E is an FVOCI debt instrument: interest of 4.8 goes to profit or loss, and on sale the cumulative fair value gain held in OCI is reclassified to profit or loss, so the total gain in profit or loss is sale price less amortized cost (par), $123.60 - 120.00 = 3.60$.
@@ -99,8 +100,8 @@ To isolate the effect of that choice, she asks how Kaskade's results would have 
 > C is wrong because it uses the lower of the two IFRS measures as the recoverable amount, $278 - 232 = 46$.
 > 4. **A.** Under FVPL, income is the coupon plus the change in fair value; under amortized cost it is effective interest.
 > 2026: FVPL $= 6.0 + (187.40 - 185.82) = 7.58$ against 9.2910, a difference of $-1.7110$.
-> 2027: FVPL $= 6.0 + (195.10 - 187.40) = 13.70$ against 9.4556, a difference of $+4.2444$.
-> Combined difference $= -1.7110 + 4.2444 = +2.5335$, which equals fair value less amortized cost at the end of 2027, $195.10 - 192.5665 = 2.5335$.
+> 2027: FVPL $= 6.0 + (195.10 - 187.40) = 13.70$ against 9.4556, a difference of $+4.24445$.
+> Combined difference $= -1.7110 + 4.24445 = +2.53345$, which equals fair value less amortized cost at the end of 2027, $195.10 - 192.56655 = 2.53345$.
 > B is wrong because it compares 2027 only and ignores the 2026 shortfall of FVPL income (4.24).
 > C is wrong because it adds the whole fair value change since purchase on top of the reported effective interest, $195.10 - 185.82 = 9.28$, double counting the discount accretion that is already inside the fair value change.
 

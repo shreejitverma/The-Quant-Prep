@@ -34,7 +34,7 @@ Exhibit 1: Aurelian Life investment portfolio (€ millions)
 | Equity securities | 11,000 | 12,500 |
 | Total investments | 78,200 | 83,900 |
 
-For 2025, Aurelian Life reported interest income of €3,150 million, dividend income of €385 million, gains on debt securities of €94 million, and gains on equity securities of €410 million.
+For 2025, Aurelian Life reported interest income of €3,150 million from loans, deposits and debt securities, dividend income of €385 million, gains on debt securities of €94 million, and gains on equity securities of €410 million.
 Following the method his firm uses for insurers, Ferreira measures the fixed-income return using fixed-income income and average fixed-income assets.
 
 Ferreira's junior analyst, Marta Sousa, drafts three observations about Aurelian Life.
@@ -95,7 +95,7 @@ Disclosure 3: The bank manages €38,000 million of client assets in funds that 
 > Losses that have persisted beyond a year are less likely to reverse, and HTM securities are carried at amortised cost, so the €560 million shortfall of fair value below cost ($18{,}200 - 17{,}640$) is not in the carrying amount and may hide impairment not yet recognised.
 > A is wrong because it pools both portfolios, $(552 + 280) / (690 + 1{,}120) = 832 / 1{,}810 = 46.0\%$, and most aged losses are in fact in HTM (552 against 280).
 > C is wrong because HTM securities are carried at amortised cost, so their unrealised losses are not reflected in the carrying amount.
-> 4. **A.** Unconsolidated securitisation vehicles are off-balance-sheet items that CAMELS does not capture, and committed liquidity lines mean the bank could be required to fund or support €4,200 million of assets under stress.
+> 4. **A.** Unconsolidated securitisation vehicles are off-balance-sheet items that CAMELS does not capture, and committed liquidity lines mean the bank could be required to provide cash under stress up to the amount committed under the lines.
 > B is wrong because a steadily declining net benefit plan obligation reduces the risk of unplanned cash contributions and is favourable.
 > C is wrong because client assets under management are off-balance-sheet but here generate a growing, sustainable fee stream, so they are not the most likely source of loss.
 

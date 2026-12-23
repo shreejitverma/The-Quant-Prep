@@ -66,11 +66,11 @@ Feldmann asks Reyes for a stress case in which the foundation holds ETF G for si
    - A. 9.0 months.
    - B. 10.3 months.
    - C. 18.0 months.
-2. In the base case, the expected net annual benefit to the foundation of Feldmann's proposal, implemented with the ETF that has the lower 12-month holding-period cost, is closest to: (LOS: los-09-03-h)
+2. In the base case, using Reyes's method to select the ETF with the lower 12-month holding-period cost, the expected net annual benefit to the foundation of Feldmann's proposal is closest to: (LOS: los-09-03-h)
    - A. USD 0.50 million.
    - B. USD 1.36 million.
    - C. USD 2.19 million.
-3. For the ETF used in Question 2, the lowest price per share at which an AP could fill Reyes's order with newly created shares without a loss, and the party that bears the creation costs, are: (LOS: los-09-03-a)
+3. For the ETF used in Question 2, the lowest price per share at which an AP could fill Reyes's order with newly created shares without a loss, and the party that bears the creation costs, are closest to: (LOS: los-09-03-a)
    - A. USD 32.03, borne by the foundation through the price it pays.
    - B. USD 32.11, borne by the foundation through the price it pays.
    - C. USD 32.11, borne by all ETF G shareholders in proportion to their holdings.

@@ -16,7 +16,7 @@ tags: [cfa/l2, cfa/itemset, cfa/alternative-investments]
 # Whitcombe University Endowment Crisis Exposure Study
 
 > [!info] Timer
-> 18 minutes for 6 questions (or 12 for 4). Record confidence 1-5 before opening the answer key.
+> 18 minutes for 6 questions. Record confidence 1-5 before opening the answer key.
 
 ## Vignette
 
@@ -45,7 +45,7 @@ Fund P's latest report shows gross long positions of 88% of NAV and gross short 
 Fund S trades 60 futures markets across equities, bonds, currencies, and commodities.
 It goes long any market with a positive trailing 12-month return and short any market with a negative trailing 12-month return, sizing each position inversely to that market's volatility.
 
-Exhibit 2 shows simulated statistics for the current portfolio and for 48/32/20 portfolios built with each candidate strategy.
+Exhibit 2 shows simulated statistics for the current portfolio and for 48/32/20 portfolios built with four candidate strategies.
 
 **Exhibit 2: Simulated portfolio statistics, 2000 to the present**
 
@@ -73,7 +73,7 @@ A second trustee, Ruth Okafor, adds: "Fund S's appeal is that it behaves like ou
    - C. 0.64
 2. Regarding Abara's comment, Fund R's estimates most likely indicate that during the crisis, Fund R: (LOS: los-08-04-h)
    - A. had no meaningful volatility exposure, because its normal-period VIX coefficient is not significant, so Abara is correct.
-   - B. became significantly short volatility, with a total VIX exposure of about -0.10, so Abara is incorrect.
+   - B. had a significant negative shift in VIX exposure, with an estimated total exposure of about -0.10, so Abara is incorrect.
    - C. became long volatility, which hedged its equity exposure, so Abara is incorrect.
 3. Fund P's net exposure and the strategy it is consistent with are best described as: (LOS: los-08-04-b)
    - A. 50% net long, which is typical of long/short equity.
@@ -99,8 +99,8 @@ A second trustee, Ruth Okafor, adds: "Fund S's appeal is that it behaves like ou
 > Both coefficients are significant (t-statistics 8.10 and 2.31), so Fund P's long equity exposure rose in the crisis, exactly when it hurt.
 > A is wrong because it treats the DSNP500 coefficient alone as the crisis exposure.
 > B is wrong because it ignores the significant crisis increment and reports only the normal-period beta.
-> 2. **B.** Fund R's normal VIX coefficient ($-0.01$, t $= -0.35$) is insignificant, but its DVIX coefficient ($-0.09$, t $= -2.45$) is significant, so a short volatility exposure emerged only in the crisis.
-> Total crisis VIX exposure is about $-0.01 + (-0.09) = -0.10$, so Fund R lost as the VIX spiked; this is the footprint of leverage embedded in its underlying funds, and spreading capital across managers did not prevent it.
+> 2. **B.** Fund R's normal VIX coefficient ($-0.01$, t $= -0.35$) is insignificant, but its DVIX coefficient ($-0.09$, t $= -2.45$) is significant, so the estimated exposure shifted significantly toward short volatility in the crisis.
+> Total crisis VIX exposure is about $-0.01 + (-0.09) = -0.10$, so the model attributes a negative contribution to Fund R's returns when VIX rose.
 > A is wrong because it reads only the normal-period coefficient and ignores the significant crisis increment.
 > C is wrong because it misreads the sign: a negative loading on the change in VIX means returns fall when volatility rises, which is short volatility, not long volatility.
 > 3. **A.** Net exposure $= 88\% - 38\% = 50\%$ net long, and gross exposure is $88\% + 38\% = 126\%$.

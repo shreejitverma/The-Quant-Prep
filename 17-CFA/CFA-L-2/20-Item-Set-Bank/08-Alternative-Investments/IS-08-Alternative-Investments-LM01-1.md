@@ -49,6 +49,7 @@ Lindqvist: "Under the insurance theory, the shape of the coffee curve is the exp
 
 To obtain exposure efficiently, Raman proposes a long total return swap on the Meridian Diversified Commodity Index, with a notional amount equal to the full commodity allocation and monthly resets.
 The dealer will hedge its short exposure in the futures market.
+The index levels already include collateral interest, and the swap has no separate financing payment or fee.
 Exhibit 2 shows the index levels over the first two months of the swap.
 
 Exhibit 2: Meridian Diversified Commodity Index levels
@@ -61,8 +62,10 @@ Exhibit 2: Meridian Diversified Commodity Index levels
 
 Finally, the committee must choose a benchmark for the sleeve.
 Lindqvist compares two candidate indexes with identical commodity coverage.
-Index P weights commodities by the value of world production and rebalances annually.
-Index F assigns fixed, equal weights and rebalances monthly.
+At initiation, the covered commodities have equal world production values, so Index P and Index F start with the same equal weights.
+Index P rebalances annually to current world production values, so with constant production volumes and negligible roll-yield differences, its target weights track the return-driven weights.
+Index F resets to fixed, equal weights every month.
+Assume both indexes use identical roll rules and incur negligible transaction costs.
 Lindqvist expects commodity prices to move in strong, persistent trends over the next three years, driven by supply constraints in energy and industrial metals.
 Beck asks whether the rebalancing choice matters at all, since both indexes hold the same commodities.
 
@@ -90,8 +93,8 @@ Beck asks whether the rebalancing choice matters at all, since both indexes hold
    - C. pay USD 1,101,308.77.
 6. Given Lindqvist's market expectations, the best response to Beck's question about rebalancing is that: (LOS: los-08-01-j)
    - A. Index F is likely to outperform, because monthly rebalancing adds to positions that are trending upward.
-   - B. Index P is likely to outperform, because production-value weights drift with prices and annual rebalancing avoids repeatedly selling the commodities that are trending up.
-   - C. rebalancing frequency does not affect index returns when the two indexes hold the same commodities.
+   - B. Index P is likely to outperform, because its production-value targets track return-driven weights and annual rebalancing avoids repeatedly selling the commodities that are trending up.
+   - C. rebalancing methodology and frequency do not affect index returns when the two indexes hold the same commodities.
 
 ## Answer key
 
@@ -113,13 +116,13 @@ Beck asks whether the rebalancing choice matters at all, since both indexes hold
 > C is wrong because the insurance theory never predicts contango.
 > 5. **A.** Notional $= 0.04 \times 3{,}200{,}000{,}000 = 128{,}000{,}000$.
 > The second reset is measured from the first reset level: $(409.05 - 421.26)/421.26 = -2.8984\%$.
-> The index fell, so the long pays the dealer $128{,}000{,}000 \times 0.028984 = 3{,}710{,}012.82$.
+> The index fell, so the long pays the dealer $128{,}000{,}000 \times (421.26 - 409.05)/421.26 \approx 3{,}710{,}012.82$.
 > B is wrong because the swap buyer receives only when the index rises; on a decline the buyer owes the dealer.
 > C is wrong because it measures the change from the initiation level ($(409.05 - 412.60)/412.60 = -0.8604\%$, giving $1{,}101{,}308.77$) instead of the previous reset.
-> 6. **B.** Frequent rebalancing to fixed weights sells commodities that have risen and buys those that have fallen, which adds value in mean-reverting markets but loses value in trending markets.
-> Production-value weights drift with prices, so post-rebalance weights stay close to current weights and the index sells fewer winners; in the persistent trends Lindqvist expects, Index P should outperform.
-> A is wrong because it reverses the effect: monthly rebalancing trims, rather than adds to, positions that have trended up.
-> C is wrong because rebalancing methodology and frequency are among the construction choices that drive index returns even when coverage is identical.
+> 6. **B.** Frequent rebalancing to fixed equal weights sells commodities that have risen and buys those that have fallen, which adds value in mean-reverting markets but loses value in persistent trends.
+> Because both indexes start at the same equal weights matching initial world production values and production volumes are constant, Index P's production-value targets track the return-driven weights, so annual rebalancing avoids trimming upward-trending winners and Index P is likely to outperform Index F.
+> A is wrong because it reverses the effect: monthly rebalancing to fixed weights trims, rather than adds to, positions that have trended up.
+> C is wrong because rebalancing methodology and frequency are among the construction choices that drive index returns even when commodity coverage is identical.
 
 ## Distractor design
 
@@ -128,4 +131,4 @@ Beck asks whether the rebalancing choice matters at all, since both indexes hold
 3. B: subtraction order reversed (far minus near) and sign read as backwardation; C: basis (spot minus near) computed instead of the calendar spread.
 4. B: insurance theory credited with contango (curve prediction reversed); C: both theories accepted without checking which curve each predicts.
 5. B: payment direction reversed on a falling index; C: wrong reset base (initiation level instead of previous reset).
-6. A: rebalancing effect in trending markets reversed; C: construction choice (rebalancing frequency) treated as irrelevant.
+6. A: rebalancing effect in trending markets reversed; C: index construction choices (weighting target and rebalancing frequency) treated as irrelevant.

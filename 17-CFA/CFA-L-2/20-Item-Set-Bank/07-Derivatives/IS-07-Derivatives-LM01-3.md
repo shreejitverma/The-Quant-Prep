@@ -16,7 +16,8 @@ tags: [cfa/l2, cfa/itemset, cfa/derivatives]
 # Harbourline Assurance: Bond Futures and Cross-Currency Swap Review
 
 > [!info] Timer
-> 18 minutes for 6 questions. Record confidence 1-5 before opening the answer key.
+> 18 minutes for 6 questions.
+> Record confidence 1-5 before opening the answer key.
 
 ## Vignette
 
@@ -26,6 +27,7 @@ Menon assumes no transaction costs, unrestricted short selling, and borrowing an
 
 Mackintosh's first proposal concerns a government bond futures contract.
 The cheapest-to-deliver bond pays a 3.50% annual coupon semiannually on a 180-day coupon period.
+Menon uses a 360-day year for bond carry, assumes deterministic financing rates, and evaluates futures arbitrage on a settlement-at-expiry basis (ignoring interim daily mark-to-market cash flows, so the initial quoted futures price serves as the delivery price).
 
 Exhibit 1: Bond futures inputs (per 100 par)
 
@@ -44,7 +46,8 @@ Mackintosh believes the quoted futures price is out of line with the carry model
 
 Her second proposal is a one-year fixed-for-fixed currency swap with quarterly settlements.
 Harbourline would pay GBP 80,000,000 to the dealer at initiation and receive the equivalent US dollar notional, which it would invest in US dollar corporate bonds.
-Each quarter Harbourline would pay US dollar fixed and receive sterling fixed, and at maturity the notionals would be re-exchanged.
+Each quarter Harbourline would pay US dollar fixed and receive sterling fixed, with both payments delivered in their original currencies.
+At maturity the notionals would be re-exchanged.
 The spot exchange rate is US$1.2650 per GBP 1.
 
 Exhibit 2: Spot rates today (add-on, actual/360)
@@ -82,7 +85,7 @@ Menon notes that Harbourline reports in sterling, so the scenario value must be 
    - A. 115.69.
    - B. 116.70.
    - C. 117.71.
-3. The arbitrage trade that Menon should approve, and its present value per 100 par, are best described as: (LOS: los-07-01-d)
+3. Under Menon's settlement-at-expiry convention, the arbitrage trade that he should approve, and its present value per 100 par, are best described as: (LOS: los-07-01-d)
    - A. sell the futures, borrow, and buy the bond, earning 2.08.
    - B. buy the futures, short the bond, and lend the proceeds, earning 2.08.
    - C. sell the futures, borrow, and buy the bond, earning 2.38.
@@ -114,7 +117,7 @@ Menon notes that Harbourline reports in sterling, so the scenario value must be 
 > C is wrong because it omits the future value of the interim coupon: $(103.7536 - 0.8750)/0.8740 = 117.7101$.
 > The 3.18% yield to maturity is a decoy; the carry model uses the financing rate.
 > 3. **A.** The quoted futures price of 118.10 exceeds the equilibrium 115.6940, so the futures is rich and the trade is carry arbitrage: sell the futures, borrow 102.5667, buy the bond, and reinvest the coupon.
-> At expiration, the delivery proceeds are $CF \times Q + AI_T = 0.8740 \times 118.10 + 0.8750 = 104.0944$, against loan repayment net of the coupon of $103.7536 - 1.7621 = 101.9915$, a profit of 2.1029.
+> Under the settlement-at-expiry convention (ignoring interim daily margin financing, so the initial quote 118.10 serves as the delivery price), expiration delivery proceeds are $CF \times Q + AI_T = 0.8740 \times 118.10 + 0.8750 = 104.0944$, against loan repayment net of the coupon of $103.7536 - 1.7621 = 101.9915$, a profit of 2.1029.
 > Its present value is $2.1029/(1.028)^{5/12} = 2.0788$ per 100 par.
 > B is wrong because reverse carry arbitrage is the trade only when the futures is cheap relative to the carry model.
 > C is wrong because it measures the mispricing in quoted futures points without the conversion factor: $(118.10 - 115.6940)/(1.028)^{5/12} = 2.3785$.
@@ -131,7 +134,7 @@ Menon notes that Harbourline reports in sterling, so the scenario value must be 
 > B is wrong because it translates the US dollar value at the initial spot rate, $-1{,}614{,}417/1.2650 = -\text{GBP }1{,}276{,}219$.
 > C is wrong because it treats Harbourline as the receiver of currency a and reports the dealer's value.
 > 6. **B.** Statement 1 is incorrect: each fixed rate comes from its own currency's term structure, $r = (1 - PV_n)/\sum PV_i \times 1/AP$, and does not depend on the notional or the exchange rate.
-> Statement 2 is correct: notionals are exchanged at both ends, and payments in two currencies cannot be netted.
+> Statement 2 is correct: notionals are exchanged at both ends, and the contract exchanges the two coupon payments in their original currencies.
 > A and C accept Statement 1, which confuses setting the notionals through $S_0$ with pricing the fixed rates.
 
 ## Distractor design

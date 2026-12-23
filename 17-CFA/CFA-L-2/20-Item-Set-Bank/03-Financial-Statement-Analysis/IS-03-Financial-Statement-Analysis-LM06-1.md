@@ -79,7 +79,7 @@ Solberg adds that, for her decision, the key question is whether the 2025 increa
    - A. 6.65%.
    - B. 8.65%.
    - C. 11.70%.
-3. Solvang's 2025 return on equity excluding the associate is closest to: (LOS: los-03-06-c)
+3. Solvang's 2025 DuPont return on equity excluding the associate, with reported financial leverage held unchanged is closest to: (LOS: los-03-06-c)
    - A. 10.09%.
    - B. 11.83%.
    - C. 14.65%.
@@ -91,7 +91,7 @@ Solberg adds that, for her decision, the key question is whether the 2025 increa
    - A. Statement 1 only.
    - B. Statement 2 only.
    - C. Both statements.
-6. The answer to Solberg's key question is most likely that from 2024 to 2025: (LOS: los-03-06-a)
+6. Using the same DuPont convention as in Question 3, the answer to Solberg's key question is most likely that from 2024 to 2025: (LOS: los-03-06-a)
    - A. core profitability improved, because asset turnover excluding the associate rose.
    - B. the rise in reported ROE came from the associate, because ROE excluding the associate fell.
    - C. the rise in reported ROE came mainly from higher financial leverage.

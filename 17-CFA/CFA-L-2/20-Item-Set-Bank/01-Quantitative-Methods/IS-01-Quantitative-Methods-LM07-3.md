@@ -48,7 +48,7 @@ Adebayo replies that a model that never escalates any alert would still be right
 Adebayo is concerned that the 5% violation rate limits what the model can learn about violations.
 He considers rebalancing the training set before retraining.
 
-Before choosing a threshold, Adebayo runs a grid search over the LASSO penalty, lambda, holding the threshold at 0.50.
+Before choosing a threshold, Adebayo runs a grid search over the LASSO penalty, lambda.
 Results are shown in Exhibit 2.
 
 **Exhibit 2: Grid search over lambda (log-loss)**

@@ -57,7 +57,7 @@ Exhibit 3 summarizes the three issuers.
 
 Exhibit 3: Issuer comparison
 
-| Issuer | Business | Rating | Pre-tax interest coverage | Current spread |
+| Issuer | Business | Rating | Pre-tax interest coverage | Current 5-year credit spread |
 |---|---|---|---|---|
 | Solent Cruises | Leisure cruises, discretionary demand | BB | 2.1x | 3.40% |
 | Tarn Water | Regulated water supply, tariffs set by regulator | BB | 2.0x | 2.10% |
@@ -108,7 +108,7 @@ She notes that interest coverage cannot be the reason, because the two ratios ar
 > C is wrong because it reports the whole yield, 3.73%, as the premium.
 > 2. **A.** The Solent yield is $100/93.40 - 1 = 7.0664\%$.
 > For a credit-risky bond the discount rate is $l_{t,1} + \theta_{t,1} + \pi_{t,1} + \gamma^i_{t,1}$, so $\gamma^i_{t,1} = 7.0664\% - (1.10\% + 2.30\% + 0.3344\%) = 7.0664\% - 3.7344\% = 3.3319\%$, about 3.33%.
-> Equivalently, the credit premium is the corporate yield less the government yield of the same maturity: $7.0664\% - 3.7344\% = 3.33\%$.
+> Equivalently, under this one-year zero-coupon approximation, the implied credit premium equals the corporate yield less the government yield of the same maturity: $7.0664\% - 3.7344\% = 3.33\%$.
 > B is wrong because it leaves the 0.3344% inflation-uncertainty premium inside the credit premium: $7.0664\% - 3.40\% = 3.67\%$.
 > C is wrong because it subtracts only the real rate: $7.0664\% - 1.10\% = 5.97\%$.
 > 3. **B.** Expected loss is probability of default times one minus the recovery rate: $0.024 \times (1 - 0.40) = 1.44\%$.

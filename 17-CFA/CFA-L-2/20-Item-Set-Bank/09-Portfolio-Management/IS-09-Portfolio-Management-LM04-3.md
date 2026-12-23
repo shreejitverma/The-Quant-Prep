@@ -66,7 +66,8 @@ At the review meeting, two trustees comment.
 
 Trustee Lund: "Our internal S&P 500 index sleeve has a tracking error of only 0.08% a year, so it must have the highest information ratio of anything we own."
 
-Trustee Brekke: "Bramwell's HML sensitivity is zero. Because it holds no HML exposure, the HML factor cannot contribute to its active risk, even though the benchmark's HML sensitivity is 0.05."
+Trustee Brekke: "Bramwell's HML sensitivity is zero.
+Because it holds no HML exposure, the HML factor cannot contribute to its active risk, even though the benchmark's HML sensitivity is 0.05."
 
 Haugland asks Mensah to state whether Aurelia's results are consistent with its description of itself and which managers satisfy both guideline limits.
 

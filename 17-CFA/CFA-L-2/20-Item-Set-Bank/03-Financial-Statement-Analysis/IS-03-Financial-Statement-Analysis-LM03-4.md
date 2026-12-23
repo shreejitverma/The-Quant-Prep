@@ -31,7 +31,9 @@ At a board meeting on 10 February 2026, director Fiona Halloran questions the de
 
 Halloran: "MOS-UK is located in the UK, keeps its books in pounds and borrows in pounds, so its functional currency ought to be the pound."
 
-Chief financial officer Rafael Ortiz lists three MOS-UK items from December 2025 to illustrate its exposures: a USD4.1 million charter invoice to a Norwegian operator on 30-day terms, a GBP5.2 million repair invoice from a Scottish shipyard payable in 60 days, and GBP1.8 million of crew salaries paid in GBP on the dates they were earned.
+Chief financial officer Rafael Ortiz lists three MOS-UK items from December 2025 to illustrate its exposures: a USD4.1 million charter invoice to a Norwegian operator on 30-day terms, collected by year end, a GBP5.2 million repair invoice from a Scottish shipyard payable in 60 days, and GBP1.8 million of crew salaries paid in GBP on the dates they were earned.
+
+All year-end monetary balances are denominated in GBP.
 
 **Exhibit 1: MOS-UK balance sheet, 31 December 2025 (GBP thousands)**
 

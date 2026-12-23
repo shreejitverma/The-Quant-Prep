@@ -16,7 +16,8 @@ tags: [cfa/l2, cfa/itemset, cfa/derivatives]
 # Keller Brandt Family Office: Equity Forward and Equity Swap Overlay
 
 > [!info] Timer
-> 18 minutes for 6 questions. Record confidence 1-5 before opening the answer key.
+> 18 minutes for 6 questions.
+> Record confidence 1-5 before opening the answer key.
 
 ## Vignette
 
@@ -47,10 +48,11 @@ At an investment committee meeting, Keller makes two statements.
 
 Statement 1: "If Tarrant had declared the same dividend payable in month 8 instead of month 4, the no-arbitrage nine-month forward price would have been lower, because the dividend would arrive closer to expiration."
 
-Statement 2: "Futures on the Veridian 400 index, whose continuous dividend yield is 4.10% while the six-month continuously compounded rate is 3.10%, should trade below the index level and converge to it from below."
+Statement 2: "Futures on a broad equity index with a continuous dividend yield of 4.10%, when the six-month continuously compounded rate is 3.10%, should trade below the index level and converge to it from below."
 
 The family office also holds a three-year equity swap on the Veridian 400 index, in which it receives the index price return and pays a fixed rate.
 The swap was used to add index exposure without buying the constituent shares.
+Assume the index pays no dividends over the remaining life of this swap.
 
 Exhibit 2: Veridian 400 equity swap terms
 
@@ -131,7 +133,7 @@ He also asks for the swap's current value to the family office.
 > Net to the family office: $8{,}000{,}000 \times (-0.035 - 0.013) = -384{,}000$, so it pays 384,000.
 > With a negative index return the receive-equity party pays both the equity decline and the fixed leg, which is the liquidity risk Keller is worried about.
 > B is wrong because it charges the full annual fixed rate for a half-year period: $8{,}000{,}000 \times (-0.035 - 0.026) = -488{,}000$.
-> C is wrong because it nets the equity decline against the fixed leg as if the family office received the fixed rate: $8{,}000{,}000 \times (0.035 - 0.013) = 176{,}000$ in magnitude.
+> C is wrong because it nets the equity decline against the fixed leg as if the family office received the fixed rate: $8{,}000{,}000 \times (-0.035 + 0.013) = -176{,}000$.
 > 6. **B.** Value the swap from the receive-fixed, pay-equity side first, then negate.
 > The implied fixed-rate bond pays $8{,}000{,}000 \times 0.5 \times 0.026 = 104{,}000$ on each remaining date plus par at month 22.
 > $V_{FIX} = 104{,}000 \times 3.853259 + 8{,}000{,}000 \times 0.937280 = 400{,}738.94 + 7{,}498{,}240.00 = 7{,}898{,}978.94$.

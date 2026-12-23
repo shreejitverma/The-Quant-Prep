@@ -72,7 +72,7 @@ Sandberg replies: "Agreed, but Lindqvist owns the Plan S surplus of SEK 1,050 mi
    - A. The 4.5% salary contribution arrangement for Swedish staff.
    - B. The German retiree medical coverage.
    - C. The Gothenburg voluntary separation programme.
-2. The amount Lindqvist recognises in operating expenses for Plans S and G in FY2025 is closest to: (LOS: los-03-02-d)
+2. The amount Lindqvist recognises in operating expenses for Plans S and G in FY2025, assuming all service cost is presented in operating expenses, is closest to: (LOS: los-03-02-d)
    - A. SEK 410.0 million.
    - B. SEK 500.0 million.
    - C. SEK 554.0 million.
@@ -102,7 +102,7 @@ Sandberg replies: "Agreed, but Lindqvist owns the Plan S surplus of SEK 1,050 mi
 > C is wrong because the separation lump sums are termination benefits, often reported as a discrete restructuring line, not a post-employment plan.
 > 2. **B.** Under IFRS both current and past service cost are operating expenses: $410.0 + 90.0 = 500.0$.
 > Net interest is presented below operating income with financing costs, and remeasurements go to OCI.
-> A is wrong because it omits the past service cost, which is the US GAAP treatment (past service cost goes to OCI first and is amortised).
+> A is wrong because it omits the past service cost, as if it were deferred in OCI without any current-year amortisation.
 > C is wrong because it adds net interest of $3.6\% \times (18{,}400 - 16{,}900) = 54.0$, giving the full profit or loss amount $500.0 + 54.0 = 554.0$ instead of the operating component.
 > 3. **A.** Interest income on plan assets at the discount rate is $3.6\% \times 16{,}900 = 608.4$.
 > Net return on plan assets $= 1{,}120.0 - 608.4 = 511.6$ (gain); less the actuarial loss of 350.0 gives a remeasurement gain of $511.6 - 350.0 = 161.6$.
@@ -124,7 +124,7 @@ Sandberg replies: "Agreed, but Lindqvist owns the Plan S surplus of SEK 1,050 mi
 ## Distractor design
 
 1. A confuses a retirement-purpose arrangement with defined benefit risk-bearing; C confuses a termination benefit with a post-employment benefit.
-2. A applies the US GAAP past service cost treatment (OCI first) to an IFRS reporter; C counts net interest, a financing item, as operating.
+2. A omits past service cost, as if it were deferred in OCI with no current-year amortisation; C counts net interest, a financing item, as operating.
 3. B uses the expected return instead of the discount rate (US GAAP versus IFRS); C omits the interest income on assets already in net interest.
 4. B reports profit or loss only and drops OCI; C adds rather than subtracts the change in funded status (sign).
 5. A nets a surplus against deficits (no-netting rule); B omits the unfunded OPEB liability (misread exhibit).

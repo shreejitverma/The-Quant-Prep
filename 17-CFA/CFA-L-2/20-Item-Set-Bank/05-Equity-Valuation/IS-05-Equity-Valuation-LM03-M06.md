@@ -122,7 +122,7 @@ The committee asks Reyes to add a 0.90 percentage point ESG risk premium to the 
 > PV of 2026 to 2028 $= 101.2453 + 104.2184 + 107.2787 = 312.7424$.
 > $TV_{2028} = 336.0869/(0.08805 - 0.04) = 6{,}994.5240$; PV $= 6{,}994.5240/1.08805^3 = 5{,}430.1472$.
 > Operating assets $= 5{,}742.8896$; per share $= (5{,}742.8896 + 180 - 1{,}150)/100 = 47.73$, a fall of 9.33 that takes value well below the price.
-> Almost all of the change comes through the terminal value, whose denominator falls from 4.175% to 4.805%.
+> Almost all of the change comes through the terminal value, whose denominator rises from 4.175% to 4.805%.
 > A is wrong because it adds the full 0.90 percentage points to WACC instead of to the cost of equity: $WACC = 9.075\%$, operating assets $= 5{,}414.3495$, and per share $= 44.44$.
 > C is wrong because it applies the new WACC to the discount factors but leaves the base terminal value of 8,049.9851 unchanged: operating assets $= 312.7424 + 8{,}049.9851/1.08805^3 = 6{,}562.2890$, and per share $= 55.92$.
 

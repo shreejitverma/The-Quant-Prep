@@ -73,7 +73,7 @@ Raman notes that Castellan's net premiums written fell below its net premiums ea
    - A. 99.6%.
    - B. 103.1%.
    - C. 104.4%.
-2. Based on Exhibit 1, which conclusion about the two insurers' 2025 underwriting is most accurate? (LOS: los-03-04-f)
+2. Based on Exhibit 1, which conclusion about the two insurers' 2025 underwriting, before policyholder dividends, is most accurate? (LOS: los-03-04-f)
    - A. Castellan was more successful in estimating the risks it insured, while Thornbury was more efficient in obtaining new premiums.
    - B. Thornbury was more successful in estimating the risks it insured, while Castellan was more efficient in obtaining new premiums.
    - C. Castellan had the more efficient underwriting operation overall, because its loss and loss adjustment expense ratio was lower.
@@ -107,7 +107,7 @@ Raman notes that Castellan's net premiums written fell below its net premiums ea
 > 2. **A.** Castellan's loss and LAE ratio is $2{,}960 / 4{,}480 = 66.07\%$, below Thornbury's 68.82%, and a lower loss ratio indicates more success in estimating insured risks.
 > Castellan's underwriting expense ratio is $1{,}540 / 4{,}410 = 34.92\%$, above Thornbury's 30.78%, so Thornbury spends less to obtain each dollar of new premiums.
 > B is wrong because it reverses both comparisons.
-> C is wrong because it judges overall efficiency on the loss ratio alone; Castellan's combined ratio is $66.07\% + 34.92\% = 100.99\%$, an underwriting loss, against Thornbury's 99.61%.
+> C is wrong because it judges overall efficiency on the loss ratio alone; Castellan's combined ratio before policyholder dividends is $66.07\% + 34.92\% = 100.99\%$, an underwriting loss, against Thornbury's 99.61%.
 > 3. **A.** Ending net reserves $= 9{,}480 + 4{,}390 - 178 - 1{,}720 - 2{,}430 = 9{,}542$.
 > The incurred losses of $4{,}390 - 178 = 4{,}212$ tie to Exhibit 1.
 > B is wrong because it adds the prior-year decrease instead of subtracting it: $9{,}480 + 4{,}390 + 178 - 4{,}150 = 9{,}898$.
@@ -115,7 +115,7 @@ Raman notes that Castellan's net premiums written fell below its net premiums ea
 > 4. **B.** Release relative to pretax income $= 178 / 1{,}046 = 0.1702 = 17.0\%$, which is material to profit even though it is small against claims incurred.
 > A downward revision of prior-year estimates flows straight to pretax income and may indicate conservative initial reserving, but it may also be a tool for managing earnings, so it warrants scrutiny rather than a definitive conclusion.
 > A is wrong because it measures the release against incurred losses ($178 / 4{,}212 = 4.2\%$), the wrong benchmark for its effect on earnings.
-> C is wrong because a single release cannot confirm conservatism; it is equally consistent with earnings management.
+> C is wrong because a single release cannot confirm conservatism; it can also reflect earnings management.
 > 5. **B.** Average invested assets $= (14{,}200 + 15{,}000) / 2 = 14{,}600$.
 > Return excluding unrealised gains $= (468 + 52) / 14{,}600 = 520 / 14{,}600 = 0.0356 = 3.56\%$.
 > A is wrong because it uses the ending balance: $520 / 15{,}000 = 3.47\%$.

@@ -111,7 +111,7 @@ He plans to value Halvorsen on sustainable growth, so he wants to separate growt
 > 2. **C.** Sustainable growth is volume plus price and mix, the components management controls (V3 p.172, p.173).
 > Organic growth: United States $2.0 + 3.0 = 5.0\%$, Eurozone $1.0 + 2.5 = 3.5\%$, Mexico $6.0 + 4.0 = 10.0\%$, Japan $-1.0 + 2.0 = 1.0\%$.
 > A is wrong because it ranks by reported growth (9.0%), which includes 4 points from an acquisition that will not recur organically.
-> B is wrong because 5 of its 8.5 points come from a euro tailwind outside management's control.
+> B is wrong because stripping out acquisitions alone makes Eurozone look strongest at 8.5%, but that still includes a 5-point currency tailwind.
 > 3. **B.** Foreign exchange effect $-26 / 6{,}500 = -0.40\%$; acquisition effect $117 / 6{,}500 = 1.80\%$.
 > Organic growth $= 6.4\% - (-0.4\%) - 1.8\% = 5.0\%$ (V3 p.173, p.174).
 > A is wrong because it treats the currency effect as a tailwind and subtracts it: $6.4 - 0.4 - 1.8 = 4.2\%$.

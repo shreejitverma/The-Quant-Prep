@@ -72,7 +72,7 @@ She wants her voting recommendation to address both the control structure and th
 1. The Ferreira family's look-through economic interest in the cash flows of Ceibal Alimentos is closest to: (LOS: los-04-02-a)
    - A. 17.5%.
    - B. 25.0%.
-   - C. 51.2%.
+   - C. 51.25%.
 2. The percentage of Ceibal Alimentos's total votes controlled by Ceibal Holdings is closest to: (LOS: los-04-02-a)
    - A. 25.0%.
    - B. 71.4%.
@@ -100,7 +100,7 @@ She wants her voting recommendation to address both the control structure and th
 > 1. **A.** Ceibal Holdings owns $20 + 5 = 25$ million of the $20 + 80 = 100$ million shares, a stake of $25 / 100 = 0.2500$, and both classes share equally in dividends and residual assets.
 > The family owns 70% of Ceibal Holdings, so its look-through interest is $0.70 \times 0.2500 = 0.1750$, or 17.5%.
 > B is wrong because it stops at the holding company's stake and ignores that the family owns only 70% of that layer of the pyramid.
-> C is wrong because it multiplies the family's 70% by Ceibal Holdings's voting share ($0.70 \times 0.7321 = 0.5125$), confusing voting power with cash flow rights.
+> C is wrong because it multiplies the family's 70% by Ceibal Holdings's voting share ($0.70 \times (205/280) = 0.5125$), confusing voting power with cash flow rights.
 > 2. **C.** Total votes $= 20 \times 10 + 80 \times 1 = 200 + 80 = 280$ million.
 > Ceibal Holdings's votes $= 20 \times 10 + 5 \times 1 = 205$ million, so its share is $205 / 280 = 0.7321$, or 73.2%.
 > Because the family controls Ceibal Holdings, it controls these votes through the pyramid.

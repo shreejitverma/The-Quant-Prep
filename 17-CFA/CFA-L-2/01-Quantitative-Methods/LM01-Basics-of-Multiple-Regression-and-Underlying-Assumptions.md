@@ -73,7 +73,7 @@ That reading is mechanical and sometimes economically silly, for example a posit
 
 The bond example makes the partial idea concrete (V1 p.8).
 Regressing monthly bond index excess returns on the change in government yields and the change in credit spreads gives $RET = 0.0023 - 5.0585\,BY - 2.1901\,CS$.
-The slope on yields, $-5.0585$, is an empirical duration: a one-unit rise in yields lowers the index return by 5.0585 units with spreads unchanged (V1 p.8).
+The slope on yields is $-5.0585$, and its negative, 5.0585, is the empirical duration: a one-unit rise in yields lowers the index return by 5.0585 units with spreads unchanged (V1 p.8).
 The spread slope is the same idea for credit: a one-unit widening costs 2.1901 units of return with yields unchanged.
 Because both drivers are in the model, neither coefficient is contaminated by the fact that yields and spreads tend to move together.
 

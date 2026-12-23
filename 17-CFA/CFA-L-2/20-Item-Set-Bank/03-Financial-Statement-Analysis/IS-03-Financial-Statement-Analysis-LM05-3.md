@@ -49,8 +49,12 @@ Exhibit 2: Research notes on Brunetti Moda and Castellan Outdoor
 
 | Company | Notes |
 |---|---|
-| Brunetti Moda | Note 1: OCF has been positive every year, close to net income, and less volatile than peers' OCF. Note 2: OCF has been sufficient, with a small margin, to cover capital expenditures, dividends, and debt repayments. Note 3: Return on invested capital has averaged 5.1%, against a weighted average cost of capital of 8.4%. Note 4: The auditor's opinion is unqualified and the notes are detailed and transparent. |
-| Castellan Outdoor | Note 5: OCF has been well above operating income in each of the last two years. Note 6: Over the last two years, days of payables rose from 48 to 71, while days sales outstanding fell from 22 to 14 and days of inventory fell from 118 to 96. |
+| Brunetti Moda | Note 1: OCF has been positive every year, close to net income, and less volatile than peers' OCF. |
+| Brunetti Moda | Note 2: OCF has been sufficient, with a small margin, to cover capital expenditures, dividends, and debt repayments. |
+| Brunetti Moda | Note 3: Return on invested capital has averaged 5.1%, against a weighted average cost of capital of 8.4%. |
+| Brunetti Moda | Note 4: The auditor's opinion is unqualified and the notes are detailed and transparent. |
+| Castellan Outdoor | Note 5: OCF has been well above operating income in each of the last two years. |
+| Castellan Outdoor | Note 6: Over the last two years, days of payables rose from 48 to 71, while days sales outstanding fell from 22 to 14 and days of inventory fell from 118 to 96. |
 
 Ferretti plans to present the committee with a view on each applicant's position on the spectrum of financial reporting quality.
 For Brunetti, the unqualified opinion and his own review of the notes convince him that its reports comply with IFRS and are decision-useful.
@@ -61,7 +65,7 @@ For Brunetti, the unqualified opinion and his own review of the notes convince h
    - A. $-14.2\%$.
    - B. $-7.4\%$.
    - C. $+11.0\%$.
-2. Using an FY2025 OCF that is fully comparable with the classifications in Tessaro's FY2024 annual report, the ratio of OCF to capital expenditures, dividends, and scheduled debt repayments is closest to: (LOS: los-03-05-i)
+2. Adjusting FY2025 OCF for the two cash flow classification changes only, the ratio of OCF to capital expenditures, dividends, and scheduled debt repayments is closest to: (LOS: los-03-05-i)
    - A. 0.69.
    - B. 0.81.
    - C. 1.05.
@@ -99,7 +103,7 @@ For Brunetti, the unqualified opinion and his own review of the notes convince h
 > A is wrong because Tessaro's comparable OCF covers only about 69% of its commitments and has been flattered by classification choices.
 > C is wrong because Castellan's OCF is boosted by the working-capital pattern in Note 6, so it is not from sustainable sources.
 > 4. **B.** Payables rising while receivables and inventory fall substantially is the warning sign that OCF has been managed through the timing of working capital flows, for example by stretching supplier payments; the effect reverses when payables normalize.
-> A is wrong because the warning sign runs the other way: OCF much lower than operating income is the flag, and OCF above operating income is not.
+> A is wrong because the excess of OCF over operating income alone does not identify a working-capital timing practice.
 > C is wrong because Note 5 is not a warning sign in itself.
 > 5. **C.** Expensing the costs would add 26.0 of pre-tax expense but remove the 2.6 of amortization already recognized on them, a net pre-tax reduction of $26.0 - 2.6 = 23.4$.
 > After tax: $23.4 \times (1 - 0.24) = 17.784$; adjusted net income $= 88.6 - 17.784 = 70.816$.
@@ -116,6 +120,6 @@ For Brunetti, the unqualified opinion and his own review of the notes convince h
 1. B: both years measured on the flattered basis (classification shift left in place); C: FY2025 new basis compared with FY2024 original basis (mixed classification).
 2. B: interest reclassification ignored (IFRS classification choice missed); C: reported OCF used with both reclassifications intact (misread exhibit).
 3. A: reported rather than comparable OCF used to judge adequacy; C: OCF above operating income mistaken for quality.
-4. A: warning sign direction reversed (OCF above rather than below operating income); C: accepts the reversed sign alongside the correct one.
+4. A: excess of OCF over operating income taken alone as proof of working-capital timing; C: the same inference added to the correct warning sign.
 5. A: tax shield ignored (before-tax vs after-tax error); B: amortization already recognized expensed twice (double count).
 6. A: reporting quality confused with earnings quality; C: poor economics attributed to biased accounting (wrong rung).
