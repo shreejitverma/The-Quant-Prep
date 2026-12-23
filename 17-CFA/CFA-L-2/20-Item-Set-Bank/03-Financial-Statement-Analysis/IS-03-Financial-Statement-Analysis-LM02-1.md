@@ -124,7 +124,7 @@ Sandberg replies: "Agreed, but Lindqvist owns the Plan S surplus of SEK 1,050 mi
 ## Distractor design
 
 1. A confuses a retirement-purpose arrangement with defined benefit risk-bearing; C confuses a termination benefit with a post-employment benefit.
-2. A applies the US GAAP past service cost treatment (OCI first) to an IFRS reporter; C counts net interest, a financing item, as operating.
+2. A omits past service cost, as if it were deferred in OCI with no current-year amortisation; C counts net interest, a financing item, as operating.
 3. B uses the expected return instead of the discount rate (US GAAP versus IFRS); C omits the interest income on assets already in net interest.
 4. B reports profit or loss only and drops OCI; C adds rather than subtracts the change in funded status (sign).
 5. A nets a surplus against deficits (no-netting rule); B omits the unfunded OPEB liability (misread exhibit).
