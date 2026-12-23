@@ -114,7 +114,7 @@ The desk's own volatility forecast for Corvex over the next three months is 28%,
 > 5. **B.** A short call book is short gamma, and stock has zero gamma, so the delta-neutral book loses on a large move in either direction: its delta turns negative as the price rises and positive as it falls, the wrong way both times.
 > The approximate loss for a USD 4 jump is $\frac{1}{2}(-40{,}000 \times 0.0468)(4^2) = -14{,}976$; Python full revaluation gives $-13{,}389$ for a jump up and $-16{,}194$ for a jump down.
 > Only option trades change portfolio gamma, so the desk must buy calls or puts to reduce gamma, then re-hedge delta with stock.
-> A is wrong because it treats the hedged book as linear, which is Osei's first statement; delta neutrality holds only for very small moves.
+> A is wrong because it assumes that a delta-neutral book still gains or loses with the direction of the move, ignoring gamma; with delta at zero, the short gamma position loses on a large move either way.
 > C is wrong because it is Osei's second statement: extra shares change delta but add no gamma, so they cannot remove the jump exposure.
 > 6. **C.** The market call price of 4.85 is above the 4.52 model value at 30% volatility, and option value rises monotonically with volatility, so the implied volatility must be above 30% (Python solves it at 33.46%).
 > The desk forecasts 28%, below the implied volatility, so the calls are rich relative to its view; it should sell volatility by adding to the short call position (short vega), accepting that the extra gamma must be managed.
